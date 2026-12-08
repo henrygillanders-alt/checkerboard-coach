@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v925 Other Sports and Different Conditions';
+const APP_VERSION='v926 Mixed Standards Note and Higher Lines';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -8600,7 +8600,7 @@ function ReadTheAttackFamily({onAdd,label,openFamily}){
 const SHOTS_OPEN_KEY='checkerboard_shots_open_section';
 const PD_DRIVE_TEST={'Second bounce behind the short line':'its second bounce is behind the short line','First bounce behind the short line':'its first bounce is behind the short line','Second bounce behind the service box':'its second bounce is behind the back line of the service box','First bounce behind the service box':'its first bounce is behind the back line of the service box'};
 /* v924 (coach, 25 Nov, from a 1-to-1 with Anna): tighter targets for better players — a lower front-wall line (tape below the service line) and a width target (a share of the tramline: the width of the service box out from the side wall). */
-const PD_LINE={'Service line':{wall:'below the service line',tape:''},'10 cm below the service line':{wall:'below a tape 10 cm below the service line',tape:'10'},'20 cm below the service line':{wall:'below a tape 20 cm below the service line',tape:'20'},'30 cm below the service line':{wall:'below a tape 30 cm below the service line',tape:'30'}};
+const PD_LINE={'20 cm above the service line':{wall:'below a tape 20 cm above the service line',tape:'+20'},'10 cm above the service line':{wall:'below a tape 10 cm above the service line',tape:'+10'},'Service line':{wall:'below the service line',tape:''},'10 cm below the service line':{wall:'below a tape 10 cm below the service line',tape:'10'},'20 cm below the service line':{wall:'below a tape 20 cm below the service line',tape:'20'},'30 cm below the service line':{wall:'below a tape 30 cm below the service line',tape:'30'}};
 const PD_WIDTH={'Any width':'','Tramline':'its first bounce lands inside the tramline (the width of the service box, out from the side wall)','¾ tramline':'its first bounce lands inside ¾ of the tramline width, out from the side wall','½ tramline':'its first bounce lands inside ½ of the tramline width, out from the side wall','¼ tramline':'its first bounce lands inside ¼ of the tramline width, out from the side wall','⅛ tramline':'its first bounce lands inside ⅛ of the tramline width, out from the side wall'};
 const PD_STEP_LINE={k:'pdLine',label:'Front-wall line',type:'select',options:Object.keys(PD_LINE)};
 const PD_STEP_WIDTH={k:'pdWidth',label:'Width target',type:'select',options:Object.keys(PD_WIDTH)};
@@ -8763,6 +8763,13 @@ function PowerDriverFamily({onAdd,label,openFamily,setScreen}){
     <p><strong>A progression.</strong> Games 1–4 are steps: 1–2 for Levels 1–2, game 3 for Level 3, game 4 for Levels 4–5. Games 5–8 mix the shot into play at the level of the test you choose.</p>
     <div className="buttonRow" style={{flexWrap:'wrap'}}>{tab('d','Penetrating Drive · 1–8')}{tab('k','Kill · 1–8')}{tab('x','Drive or Kill')}{tab('a','ABL Drives · 1–6')}</div>
     {series==='d'&&<p style={{marginTop:10}}><strong>A penetrating drive</strong> is low on the front wall and dies at the back of the court. These games build up to it in steps.</p>}
+    {series==='d'&&<div className="gameCard" style={{padding:'12px 14px',margin:'8px 0'}}><strong>Mixed standards on the same court.</strong> Adjust the constraints per player so different levels can play each other and learn the penetrating drive at the same time.
+      <ul style={{margin:'6px 0 0 1.1em',padding:0}}>
+        <li>Everyone starts with the second bounce rule (second bounce behind the short line). Lower-level players move on to deeper tests much more slowly.</li>
+        <li>Front-wall line: lower-level players use the full wall or a tape <strong>above</strong> the service line; advanced players a tape <strong>below</strong> it.</li>
+        <li>Serve: the serve must land in the service box. If advanced players use a full serve, the player coming on court serves.</li>
+      </ul>
+      <p className="mutedText" style={{margin:'6px 0 0'}}>Coach design, Dec 2026. Today the line and test apply to both players, or to one with “Who plays to the rules”; separate settings for each player are coming.</p></div>}
     {series==='d'&&<p className="mutedText">For better players, tighten the target in any drive game: the <strong>front-wall line</strong> (tape 10, 20 or 30 cm below the service line) and the <strong>width target</strong> (the tramline — the width of the service box out from the side wall — down to ¾, ½, ¼ or ⅛ of it; mark it with tape along the floor). Coach design, Nov 2026, from a 1-to-1 session. For one player in a 1-to-1, set “Who plays to the rules”.</p>}
     {series==='k'&&<p style={{marginTop:10}}><strong>A kill</strong> is low on the front wall and dies in the front, before the short line. These games build up to it in steps.</p>}
     <div className="buttonRow" style={{flexWrap:'wrap',marginTop:'8px'}}><button type="button" className="secondaryBtn" style={{padding:'4px 10px'}} onClick={()=>openShots('increase')}>Read: the penetrating drive (Shots) →</button><button type="button" className="secondaryBtn" style={{padding:'4px 10px'}} onClick={()=>openShots('finish')}>Read: the kill (Shots) →</button></div></div>}/>;
