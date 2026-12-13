@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v929 Off The Wall Constraint Cards';
+const APP_VERSION='v931 Double Bounce Allowance';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -18409,7 +18409,7 @@ const RTC_DECK=(()=>{
   add('lo',3,'area','Length only: every shot must bounce first behind the short line.');add('so',3,'area','Short only: every shot must bounce first in front of the short line.');
   add('al',3,'area','Alleys only: every shot must stay in your half of the court, side to side.');
   add('nbk',2,'move','You can\u2019t hit it back to where it came from.');add('nbw',2,'move','No back wall: play every ball before it reaches the back wall.');
-  add('tz',2,'move','Be back in the T Zone before your opponent hits.');add('nfc',2,'move','No crosscourt your opponent can cut off from the corridor.');
+
   /* v929: more cards from the Off The Wall Squash CIC (2018) constraint games in Classic Constraint Games. */
   add('xvo',2,'shot','You can only crosscourt on the volley.');add('xlob',2,'shot','Every crosscourt must be a lob.');
   add('svo',2,'shot','You can only go short on the volley.');add('st',3,'shot','Straight shots only.');
@@ -18423,6 +18423,12 @@ const RTC_DECK=(()=>{
 })();
 const RTC_FAMILIES={shot:'Shot bans',limit:'Shot limits per rally',floor:'Floor zones',wall:'Wall zones',combo:'Wall zone or floor zone',area:'Court areas',move:'Movement and pattern',serve:'Serve and return',custom:'Your cards'};
 const RTC_BLANK={id:'blank',g:0,fam:'blank',t:'No constraint: play your normal game.'};
+/* v930 (coach, 13 Dec): Double Bounce as the lowest-ranked players' card instead of a blank — Open only, never Blind. */
+const RTC_DBS={
+  db1:{id:'db1',g:0,fam:'blank',t:'Double bounce: once this rotation, you can let the ball bounce twice before you hit it.'},
+  db2:{id:'db2',g:0,fam:'blank',t:'Double bounce: 2 times this rotation, you can let the ball bounce twice before you hit it.'},
+  db3:{id:'db3',g:0,fam:'blank',t:'Double bounce: 3 times this rotation, you can let the ball bounce twice before you hit it.'},
+  dbu:{id:'dbu',g:0,fam:'blank',t:'Double bounce: you can let the ball bounce twice whenever you like.'}};
 const RTC_CUSTOM_KEY='checkerboard_rtc_custom_v1';
 const RTC_STATE_KEY='checkerboard_rtc_state_v1';
 const RTC_READERS_KEY='checkerboard_rtc_readers_v1';
@@ -18437,19 +18443,20 @@ function rtcPick(pool,used){
 }
 function rtcBlankCount(n,ratio){return ratio>0?Math.max(n>=ratio?1:0,Math.round(n/ratio)):0;}
 /* names in ladder order (strongest first) when byLadder. Blanks go to the lowest-ranked; the rest split into thirds: Hard / Medium / Light. */
-function rtcDeal(names,deck,ratio,byLadder){
+function rtcDeal(names,deck,ratio,byLadder,filler){
+  const FILL=filler||RTC_BLANK;
   const n=names.length;const blanks=rtcBlankCount(n,ratio);const used=new Set();const out={};
   if(byLadder){
     const m=n-blanks;
     names.forEach((nm,i)=>{
-      if(i>=m){out[nm]=RTC_BLANK;return;}
+      if(i>=m){out[nm]=FILL;return;}
       const g=3-Math.floor(i*3/Math.max(1,m));
       let pool=deck.filter(c=>c.g===g);if(!pool.length)pool=deck;
       out[nm]=rtcPick(pool,used);
     });
     return out;
   }
-  const order=rtcShuffle(names);order.forEach((nm,i)=>{out[nm]=i<blanks?RTC_BLANK:rtcPick(deck,used);});
+  const order=rtcShuffle(names);order.forEach((nm,i)=>{out[nm]=i<blanks?FILL:rtcPick(deck,used);});
   return out;
 }
 function rtcPresentByLadder(){
@@ -18462,6 +18469,7 @@ function ReadTheConstraint({setSession}){
   const [mode,setMode]=useState(saved.mode||'open');
   const [byLadder,setByLadder]=useState(saved.byLadder!==false);
   const [ratio,setRatio]=useState(saved.ratio??5);
+  const [lowCard,setLowCard]=useState(saved.lowCard==='db'?'dbu':(saved.lowCard||'blank'));
   const [penalty,setPenalty]=useState(saved.penalty??3);
   const [readBonus,setReadBonus]=useState(saved.readBonus??3);
   const [deal,setDeal]=useState(saved.deal||{});
@@ -18475,7 +18483,7 @@ function ReadTheConstraint({setSession}){
   const [draft,setDraft]=useState('');const [draftG,setDraftG]=useState(2);
   const [gWho,setGWho]=useState('');const [gOpp,setGOpp]=useState('');const [gCard,setGCard]=useState('');
   const [msg,setMsg]=useState('');
-  useEffect(()=>{try{localStorage.setItem(RTC_STATE_KEY,JSON.stringify({mode,byLadder,ratio,penalty,readBonus,deal,rotation,pen,guesses,revealed}));}catch{}},[mode,byLadder,ratio,penalty,readBonus,deal,rotation,pen,guesses,revealed]);
+  useEffect(()=>{try{localStorage.setItem(RTC_STATE_KEY,JSON.stringify({mode,byLadder,ratio,lowCard,penalty,readBonus,deal,rotation,pen,guesses,revealed}));}catch{}},[mode,byLadder,ratio,lowCard,penalty,readBonus,deal,rotation,pen,guesses,revealed]);
   useEffect(()=>{try{localStorage.setItem(RTC_CUSTOM_KEY,JSON.stringify(custom));}catch{}},[custom]);
   useEffect(()=>{try{localStorage.setItem(RTC_READERS_KEY,JSON.stringify(readers));}catch{}},[readers]);
   const deck=[...RTC_DECK,...custom.map(rtcCustomCard)];
@@ -18485,7 +18493,7 @@ function ReadTheConstraint({setSession}){
   const gradeTag=(c)=>c&&c.g?<span style={{fontSize:'0.75rem',fontWeight:800,padding:'2px 8px',borderRadius:999,marginLeft:8,background:c.g===3?'#4a1f1f':c.g===2?'#3d3418':'#173323',color:c.g===3?'#f3b1b1':c.g===2?'#f0d68a':'#9fdcb5'}}>{RTC_GRADES[c.g]}</span>:null;
   function doDeal(){
     if(!present.length){setMsg('No players marked present. Mark attendance in Players first.');return;}
-    setDeal(rtcDeal(present,deck,ratio,byLadder));setRotation(r=>r+1);setPen({});setGuesses([]);setRevealed(false);setPeek('');setMsg('Cards dealt for rotation '+(rotation+1)+'.');
+    setDeal(rtcDeal(present,deck,ratio,byLadder,mode==='open'&&RTC_DBS[lowCard]?RTC_DBS[lowCard]:RTC_BLANK));setRotation(r=>r+1);setPen({});setGuesses([]);setRevealed(false);setPeek('');setMsg('Cards dealt for rotation '+(rotation+1)+'.');
   }
   function swapCard(nm){
     const cur=deal[nm];const used=new Set(Object.values(deal).map(c=>c.id));
@@ -18520,6 +18528,7 @@ function ReadTheConstraint({setSession}){
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><strong style={{minWidth:110}}>Mode</strong>{[['open','Open'],['blind','Blind']].map(([v,l])=><button key={v} type="button" style={chip(mode===v)} onClick={()=>setMode(v)}>{l}</button>)}</div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:110}}>Deal</strong>{[[true,'By the ladder'],[false,'Random']].map(([v,l])=><button key={l} type="button" style={chip(byLadder===v)} onClick={()=>setByLadder(v)}>{l}</button>)}</div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:110}}>Blank cards</strong>{[[0,'Off'],[3,'1 in 3'],[4,'1 in 4'],[5,'1 in 5'],[6,'1 in 6']].map(([v,l])=><button key={v} type="button" style={chip(ratio===v)} onClick={()=>setRatio(v)}>{l}</button>)}</div>
+      {mode==='open'&&ratio>0&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:110}}>Instead of a card</strong>{[['blank','No constraint'],['db1','Double bounce ×1'],['db2','×2'],['db3','×3'],['dbu','Unlimited']].map(([v,l])=><button key={v} type="button" style={chip(lowCard===v)} onClick={()=>setLowCard(v)}>{l}</button>)}<span className="mutedText">{byLadder?'for the lowest-ranked':''}</span></div>}
       {mode==='blind'&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:110}}>Penalty</strong>{[1,2,3,4,5].map(v=><button key={v} type="button" style={chip(penalty===v)} onClick={()=>setPenalty(v)}>−{v}</button>)}<strong style={{marginLeft:12}}>Correct read</strong>{[0,1,2,3,4,5].map(v=><button key={v} type="button" style={chip(readBonus===v)} onClick={()=>setReadBonus(v)}>{v===0?'Off':'+'+v}</button>)}</div>}
       {byLadder&&unranked>0&&<p className="mutedText" style={{margin:'8px 0 0'}}>{unranked} present player{unranked===1?' has':'s have'} no ladder ranking and will be dealt as the lowest-ranked. Set rankings in Players → Challenge Ladder.</p>}
       <div className="buttonRow" style={{marginTop:12,flexWrap:'wrap'}}>
