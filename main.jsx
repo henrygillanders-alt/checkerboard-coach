@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v927 Read the Constraint';
+const APP_VERSION='v929 Off The Wall Constraint Cards';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -18390,35 +18390,77 @@ function SeriesPage({title,intro,items,related,numbered,onAdd,openFamily}){
     {related&&related.length>0&&<><h3 style={{marginTop:18}}>Related</h3>{related.map((it,i)=>row(it,i,false))}</>}
   </div>;
 }
-/* v927 (coach, 12 Dec): Read the Constraint. Each player is dealt a random constraint card each rotation (some cards are blank). Open: cards visible, breaking your card loses the rally. Blind: cards hidden, breaking your card costs a silent points penalty; at the end of the rotation players read their opponent's constraint — the reveal is the centrepiece ("could be the secret sauce"). Coaches can add their own cards. */
-const RTC_DECK=[
-  {id:'nb',lv:'12',t:'No boasts.'},{id:'nl',lv:'12',t:'No lobs.'},{id:'nd',lv:'12',t:'No drops.'},{id:'nv',lv:'12',t:'No volleys.'},
-  {id:'nx',lv:'12',t:'No crosscourts.'},{id:'x2',lv:'12',t:'Only 2 crosscourts per rally.'},{id:'lo',lv:'12',t:'Length only: every shot must bounce first behind the short line.'},
-  {id:'atl',lv:'12',t:'Above the service line only.'},{id:'qfl',lv:'12',t:'You can\u2019t hit into the front left quarter.'},{id:'qfr',lv:'12',t:'You can\u2019t hit into the front right quarter.'},
-  {id:'qbl',lv:'12',t:'You can\u2019t hit into the back left quarter.'},{id:'qbr',lv:'12',t:'You can\u2019t hit into the back right quarter.'},{id:'bhs',lv:'12',t:'Every serve to the backhand side.'},
-  {id:'nbk',lv:'35',t:'You can\u2019t hit it back to where it came from.'},{id:'nxd',lv:'35',t:'No crosscourt drop.'},{id:'btl',lv:'35',t:'Below the service line only.'},
-  {id:'so',lv:'35',t:'Short only: every shot must bounce first in front of the short line.'},{id:'al',lv:'35',t:'Alleys only: every shot must stay in your half of the court, side to side.'},
-  {id:'nbw',lv:'35',t:'No back wall: play every ball before it reaches the back wall.'},{id:'tz',lv:'35',t:'Be back in the T Zone before your opponent hits.'},
-  {id:'nfc',lv:'35',t:'No crosscourt your opponent can cut off from the corridor.'},{id:'srv',lv:'35',t:'Volley every serve heading for a back corner.'}
-];
-const RTC_BLANK={id:'blank',t:'No constraint: play your normal game.'};
+/* v927 (coach, 12 Dec): Read the Constraint. v928 (coach, 13 Dec, after the first trial: "worked very well"): cards graded Light / Medium / Hard and dealt by the Challenge Ladder (strongest players get the hardest cards; blank cards go to the lowest-ranked, never the top); quarters replaced by Checkerboard zones (floor 1–4, wall 5–8) and wall + floor zone combinations; "only 1 / only 2 per rally" shot limits; swap one player's card. */
+const RTC_FZ={1:'front left',2:'front right',3:'back right',4:'back left'};
+const RTC_WZ={5:'top left',6:'top right',7:'bottom right',8:'bottom left'};
+const RTC_GRADES={1:'Light',2:'Medium',3:'Hard'};
+const RTC_DECK=(()=>{
+  const d=[];const add=(id,g,fam,t)=>d.push({id,g,fam,t});
+  add('nb',1,'shot','No boasts.');add('nl',1,'shot','No lobs.');add('nxd',1,'shot','No crosscourt drop.');
+  add('nd',2,'shot','No drops.');add('nv',2,'shot','No volleys.');add('nx',3,'shot','No crosscourts.');
+  add('b1',1,'limit','Only 1 boast per rally.');add('d2',1,'limit','Only 2 drops per rally.');add('d1',2,'limit','Only 1 drop per rally.');
+  add('v2',2,'limit','Only 2 volleys per rally.');add('v1',2,'limit','Only 1 volley per rally.');add('x2',2,'limit','Only 2 crosscourts per rally.');
+  add('x1',3,'limit','Only 1 crosscourt per rally.');add('s2',3,'limit','Only 2 straight shots per rally.');
+  [1,2].forEach(z=>add('f'+z,1,'floor','You can\u2019t hit into floor zone '+z+' ('+RTC_FZ[z]+').'));
+  [3,4].forEach(z=>add('f'+z,2,'floor','You can\u2019t hit into floor zone '+z+' ('+RTC_FZ[z]+').'));
+  [5,6,7,8].forEach(z=>add('w'+z,2,'wall','You can\u2019t hit wall zone '+z+' ('+RTC_WZ[z]+').'));
+  [5,6,7,8].forEach(w=>[1,2,3,4].forEach(f=>add('c'+w+f,3,'combo','You can\u2019t hit wall zone '+w+' or floor zone '+f+'.')));
+  add('atl',2,'area','Above the service line only.');add('btl',3,'area','Below the service line only.');
+  add('lo',3,'area','Length only: every shot must bounce first behind the short line.');add('so',3,'area','Short only: every shot must bounce first in front of the short line.');
+  add('al',3,'area','Alleys only: every shot must stay in your half of the court, side to side.');
+  add('nbk',2,'move','You can\u2019t hit it back to where it came from.');add('nbw',2,'move','No back wall: play every ball before it reaches the back wall.');
+  add('tz',2,'move','Be back in the T Zone before your opponent hits.');add('nfc',2,'move','No crosscourt your opponent can cut off from the corridor.');
+  /* v929: more cards from the Off The Wall Squash CIC (2018) constraint games in Classic Constraint Games. */
+  add('xvo',2,'shot','You can only crosscourt on the volley.');add('xlob',2,'shot','Every crosscourt must be a lob.');
+  add('svo',2,'shot','You can only go short on the volley.');add('st',3,'shot','Straight shots only.');
+  add('d24',3,'floor','Diagonal only: every shot must land in floor zone 2 or floor zone 4.');add('d13',3,'floor','Diagonal only: every shot must land in floor zone 1 or floor zone 3.');
+  add('tq',2,'area','Three-quarter length: no shot may land behind the back of the service box.');
+  add('atll',2,'area','Above the service line, and every shot’s second bounce behind the short line.');add('btll',3,'area','Below the service line, and every shot’s second bounce behind the short line.');
+  add('gss',3,'move','Once the ball goes short, keep it short for the rest of the rally.');
+  add('bhsv',1,'serve','Serve with your backhand.');
+  add('bhs',1,'serve','Every serve to the backhand side.');add('srv',1,'serve','Volley every serve heading for a back corner.');
+  return d;
+})();
+const RTC_FAMILIES={shot:'Shot bans',limit:'Shot limits per rally',floor:'Floor zones',wall:'Wall zones',combo:'Wall zone or floor zone',area:'Court areas',move:'Movement and pattern',serve:'Serve and return',custom:'Your cards'};
+const RTC_BLANK={id:'blank',g:0,fam:'blank',t:'No constraint: play your normal game.'};
 const RTC_CUSTOM_KEY='checkerboard_rtc_custom_v1';
 const RTC_STATE_KEY='checkerboard_rtc_state_v1';
 const RTC_READERS_KEY='checkerboard_rtc_readers_v1';
 function rtcLoad(k,d){try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v;}catch{return d;}}
 function rtcShuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
-function rtcDeal(names,deck,ratio){
-  const n=names.length;const blanks=ratio>0?Math.max(n>=ratio?1:0,Math.round(n/ratio)):0;
-  const pool=rtcShuffle(deck);const cards=[];
-  for(let i=0;i<n-blanks;i++)cards.push(pool.length?pool[i%pool.length]:RTC_BLANK);
-  for(let i=0;i<blanks;i++)cards.push(RTC_BLANK);
-  const sh=rtcShuffle(cards);const out={};names.forEach((nm,i)=>{out[nm]=sh[i];});return out;
+function rtcCustomCard(c){return {...c,g:c.g||(c.lv==='35'?2:1),fam:'custom',custom:true};}
+/* Pick one card from a pool: family first (so the 16 zone combinations don't swamp the deck), then a card; avoid cards already used. */
+function rtcPick(pool,used){
+  let avail=pool.filter(c=>!used.has(c.id));if(!avail.length)avail=pool;if(!avail.length)return RTC_BLANK;
+  const fams=[...new Set(avail.map(c=>c.fam))];const fam=fams[Math.floor(Math.random()*fams.length)];
+  const inFam=avail.filter(c=>c.fam===fam);const c=inFam[Math.floor(Math.random()*inFam.length)];used.add(c.id);return c;
+}
+function rtcBlankCount(n,ratio){return ratio>0?Math.max(n>=ratio?1:0,Math.round(n/ratio)):0;}
+/* names in ladder order (strongest first) when byLadder. Blanks go to the lowest-ranked; the rest split into thirds: Hard / Medium / Light. */
+function rtcDeal(names,deck,ratio,byLadder){
+  const n=names.length;const blanks=rtcBlankCount(n,ratio);const used=new Set();const out={};
+  if(byLadder){
+    const m=n-blanks;
+    names.forEach((nm,i)=>{
+      if(i>=m){out[nm]=RTC_BLANK;return;}
+      const g=3-Math.floor(i*3/Math.max(1,m));
+      let pool=deck.filter(c=>c.g===g);if(!pool.length)pool=deck;
+      out[nm]=rtcPick(pool,used);
+    });
+    return out;
+  }
+  const order=rtcShuffle(names);order.forEach((nm,i)=>{out[nm]=i<blanks?RTC_BLANK:rtcPick(deck,used);});
+  return out;
+}
+function rtcPresentByLadder(){
+  try{const ps=(JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name);
+    return ps.map((p,i)=>({name:p.name,seed:playerSeedValue(p),i})).sort((a,b)=>a.seed-b.seed||a.i-b.i).map(x=>({name:x.name,ranked:x.seed<9000}));}catch{return[];}
 }
 function ReadTheConstraint({setSession}){
-  const present=(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}})();
+  const presentInfo=rtcPresentByLadder();const present=presentInfo.map(p=>p.name);const unranked=presentInfo.filter(p=>!p.ranked).length;
   const saved=rtcLoad(RTC_STATE_KEY,{});
-  const [mode,setMode]=useState(saved.mode||'blind');
-  const [deckLv,setDeckLv]=useState(saved.deckLv||'12');
+  const [mode,setMode]=useState(saved.mode||'open');
+  const [byLadder,setByLadder]=useState(saved.byLadder!==false);
   const [ratio,setRatio]=useState(saved.ratio??5);
   const [penalty,setPenalty]=useState(saved.penalty??3);
   const [readBonus,setReadBonus]=useState(saved.readBonus??3);
@@ -18430,21 +18472,27 @@ function ReadTheConstraint({setSession}){
   const [custom,setCustom]=useState(()=>rtcLoad(RTC_CUSTOM_KEY,[]));
   const [readers,setReaders]=useState(()=>rtcLoad(RTC_READERS_KEY,{}));
   const [peek,setPeek]=useState('');
-  const [draft,setDraft]=useState('');const [draftLv,setDraftLv]=useState('12');
+  const [draft,setDraft]=useState('');const [draftG,setDraftG]=useState(2);
   const [gWho,setGWho]=useState('');const [gOpp,setGOpp]=useState('');const [gCard,setGCard]=useState('');
   const [msg,setMsg]=useState('');
-  useEffect(()=>{try{localStorage.setItem(RTC_STATE_KEY,JSON.stringify({mode,deckLv,ratio,penalty,readBonus,deal,rotation,pen,guesses,revealed}));}catch{}},[mode,deckLv,ratio,penalty,readBonus,deal,rotation,pen,guesses,revealed]);
+  useEffect(()=>{try{localStorage.setItem(RTC_STATE_KEY,JSON.stringify({mode,byLadder,ratio,penalty,readBonus,deal,rotation,pen,guesses,revealed}));}catch{}},[mode,byLadder,ratio,penalty,readBonus,deal,rotation,pen,guesses,revealed]);
   useEffect(()=>{try{localStorage.setItem(RTC_CUSTOM_KEY,JSON.stringify(custom));}catch{}},[custom]);
   useEffect(()=>{try{localStorage.setItem(RTC_READERS_KEY,JSON.stringify(readers));}catch{}},[readers]);
-  const deck=[...RTC_DECK,...custom].filter(c=>deckLv==='all'||c.lv===deckLv);
+  const deck=[...RTC_DECK,...custom.map(rtcCustomCard)];
   const allCards=[...deck,RTC_BLANK];
   const dealt=Object.keys(deal);
   const chip=(on)=>({padding:'7px 13px',borderRadius:999,border:'1px solid '+(on?'#6eaac8':'#2a3a4f'),background:on?'#6eaac8':'#0f1a2a',color:on?'#0a1322':'#cfe0ee',fontWeight:800,cursor:'pointer',fontSize:'0.9rem'});
+  const gradeTag=(c)=>c&&c.g?<span style={{fontSize:'0.75rem',fontWeight:800,padding:'2px 8px',borderRadius:999,marginLeft:8,background:c.g===3?'#4a1f1f':c.g===2?'#3d3418':'#173323',color:c.g===3?'#f3b1b1':c.g===2?'#f0d68a':'#9fdcb5'}}>{RTC_GRADES[c.g]}</span>:null;
   function doDeal(){
     if(!present.length){setMsg('No players marked present. Mark attendance in Players first.');return;}
-    setDeal(rtcDeal(present,deck,ratio));setRotation(r=>r+1);setPen({});setGuesses([]);setRevealed(false);setPeek('');setMsg('Cards dealt for rotation '+(rotation+1)+'.');
+    setDeal(rtcDeal(present,deck,ratio,byLadder));setRotation(r=>r+1);setPen({});setGuesses([]);setRevealed(false);setPeek('');setMsg('Cards dealt for rotation '+(rotation+1)+'.');
   }
-  function addCustom(){const t=draft.trim();if(!t)return;setCustom(c=>[...c,{id:'c'+Date.now().toString(36),lv:draftLv,t:/[.!?]$/.test(t)?t:t+'.',custom:true}]);setDraft('');}
+  function swapCard(nm){
+    const cur=deal[nm];const used=new Set(Object.values(deal).map(c=>c.id));
+    let pool=cur&&cur.g?deck.filter(c=>c.g===cur.g&&c.id!==cur.id):deck;if(!pool.length)pool=deck;
+    setDeal(d=>({...d,[nm]:rtcPick(pool,used)}));
+  }
+  function addCustom(){const t=draft.trim();if(!t)return;setCustom(c=>[...c,{id:'c'+Date.now().toString(36),g:draftG,t:/[.!?]$/.test(t)?t:t+'.'}]);setDraft('');}
   function addGuess(){if(!gWho||!gOpp||!gCard)return;setGuesses(g=>[...g.filter(x=>!(x.who===gWho&&x.opp===gOpp)),{who:gWho,opp:gOpp,card:gCard}]);setGWho('');setGOpp('');setGCard('');}
   function reveal(){
     setRevealed(true);
@@ -18459,23 +18507,25 @@ function ReadTheConstraint({setSession}){
       task:open?'Normal game. Each player has a constraint card for this rotation; some cards have no constraint. '+lines+' Break your card: you lose the rally. The waiting player calls. With two players, the player not hitting calls.'
         :'Normal game. Each player has a hidden constraint card for this rotation; some cards have no constraint. Keep your card secret. Break your card: you lose '+penalty+' points, in silence, and the rally goes on. Watch your opponent: at the end of the rotation, read their constraint. A correct read wins +'+readBonus+'.',
       scoring:open?'Win the rally = +1. Break your card = you lose the rally.':'Win the rally = +1. Break your card = −'+penalty+', in silence. Correct read of your opponent\u2019s constraint = +'+readBonus+'.',
-      rationale:'Players learn to read an opponent and to exploit a weakness — and to hide their own. The read at the end makes the reading the point of the game.',
+      rationale:'Players learn to read an opponent and to exploit a weakness — and to hide their own. Cards are matched to the ladder, so the strongest players carry the hardest constraints.',
       coach:'Deal new cards each rotation in Read the Constraint. Blind: players look at their own card privately on the iPad; apply penalties silently; after the rotation run the read and the reveal. Ask: “What did you see that told you?” Coach design, Dec 2026.',
       playerFocus:open?'Play into your opponent\u2019s constraint.':'Watch what your opponent never does.',layers:[]};
     setSession(prev=>appendToSessionState(prev,normaliseGameCard(card)));setMsg('Added to the session.');
   }
   const big={fontSize:'1.6rem',fontWeight:900,lineHeight:1.3};
+  const famOrder=['floor','wall','combo','shot','limit','area','move','serve','custom'];
   return <div className="rtcPage"><style>{`.rtcPage input,.rtcPage select{background:#0b1118;border:1px solid #2c3c4e;border-radius:9px;color:#eaf4fb;padding:9px 11px;font-size:0.95rem;font-family:inherit;color-scheme:dark}.rtcPage input::placeholder{color:#6b8299}`}</style>
-    <p>Each player gets a random constraint card each rotation. About one card in {ratio||'—'} has no constraint. <strong>Open:</strong> everyone sees the cards; break your card and you lose the rally. <strong>Blind:</strong> cards are secret; break your card and you lose points in silence. At the end, players <strong>read their opponent’s constraint</strong> — then the cards are revealed.</p>
+    <p>Each player gets a random constraint card each rotation. <strong>Open:</strong> everyone sees the cards; break your card and you lose the rally. <strong>Blind:</strong> cards are secret; break your card and you lose points in silence, and at the end players <strong>read their opponent’s constraint</strong>. Cards are graded <strong>Light</strong>, <strong>Medium</strong> and <strong>Hard</strong>; dealt by the ladder, the strongest players get the hardest cards and blank cards only go to the lowest-ranked.</p>
     <div className="gameCard" style={{padding:'12px 14px'}}>
-      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><strong style={{minWidth:90}}>Mode</strong>{[['blind','Blind'],['open','Open']].map(([v,l])=><button key={v} type="button" style={chip(mode===v)} onClick={()=>setMode(v)}>{l}</button>)}</div>
-      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:90}}>Deck</strong>{[['12','Levels 1–2'],['35','Levels 3–5'],['all','All cards']].map(([v,l])=><button key={v} type="button" style={chip(deckLv===v)} onClick={()=>setDeckLv(v)}>{l}</button>)}</div>
-      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:90}}>Blank cards</strong>{[[0,'Off'],[3,'1 in 3'],[4,'1 in 4'],[5,'1 in 5'],[6,'1 in 6']].map(([v,l])=><button key={v} type="button" style={chip(ratio===v)} onClick={()=>setRatio(v)}>{l}</button>)}</div>
-      {mode==='blind'&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:90}}>Penalty</strong>{[1,2,3,4,5].map(v=><button key={v} type="button" style={chip(penalty===v)} onClick={()=>setPenalty(v)}>−{v}</button>)}<strong style={{marginLeft:12}}>Correct read</strong>{[0,1,2,3,4,5].map(v=><button key={v} type="button" style={chip(readBonus===v)} onClick={()=>setReadBonus(v)}>{v===0?'Off':'+'+v}</button>)}</div>}
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><strong style={{minWidth:110}}>Mode</strong>{[['open','Open'],['blind','Blind']].map(([v,l])=><button key={v} type="button" style={chip(mode===v)} onClick={()=>setMode(v)}>{l}</button>)}</div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:110}}>Deal</strong>{[[true,'By the ladder'],[false,'Random']].map(([v,l])=><button key={l} type="button" style={chip(byLadder===v)} onClick={()=>setByLadder(v)}>{l}</button>)}</div>
+      <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:110}}>Blank cards</strong>{[[0,'Off'],[3,'1 in 3'],[4,'1 in 4'],[5,'1 in 5'],[6,'1 in 6']].map(([v,l])=><button key={v} type="button" style={chip(ratio===v)} onClick={()=>setRatio(v)}>{l}</button>)}</div>
+      {mode==='blind'&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:8}}><strong style={{minWidth:110}}>Penalty</strong>{[1,2,3,4,5].map(v=><button key={v} type="button" style={chip(penalty===v)} onClick={()=>setPenalty(v)}>−{v}</button>)}<strong style={{marginLeft:12}}>Correct read</strong>{[0,1,2,3,4,5].map(v=><button key={v} type="button" style={chip(readBonus===v)} onClick={()=>setReadBonus(v)}>{v===0?'Off':'+'+v}</button>)}</div>}
+      {byLadder&&unranked>0&&<p className="mutedText" style={{margin:'8px 0 0'}}>{unranked} present player{unranked===1?' has':'s have'} no ladder ranking and will be dealt as the lowest-ranked. Set rankings in Players → Challenge Ladder.</p>}
       <div className="buttonRow" style={{marginTop:12,flexWrap:'wrap'}}>
         <button type="button" className="primaryBtn" onClick={doDeal}>{dealt.length?'Deal new cards (next rotation)':'Deal cards'}</button>
         <button type="button" className="secondaryBtn" onClick={addToSession}>Add to Session</button>
-        <span className="mutedText">{present.length} present · {deck.length} cards in the deck{rotation?' · rotation '+rotation:''}</span>
+        <span className="mutedText">{present.length} present · {deck.length} cards{rotation?' · rotation '+rotation:''}</span>
       </div>
       {msg&&<p className="mutedText" style={{margin:'8px 0 0'}}>{msg}</p>}
     </div>
@@ -18486,7 +18536,8 @@ function ReadTheConstraint({setSession}){
         <div className="mutedText" style={{fontWeight:800}}>{peek}’s card</div><div style={big}>{deal[peek]&&deal[peek].t}</div><div className="mutedText" style={{marginTop:8}}>Tap to hide</div></div>}
       <div style={{display:'grid',gap:8}}>{dealt.map(nm=>{const a=adj(nm);const show=mode==='open'||revealed;return <div key={nm} style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap',background:'#0c141d',border:'1px solid #223044',borderRadius:10,padding:'8px 10px'}}>
         <button type="button" className="secondaryBtn" style={{padding:'6px 12px',minWidth:110}} onClick={()=>setPeek(peek===nm?'':nm)}>{nm}</button>
-        <span style={{flex:'1 1 240px',fontWeight:700}}>{show?deal[nm].t:'🂠 Hidden'}</span>
+        <span style={{flex:'1 1 240px',fontWeight:700}}>{show?<>{deal[nm].t}{gradeTag(deal[nm])}</>:'🂠 Hidden'}</span>
+        {!revealed&&<button type="button" className="secondaryBtn" style={{padding:'6px 10px'}} title="Swap this card for another of the same grade" onClick={()=>swapCard(nm)}>↻ Swap</button>}
         {mode==='blind'&&<><button type="button" className="secondaryBtn" style={{padding:'6px 12px'}} onClick={()=>setPen(p=>({...p,[nm]:(p[nm]||0)+1}))}>−{penalty}</button>
           {(pen[nm]||0)>0&&<button type="button" className="secondaryBtn" style={{padding:'6px 10px'}} title="Undo" onClick={()=>setPen(p=>({...p,[nm]:Math.max(0,(p[nm]||0)-1)}))}>↶</button>}
           <span className="mutedText" style={{minWidth:120}}>{revealed?('Adjust: '+(a.plus?'+'+a.plus+' ':'')+(a.minus?'−'+a.minus:'')+((a.plus||a.minus)?'':'0')):(pen[nm]?'penalties: '+pen[nm]:'')}</span></>}
@@ -18499,7 +18550,7 @@ function ReadTheConstraint({setSession}){
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
           <select value={gWho} onChange={e=>setGWho(e.target.value)}><option value="">Who is reading?</option>{dealt.map(n=><option key={n}>{n}</option>)}</select>
           <select value={gOpp} onChange={e=>setGOpp(e.target.value)}><option value="">Opponent</option>{dealt.filter(n=>n!==gWho).map(n=><option key={n}>{n}</option>)}</select>
-          <select value={gCard} onChange={e=>setGCard(e.target.value)} style={{maxWidth:'100%'}}><option value="">Their constraint…</option>{allCards.map(c=><option key={c.id} value={c.id}>{c.t}</option>)}</select>
+          <select value={gCard} onChange={e=>setGCard(e.target.value)} style={{maxWidth:'100%'}}><option value="">Their constraint…</option><option value="blank">{RTC_BLANK.t}</option>{famOrder.map(f=>{const cs=deck.filter(c=>c.fam===f);return cs.length?<optgroup key={f} label={RTC_FAMILIES[f]}>{cs.map(c=><option key={c.id} value={c.id}>{c.t}</option>)}</optgroup>:null;})}</select>
           <button type="button" className="secondaryBtn" onClick={addGuess} disabled={!gWho||!gOpp||!gCard}>Lock in</button>
         </div>
         {guesses.length>0&&<ul style={{margin:'10px 0'}}>{guesses.map((g,i)=><li key={i}>{g.who} has read {g.opp} · <span className="mutedText">locked in</span></li>)}</ul>}
@@ -18519,11 +18570,11 @@ function ReadTheConstraint({setSession}){
     </div>}
     <div className="gameCard" style={{padding:'12px 14px'}}>
       <h3 style={{marginTop:0}}>The deck</h3>
-      <p className="mutedText" style={{marginTop:0}}>Taken from the app’s games. Add your own cards below — one clear rule a player can see and call.</p>
-      {[['12','Levels 1–2'],['35','Levels 3–5']].map(([lv,l])=><div key={lv}><strong>{l}</strong><ul style={{margin:'4px 0 10px'}}>{[...RTC_DECK,...custom].filter(c=>c.lv===lv).map(c=><li key={c.id}>{c.t}{c.custom&&<> <button type="button" className="secondaryBtn" style={{padding:'2px 8px'}} onClick={()=>setCustom(x=>x.filter(y=>y.id!==c.id))}>✕</button></>}</li>)}</ul></div>)}
+      <p className="mutedText" style={{marginTop:0}}>Many cards come from the Off The Wall Squash CIC (2018) constraint games. Floor zones: 1 front left · 2 front right · 3 back right · 4 back left. Wall zones: 5 top left · 6 top right · 7 bottom right · 8 bottom left. Add your own cards below — one clear rule a player can see and call — and give each a grade.</p>
+      {famOrder.map(f=>{const cs=deck.filter(c=>c.fam===f);if(!cs.length)return null;return <div key={f}><strong>{RTC_FAMILIES[f]}</strong><ul style={{margin:'4px 0 10px'}}>{cs.map(c=><li key={c.id}>{c.t}{gradeTag(c)}{c.custom&&<> <button type="button" className="secondaryBtn" style={{padding:'2px 8px'}} onClick={()=>setCustom(x=>x.filter(y=>y.id!==c.id))}>✕</button></>}</li>)}</ul></div>;})}
       <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
         <input value={draft} onChange={e=>setDraft(e.target.value)} placeholder="New card, e.g. No straight drops." style={{flex:'1 1 240px'}}/>
-        <select value={draftLv} onChange={e=>setDraftLv(e.target.value)}><option value="12">Levels 1–2</option><option value="35">Levels 3–5</option></select>
+        <select value={draftG} onChange={e=>setDraftG(Number(e.target.value))}><option value={1}>Light</option><option value={2}>Medium</option><option value={3}>Hard</option></select>
         <button type="button" className="secondaryBtn" onClick={addCustom}>+ Add card</button>
       </div>
     </div>
