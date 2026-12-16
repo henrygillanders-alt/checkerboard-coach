@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v932 Hangman Appeal and Last Chance';
+const APP_VERSION='v939 Hangman Constraint Wording';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -7192,9 +7192,10 @@ function brkPairSteps(pattern,targets,tier,shotLimit){
   return steps;
 }
 
-const FLOOR_SUBZONE_DESC={1:'front-inner',2:'front-wall',3:'back-wall',4:'back-inner'};
+/* v933 (coach, 15 Dec): sub-zones follow the same geographic pattern as the main zones, so x/x is always the corner (key zones 1/1, 2/2, 3/3, 4/4). The old inner/wall labels predated v815's zone 1/2 swap. */
+const FLOOR_SUBZONE_DESC={1:'front-left',2:'front-right',3:'back-right',4:'back-left'};
 
-const WALL_SUBZONE_DESC={1:'high-inner',2:'high-wall',3:'low-wall',4:'low-inner'};
+const WALL_SUBZONE_DESC={1:'top-left',2:'top-right',3:'bottom-right',4:'bottom-left'};
 
 const SUBZONE_GEOMETRY={divider:'tramline',wallDivider:'tramline width projected onto the wall',depthUnit:'service-box depth',depthRule:'four sub-zones straddling the short line are equal depth (service-box depth from the short line), not a 50/50 split of each zone'};
 
@@ -7204,7 +7205,7 @@ function subZoneName(main,sub){
   const surface=zoneSurface(main);
   const mainDesc=surface==='wall'?(BREAKOUT_WALL_DESC[main]||''):(MAIN_ZONE_DESC[main]||'');
   const subDesc=surface==='wall'?(WALL_SUBZONE_DESC[sub]||''):(FLOOR_SUBZONE_DESC[sub]||'');
-  return mainDesc.toLowerCase()+', '+subDesc;
+  return mainDesc.toLowerCase()+' zone, '+subDesc+' quarter';
 }
 function subZoneRefLabel(main,sub){return 'zone '+main+'/'+sub+' ('+subZoneName(main,sub)+')';}
 
@@ -17527,8 +17528,30 @@ const HANGMAN_ESCAPE_STEP=6;
 /* v932 (coach, 15 Dec): the Appeal. At step 4 or 5 a player calls a floor zone; win a rally with a shot into that zone within 3 rallies and the appeal is granted: safe for the next 2 rallies (a miss adds no step). Once per game. */
 const HANGMAN_APPEAL_RALLIES=3;
 const HANGMAN_APPEAL_SAFE=2;
+/* v936 (coach, 16 Dec 19:28): during an appeal the appellant takes NO steps — the 3 rallies are 3 attempts; the appeal is lost only when all 3 are used. */
+/* v935 (coach, 16 Dec): two appeals. At step 4: win → back 2 steps; lose → nothing extra. At step 5 (high stakes): win → back to the start; lose (3 rallies pass, or a miss during it) → no last-chance rally. Opponent error during an appeal (tin, out, not up) → the opponent takes a step and the appeal rally isn't used — so throwing a rally gains nothing. */
+/* v934 (coach, 16 Dec): winning the appeal now sends the player BACK TO THE START (steps 0) — "as in life, if you win an appeal it can mean freedom". No more safe rallies. The 3-rally countdown counts every rally the player plays, in any format. Appeal at step 4, or at step 5 if they didn't at 4; once per game. */
 const HANGMAN_ZONE_NAMES={1:'front left',2:'front right',3:'back right',4:'back left'};
-const HANGMAN_CHALLENGE_PRESETS=['Win the rally via a straight drive','Win the rally via a boast','Win the rally via a volley','Win the rally into the back-left zone','Win the rally into the back-right zone','Clean winner','Front wall finish'];
+/* v933 (coach, 16 Dec): in Best of 3/5 the appeal and its protection count ROUNDS (one best-of set), not single rallies, so they line up with when steps are given. */
+function hmUnits(n,unit){return unit==='round'?(n===1?'round':'rounds'):(n===1?'rally':'rallies');}
+/* v933 (coach, 16 Dec): floor map for the appeal — tap the zone; the nominated zone pulses on the wall display. Front wall at the top; short line 5.44 m of 9.75 m; service boxes 1.6 m. */
+const HM_ZONE_RECTS={1:{x:0,y:0,w:32,h:54.4},2:{x:32,y:0,w:32,h:54.4},3:{x:32,y:54.4,w:32,h:43.1},4:{x:0,y:54.4,w:32,h:43.1}};
+function HangmanZoneMap({zone=null,onPick=null,width=150,pulse=false}){
+  return <svg viewBox="-2 -9 68 108.5" width={width} style={{display:'block',maxWidth:'100%',touchAction:'manipulation'}} role="img" aria-label="Court floor zones">
+    <style>{`@keyframes hmZp{0%,100%{fill-opacity:.28}50%{fill-opacity:.95}}.hmZonePulse{animation:hmZp 1.1s ease-in-out infinite}`}</style>
+    <text x="32" y="-3" textAnchor="middle" fontSize="5" fill="#9fb4c8" fontWeight="700">FRONT WALL</text>
+    {[1,2,3,4].map(z=>{const r=HM_ZONE_RECTS[z];const on=zone===z;return <g key={z} style={{cursor:onPick?'pointer':'default'}} onClick={onPick?()=>onPick(z):undefined}>
+      <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={on?'#f0c96a':'#16324a'} fillOpacity={on?0.9:0.55} className={on&&pulse?'hmZonePulse':undefined} stroke="none"/>
+      <text x={r.x+r.w/2} y={r.y+r.h/2+5} textAnchor="middle" fontSize="15" fontWeight="900" fill={on?'#1a1300':'#eaf4fb'}>{z}</text></g>;})}
+    <rect x="0" y="0" width="64" height="97.5" fill="none" stroke="#cfe0ee" strokeWidth="1"/>
+    <line x1="0" y1="54.4" x2="64" y2="54.4" stroke="#e05656" strokeWidth="1"/>
+    <line x1="32" y1="54.4" x2="32" y2="97.5" stroke="#e05656" strokeWidth="1"/>
+    <line x1="32" y1="0" x2="32" y2="54.4" stroke="#cfe0ee" strokeWidth="0.6" strokeDasharray="2 2" opacity="0.6"/>
+    <polyline points="0,70.4 16,70.4 16,54.4" fill="none" stroke="#e05656" strokeWidth="0.8"/>
+    <polyline points="64,70.4 48,70.4 48,54.4" fill="none" stroke="#e05656" strokeWidth="0.8"/>
+  </svg>;
+}
+const HANGMAN_CHALLENGE_PRESETS=['Win the rally via a straight drive','Win the rally via a boast','Win the rally via a volley','Win the rally into floor zone 4 (back left)','Win the rally into floor zone 3 (back right)','Clean winner','Win the rally: first bounce in zone 1/1 or 2/2'];
 const HANGMAN_SERIES_OPTIONS=[{n:1,label:'Single rally'},{n:3,label:'Best of 3'},{n:5,label:'Best of 5'}];
 
 function hangmanResolutionLabel(seriesLength,resolutionStyle){
@@ -17586,9 +17609,11 @@ function hangmanShuffle(items){
 }
 function hangmanStatusLabel(entity){
   if(entity.eliminated)return {text:'OUT',cls:'out'};
-  if(entity.escapePending)return {text:'⚡ LAST CHANCE — one rally: meet the challenge or you\u2019re out',cls:'warn'};
-  if((entity.protect||0)>0)return {text:`⚖️ Appeal granted — safe for ${entity.protect} more rall${entity.protect===1?'y':'ies'}`,cls:'warn'};
-  if(entity.appeal)return {text:`⚖️ Appealing — a winning shot into floor zone ${entity.appeal.zone} · ${entity.appeal.left} rall${entity.appeal.left===1?'y':'ies'} left`,cls:'warn'};
+  if(entity.escapePending)return {text:'⚡ LAST CHANCE — one rally: win with the constraint or you\u2019re out',cls:'warn'};
+  if(entity.justFreed)return {text:entity.justFreed==='two'?'⚖️ Appeal won — back 2 steps!':'⚖️ Appeal won — back to the start!',cls:'safe'};
+  if(entity.appealLostHigh&&!entity.eliminated&&!entity.escapePending)return {text:'⚖️ Appeal lost — no last chance now',cls:'danger'};
+  if((entity.protect||0)>0)return {text:`⚖️ Appeal granted — safe for ${entity.protect} more ${hmUnits(entity.protect,entity.appealUnit)}`,cls:'warn'};
+  if(entity.appeal)return {text:`⚖️ ${entity.appeal.at===5?'High-stakes appeal':'Appeal'}: win a rally into zone ${entity.appeal.zone} · ${entity.appeal.left} ${entity.appeal.left===1?'attempt':'attempts'} left`,cls:'warn'};
   if(entity.steps>=5)return {text:`${entity.steps}/${HANGMAN_MAX_STEPS} — danger`,cls:'warn'};
   return {text:`${entity.steps}/${HANGMAN_MAX_STEPS}`,cls:''};
 }
@@ -17606,7 +17631,9 @@ function hangmanBuildEntities(players,teamMode,teamOf){
   if(teamB.length)out.push(hangmanNewEntity('B','Team B ('+teamB.join(', ')+')'));
   return out;
 }
+/* v938 (coach, 16 Dec): STANDARD game = no coach challenge: lose the rally, take a step ("the simple / standard version of the game"). A challenge is optional. */
 function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',seriesLength=1,requireAttempt=false,resolutionStyle='bestOfN',pairingMode='winnerStays',project=false,courtLabel='',roomId=null,seed=null}){
+  const hmStd=!String(challenge||'').trim();
   const newEntity=hangmanNewEntity;
   function buildEntities(){return hangmanBuildEntities(players,teamMode,teamOf);}
   const [entities,setEntities]=useState(()=>seed?seed.entities:buildEntities());
@@ -17650,6 +17677,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
 
   function applyFailure(e){
     if((e.protect||0)>0)return {...e,windowResults:[],attempted:false};
+    if(e.appeal)return {...e,windowResults:[],attempted:false}; /* v936 (coach): the 3 appeal rallies are attempts — a miss adds no step */
     const nextSteps=Math.min(HANGMAN_MAX_STEPS,e.steps+1);
     if(nextSteps>=HANGMAN_ESCAPE_STEP&&!e.escapeUsed){
       return {...e,steps:HANGMAN_ESCAPE_STEP,escapePending:true,windowResults:[],attempted:false};
@@ -17720,12 +17748,13 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
         }
       }
     }
-    const tick=(u)=>{const x={...u};if((x.protect||0)>0)x.protect=x.protect-1;
-      if(x.appeal){x.appeal={...x.appeal,left:x.appeal.left-1};if(x.appeal.left<=0){x.appeal=null;x.appealUsed=true;}}
+    const tick=(u)=>{const x={...u};x.justFreed=false;if(x.appealLostHigh)x.appealLostHigh=x.appealLostHigh==='shown'?false:'shown';
+      if(resolved&&(x.protect||0)>0)x.protect=x.protect-1;
+      if(x.appeal){x.appeal={...x.appeal,left:x.appeal.left-1};if(x.appeal.left<=0){if(x.appeal.at===5){x.escapeUsed=true;x.appealLostHigh=true;}x.appeal=null;x.appealUsed=true;}}
       if(x.escapePending||x.eliminated){if(x.appeal){x.appeal=null;x.appealUsed=true;}x.protect=0;}
       return x;};
     updatedWinner=tick(updatedWinner);updatedLoser=tick(updatedLoser);
-    if(appealWin&&!updatedWinner.eliminated&&!updatedWinner.escapePending){updatedWinner={...updatedWinner,appeal:null,appealUsed:true,protect:HANGMAN_APPEAL_SAFE};}
+    if(appealWin&&!updatedWinner.eliminated&&!updatedWinner.escapePending){{const at=(winnerEntity.appeal&&winnerEntity.appeal.at)||5;updatedWinner={...updatedWinner,appeal:null,appealUsed:true,steps:at===5?0:Math.max(0,updatedWinner.steps-2),justFreed:at===5?'start':'two'};}}
     setEntities(prev=>prev.map(e=>e.id===winnerId?updatedWinner:e.id===loserId?updatedLoser:e));
     if(resolved){
       setQueue(prev=>{
@@ -17748,13 +17777,14 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
       return {...e,steps:HANGMAN_MAX_STEPS,eliminated:true,escapePending:false};
     }));
   }
-  function startAppeal(id,zone){pushUndo();setEntities(prev=>prev.map(e=>e.id===id?{...e,appeal:{zone,left:HANGMAN_APPEAL_RALLIES}}:e));}
+  function appealOpponentError(appellantId,oppId){pushUndo();setEntities(prev=>prev.map(e=>{if(e.id!==oppId)return e;const f=applyFailure({...e});return (f.escapePending||f.eliminated)?f:{...f,windowResults:e.windowResults,attempted:e.attempted};}));}
+  function startAppeal(id,zone){pushUndo();setEntities(prev=>prev.map(e=>e.id===id?{...e,appeal:{zone,left:HANGMAN_APPEAL_RALLIES,at:e.steps},appealUnit:seriesLength>1?'round':'rally'}:e));}
   function resetCourt(){setEntities(buildEntities());setEliminationLog([]);setUndoStack([]);}
 
   useEffect(()=>{
     if(!project)return;
-    const payload={type:'hangmansquash',challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,courtLabel,queue,
-      entities:entities.map(e=>({name:e.name,steps:e.steps,eliminated:e.eliminated,escapePending:e.escapePending,escapeUsed:!!e.escapeUsed,windowResults:e.windowResults,attempted:e.attempted,protect:e.protect||0,appeal:e.appeal||null,appealUsed:!!e.appealUsed})),
+    const payload={type:'hangmansquash',standard:hmStd,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,courtLabel,queue,
+      entities:entities.map(e=>({name:e.name,steps:e.steps,eliminated:e.eliminated,escapePending:e.escapePending,escapeUsed:!!e.escapeUsed,windowResults:e.windowResults,attempted:e.attempted,protect:e.protect||0,appeal:e.appeal||null,appealUsed:!!e.appealUsed,appealUnit:e.appealUnit||'rally',justFreed:e.justFreed||false,appealLostHigh:e.appealLostHigh||false})),
       winnerName:winner?winner.name:null,eliminationLog};
     writeLivePlayerRoom(roomId||getHangmanLiveRoomId(),'hangmansquash',payload);
   },[project,entities,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,eliminationLog,roomId,courtLabel,winner,queue]);
@@ -17772,10 +17802,10 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
 
     {!winner&&pairA&&pairB&&(pairA.escapePending||pairB.escapePending)&&(()=>{const esc=pairA.escapePending?pairA:pairB;const opp=esc===pairA?pairB:pairA;return <div className="hsPairScorePanel hsLastChance">
       <div className="hsLabel">⚡ Last chance</div>
-      <p style={{margin:'0 0 6px',fontSize:'1.15rem',fontWeight:800}}>{esc.name}: one rally against {opp.name}. Meet the challenge or you’re out.</p>
+      <p style={{margin:'0 0 6px',fontSize:'1.15rem',fontWeight:800}}>{esc.name}: one rally against {opp.name}. {hmStd?'Win the rally or you’re out.':'Win with the constraint or you’re out.'}</p>
       <p className="mutedText" style={{margin:'0 0 8px'}}>Play the rally, then tap the result. {opp.name} takes no step in this rally.</p>
       <div className="hsTrackBtns">
-        <button type="button" className="hsBtnEscapeGood" onClick={()=>resolveEscape(esc.id,true)}>✓ Met the challenge — safe</button>
+        <button type="button" className="hsBtnEscapeGood" onClick={()=>resolveEscape(esc.id,true)}>{hmStd?'✓ Won the rally — safe':'✓ Won with the constraint — safe'}</button>
         <button type="button" className="hsBtnEscapeBad" onClick={()=>resolveEscape(esc.id,false)}>✗ Missed — out</button>
       </div></div>;})()}
 
@@ -17788,24 +17818,29 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
         <em>({resolutionStyle==='fullWindow'
           ? `all ${seriesLength} rallies — no early finish`
           : resolutionStyle==='suddenDeath'
-            ? 'sudden death — ends on the first met challenge'
+            ? 'sudden death — ends on the first win with the constraint'
             : `first to ${Math.ceil(seriesLength/2)} — Best of ${seriesLength}`})</em>
       </div>}
       <div className="hsPairScoreCols">
         <div className="hsPairScoreCol">
           <div className="hsPairScoreColName">{pairA.name}</div>
-          <button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairA.id,'met')}>🎯 Met challenge</button>
-          <button type="button" className="hsBtnNeutral" onClick={()=>recordPairedRally(pairA.id,'won')}>Wins rally</button>
-          {pairA.appeal&&<button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairA.id,'met',true)}>⚖️ Winner into zone {pairA.appeal.zone} — appeal granted</button>}
+          {hmStd?<button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairA.id,'met')}>Wins rally</button>:<>
+          <button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairA.id,'met')}>🎯 Won with the constraint</button>
+          <button type="button" className="hsBtnNeutral" onClick={()=>recordPairedRally(pairA.id,'won')}>Wins rally</button></>}
+          {pairA.appeal&&<button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairA.id,'met',true)}>⚖️ Winner into zone {pairA.appeal.zone} — appeal won: {pairA.appeal.at===5?'back to the start':'back 2 steps'}</button>}
+          {pairA.appeal&&<button type="button" className="hsBtnNeutral" onClick={()=>appealOpponentError(pairA.id,pairB.id)}>Opponent error — {pairB.name} takes a step, appeal rally not used</button>}
         </div>
         <div className="hsPairScoreCol">
           <div className="hsPairScoreColName">{pairB.name}</div>
-          <button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairB.id,'met')}>🎯 Met challenge</button>
-          <button type="button" className="hsBtnNeutral" onClick={()=>recordPairedRally(pairB.id,'won')}>Wins rally</button>
-          {pairB.appeal&&<button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairB.id,'met',true)}>⚖️ Winner into zone {pairB.appeal.zone} — appeal granted</button>}
+          {hmStd?<button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairB.id,'met')}>Wins rally</button>:<>
+          <button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairB.id,'met')}>🎯 Won with the constraint</button>
+          <button type="button" className="hsBtnNeutral" onClick={()=>recordPairedRally(pairB.id,'won')}>Wins rally</button></>}
+          {pairB.appeal&&<button type="button" className="hsBtnSafe" onClick={()=>recordPairedRally(pairB.id,'met',true)}>⚖️ Winner into zone {pairB.appeal.zone} — appeal won: {pairB.appeal.at===5?'back to the start':'back 2 steps'}</button>}
+          {pairB.appeal&&<button type="button" className="hsBtnNeutral" onClick={()=>appealOpponentError(pairB.id,pairA.id)}>Opponent error — {pairA.name} takes a step, appeal rally not used</button>}
         </div>
       </div>
-      {seriesLength===1&&<p className="mutedText" style={{margin:0}}>Single rally: only "met challenge" keeps a player safe — winning the rally without the named shot still counts as a miss.</p>}
+      {seriesLength===1&&hmStd&&<p className="mutedText" style={{margin:0}}>Standard game: whoever loses the rally takes a step.</p>}
+      {seriesLength===1&&!hmStd&&<p className="mutedText" style={{margin:0}}>Single rally: only "won with the constraint" keeps a player safe — winning the rally without the named shot still counts as a miss.</p>}
     </div>}
 
     <div className="hsTracks">
@@ -17824,8 +17859,8 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
           </div>
           {e.escapePending&&!inPairing&&<div className="mutedText" style={{fontSize:'0.85rem'}}>Last-chance rally when next on court.</div>}
           {!winner&&!e.eliminated&&!e.escapePending&&!e.appealUsed&&!e.appeal&&!(e.protect>0)&&(e.steps===4||e.steps===5)&&<div className="hsTrackBtns" style={{flexDirection:'column',alignItems:'stretch'}}>
-            <div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>⚖️ Appeal: {e.name} calls a floor zone</div>
-            <div style={{display:'flex',gap:6}}>{[1,2,3,4].map(z=><button key={z} type="button" className="hsBtnNeutral" style={{padding:'8px 12px'}} title={HANGMAN_ZONE_NAMES[z]} onClick={()=>startAppeal(e.id,z)}>{z}</button>)}</div>
+            <div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{e.steps===5?'⚖️⚖️ High-stakes appeal: win → back to the start; lose → no last chance.':'⚖️ Appeal: win → back 2 steps. Or wait for step 5: bigger prize, bigger risk.'} {e.name} calls a floor zone — tap it on the court.</div>
+            <HangmanZoneMap width={130} onPick={z=>startAppeal(e.id,z)}/>
           </div>}
         </div>;
       })}
@@ -17854,7 +17889,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
   const [manualNames,setManualNames]=useState(()=>savedSetup.manualNames||['Player 1','Player 2']);
   const [teamMode,setTeamMode]=useState(()=>savedSetup.teamMode||false);
   const [teamOf,setTeamOf]=useState(()=>savedSetup.teamOf||{}); 
-  const [challenge,setChallenge]=useState(()=>savedSetup.challenge||HANGMAN_CHALLENGE_PRESETS[0]);
+  const [challenge,setChallenge]=useState(()=>savedSetup.challenge??'');
   const [seriesLength,setSeriesLength]=useState(()=>savedSetup.seriesLength||1);
   const [requireAttempt,setRequireAttempt]=useState(()=>savedSetup.requireAttempt||false);
   const [resolutionStyle,setResolutionStyle]=useState(()=>savedSetup.resolutionStyle||'bestOfN'); 
@@ -17981,13 +18016,13 @@ function HangmanSquashGame({setSession,setScreen}={}){
     const styleNote=resolutionStyle==='fullWindow'
       ? `all ${seriesLength} rallies are always played, even after a majority is reached`
       : resolutionStyle==='suddenDeath'
-      ? `it ends instantly the moment the challenge is met — winner safe, opponent takes a step straight away`
+      ? `it ends instantly the moment someone wins with the constraint — winner safe, opponent takes a step straight away`
       : `it ends as soon as one side reaches the majority of rally wins, not always all ${seriesLength}`;
-    const seriesNote=seriesLength>1?` Each challenge attempt is decided over ${seriesLength} rallies against the same opponent — ${styleNote}. Meeting the challenge on any rally played keeps that player safe outright; otherwise whoever wins more rallies stays safe and the other takes a step.${requireAttempt?' A player must attempt the challenge at least once for the rally-count fallback to count — score alone cannot save them if they never went for it.':''}`:'';
+    const seriesNote=seriesLength>1?` Each round is decided over ${seriesLength} rallies against the same opponent — ${styleNote}. Winning with the constraint on any rally played keeps that player safe outright; otherwise whoever wins more rallies stays safe and the other takes a step.${requireAttempt?' A player must attempt the constraint at least once for the rally-count fallback to count — score alone cannot save them if they never went for it.':''}`:'';
     setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Hangman Squash',category:'Hangman Squash',format:'Escalating Jeopardy',duration:10,
-      task:`Coach sets a squash challenge (a shot, a zone, a tactical pattern). Each player/team plays under that challenge. Meeting it is safe; failing it adds one step toward their hangman, drawn live on screen, one body part at a time.${seriesNote} Appeal: at step 4 or 5, call a floor zone; win a rally with a shot into that zone within 3 rallies and you are safe for the next 2 rallies (once per game). Last chance: at step 6 you get one rally; meet the challenge and you drop back a step, miss it and you are out (once per game). Last player or team standing wins on each court.`,
+      task:`Standard game: lose a rally and you take one step toward your hangman, drawn live on screen, one body part at a time. Or the coach sets a constraint (a shot, a zone, a tactical pattern): win with the constraint and you are safe; any other result adds one step.${seriesNote} Appeal: at step 4 or 5, call a floor zone; win a rally with a shot into that zone within your next 3 rallies. At step 4, win and you go back 2 steps. At step 5, win and you go back to the start; lose and you have no last chance. Your 3 appeal rallies are 3 attempts: a miss adds no step. If your opponent makes an error during your appeal, they take a step and you keep your rally (once per game). Last chance: at step 6 you get one rally; win with the constraint and you drop back a step, miss it and you are out (once per game). Last player or team standing wins on each court.`,
       scoring:'Elimination order determines placing on each court. Optional bonus for surviving with zero steps taken.',
-      rationale:'Keeps the challenge itself squash-representative while wrapping it in escalating public jeopardy — same underlying engine as Tin War (execute under rising consequence), different affective payload (a visible figure being drawn rather than a rising number).',
+      rationale:'Keeps the constraint itself squash-representative while wrapping it in escalating public jeopardy — same underlying engine as Tin War (execute under rising consequence), different affective payload (a visible figure being drawn rather than a rising number).',
       coach:'Set a real tactical challenge, not just "win the rally" — a specific shot or zone creates a genuine problem for the opponent. Watch composure at the last-chance-escape moment.',
       playerFocus:'Meet the challenge, stay off the gallows.',
       layers:['Escalating Jeopardy','Tin War Family'],rld:4}));
@@ -18002,16 +18037,16 @@ function HangmanSquashGame({setSession,setScreen}={}){
     </div>
 
     <CoachRationale label="Rules & rationale — coach reference">
-      <p><strong>Core loop.</strong> Every player (or team) has a hangman track of 7 steps. Meet the coach-set challenge in your rally and you stay safe; fail it and you take one step. Reach the last step and you are eliminated. Last player or team standing wins.</p>
+      <p><strong>Core loop.</strong> Every player (or team) has a hangman track of 7 steps. Win with the coach-set constraint in your rally and you stay safe; fail it and you take one step. Reach the last step and you are eliminated. Last player or team standing wins.</p>
       <p><strong>The track (non-linear reveal).</strong> Rope/beam → head → body → arm → arm → leg → leg + face. The early steps cost little and the late steps cost everything, so the same failure carries more consequence the deeper a player gets. The second-to-last step triggers the last-chance escape.</p>
-      <p><strong>Last-chance escape.</strong> At the second-to-last step a player gets one bonus rally, once only, sudden death, against the player they are facing. Meet the challenge and they drop back a step; miss it and they are eliminated immediately. The opponent takes no step in that rally. The scoring panel switches to the last-chance rally until you tap the result. This is the mechanical wrinkle that separates Hangman from a straight reskin of the escalating-consequence engine.</p>
-      <p><strong>The Appeal (coach, Dec 2026).</strong> At step 4 or 5 a player calls a floor zone (1 front left · 2 front right · 3 back right · 4 back left). Win a rally with a shot into that zone within 3 rallies and the appeal is granted: that rally counts as meeting the challenge, and they are safe for the next 2 rallies, so a miss adds no step (their opponent can still take a step). Once per game. An appeal only delays a step, never removes one, so nobody gains by dropping into danger on purpose. Tap the zone the player calls on their card; when they win into it, tap “Winner into zone — appeal granted”. The waiting players call whether the ball landed in the zone.</p>
+      <p><strong>Last-chance escape.</strong> At the second-to-last step a player gets one bonus rally, once only, sudden death, against the player they are facing. Win with the constraint and they drop back a step; miss it and they are eliminated immediately. The opponent takes no step in that rally. The scoring panel switches to the last-chance rally until you tap the result. This is the mechanical wrinkle that separates Hangman from a straight reskin of the escalating-consequence engine.</p>
+      <p><strong>The Appeal (coach, Dec 2026).</strong> At step 4 or 5 a player calls a floor zone (1 front left · 2 front right · 3 back right · 4 back left). Win a rally with a shot into that zone within their next 3 rallies and they win the appeal; that rally counts as meeting the challenge, so their opponent takes a step. Once per game. Appeal at step 4: win → back 2 steps; lose → nothing extra. Or wait for step 5, the high-stakes appeal: win → back to the start; lose (all 3 attempts used) → no last-chance rally. During the appeal a miss adds no step: the 3 rallies are 3 attempts. During an appeal, an opponent error (tin, out, not up) costs the opponent a step and doesn't use up an appeal rally, so throwing a rally gains nothing. Tap the zone the player calls on the court map on their card (it pulses on the wall display); when they win into it, tap “Winner into zone — appeal won”. The waiting players call whether the ball landed in the zone.</p>
       <p><strong>Pairing.</strong> 2 players or Teams A/B pair automatically. 3+ individuals go into an app-randomised rotating queue with the front two shown as on court.</p>
       <ul>
         <li><strong>Winner stays on</strong> — the safe player stays, the next challenger comes up. Matches Snakes & Ladders.</li>
         <li><strong>Players rotate through</strong> — the player who took a step stays on to face a fresh challenger; the safe player rotates off. Structurally closes the tanking exploit, because being safe already sends you away from a tough opponent.</li>
       </ul>
-      <p><strong>Resolution styles.</strong> Single rally is strict: only meeting the challenge is safe. Best of N is majority-based and ends early once decided (the default). Play all N always completes the full set. Sudden death ends the instant the challenge is met.</p>
+      <p><strong>Resolution styles.</strong> Single rally is strict: only winning with the constraint is safe. Best of N is majority-based and ends early once decided (the default). Play all N always completes the full set. Sudden death ends the instant someone wins with the constraint.</p>
       <p><strong>Recording.</strong> One tap records the whole rally for both players at once — the winner's outcome forces the loser's fate. The loser is never resolved independently, so a pairing can never stall with both players safe. Undo restores the scores and the queue together.</p>
       <p><strong>Why this game — coach rationale.</strong> Consequence is visible, live and resolved by a specific upcoming rally: it is never automatic and never bankable indefinitely. Opponents hold a stake in each other's fate, which is what keeps attention on the opponent rather than on the player's own technique.</p>
       <ul>
@@ -18029,7 +18064,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
       <button type="button" className="secondaryBtn" onClick={()=>{
         try{localStorage.removeItem(HS_SETUP_KEY);}catch{}
         setCourtCount(1);setManualCount(2);setManualNames(['Player 1','Player 2']);
-        setTeamMode(false);setTeamOf({});setChallenge(HANGMAN_CHALLENGE_PRESETS[0]);
+        setTeamMode(false);setTeamOf({});setChallenge('');
         setSeriesLength(1);setRequireAttempt(false);setResolutionStyle('bestOfN');
         setPairingMode('winnerStays');setAllocMode('auto');setManualAssign({});
       }}>↺ Reset setup to defaults</button>
@@ -18055,12 +18090,12 @@ function HangmanSquashGame({setSession,setScreen}={}){
           resolutionStyle==='fullWindow'
             ? `Play all ${seriesLength} rallies: unlike Best of ${seriesLength}, it never stops early — all ${seriesLength} rallies happen even after a majority is already decided. Same safety rule, evaluated once all ${seriesLength} are in.`
             : resolutionStyle==='suddenDeath'
-            ? 'Sudden death: the instant the challenge is met, that player is safe and their opponent takes a step immediately — no more rallies played.'
-            : `Best of ${seriesLength}: ends as soon as one side reaches the majority of rally wins (2-0 or 2-1 for Best of 3), not always all ${seriesLength}. Meeting the challenge on any rally played keeps that player safe outright; otherwise whoever reaches the majority of rally wins stays safe.`
+            ? 'Sudden death: the instant someone wins with the constraint, that player is safe and their opponent takes a step immediately — no more rallies played.'
+            : `Best of ${seriesLength}: ends as soon as one side reaches the majority of rally wins (2-0 or 2-1 for Best of 3), not always all ${seriesLength}. Winning with the constraint on any rally played keeps that player safe outright; otherwise whoever reaches the majority of rally wins stays safe.`
         }</p>
         <div className="hsModeRow">
           <button type="button" className={requireAttempt?'hsModeBtn':'hsModeBtn on'} onClick={()=>setRequireAttempt(false)}>Score alone can save you (default)</button>
-          <button type="button" className={requireAttempt?'hsModeBtn on':'hsModeBtn'} onClick={()=>setRequireAttempt(true)}>Must attempt the challenge to use score fallback</button>
+          <button type="button" className={requireAttempt?'hsModeBtn on':'hsModeBtn'} onClick={()=>setRequireAttempt(true)}>Must attempt the constraint to use score fallback</button>
         </div>
       </>}
 
@@ -18119,15 +18154,15 @@ function HangmanSquashGame({setSession,setScreen}={}){
     </div>
 
     <div className="hsChallengeBox">
-      <div className="hsLabel">Current challenge — applies to all courts, update any time</div>
-      <input type="text" className="hsChallengeInput" value={challenge} onChange={e=>setChallenge(e.target.value)} placeholder="e.g. Win the rally via a boast"/>
-      <div className="hsChips">{HANGMAN_CHALLENGE_PRESETS.map(c=><button type="button" key={c} className="hsChip" onClick={()=>setChallenge(c)}>{c}</button>)}</div>
-      <div className="hsCurrentChallenge">🎯 {challenge}{seriesLength>1?` · ${hangmanResolutionLabel(seriesLength,resolutionStyle)}`:''}</div>
+      <div className="hsLabel">Constraint (optional) — applies to all courts, update any time</div>
+      <input type="text" className="hsChallengeInput" value={challenge} onChange={e=>setChallenge(e.target.value)} placeholder="Leave empty for the standard game, or pick or type a constraint"/>
+      <div className="hsChips"><button type="button" className="hsChip" style={!challenge.trim()?{background:'#6eaac8',color:'#0a1322'}:undefined} onClick={()=>setChallenge('')}>Standard — no constraint</button>{HANGMAN_CHALLENGE_PRESETS.map(c=><button type="button" key={c} className="hsChip" onClick={()=>setChallenge(c)}>{c}</button>)}</div>
+      <div className="hsCurrentChallenge">{challenge.trim()?<>🎯 {challenge}</>:'Standard game: lose the rally, take a step'}{seriesLength>1?` · ${hangmanResolutionLabel(seriesLength,resolutionStyle)}`:''}</div>
       {seriesLength>1&&<p className="mutedText" style={{margin:'6px 0 0',fontSize:'0.78rem'}}>
         {resolutionStyle==='fullWindow'
           ? `Play all ${seriesLength} rallies mode: every pairing always plays all ${seriesLength} rallies before it's decided.`
           : resolutionStyle==='suddenDeath'
-          ? 'Sudden death mode: it ends the instant the challenge is met — could be after just 1 rally.'
+          ? 'Sudden death mode: it ends the instant someone wins with the constraint — could be after just 1 rally.'
           : `Best of ${seriesLength} mode: it's normal for this to end at different lengths — a 2-0 sweep ends in 2 rallies, a 2-1 needs 3 (same logic for Best of 5, majority = ${Math.ceil(seriesLength/2)}). That's not a bug, it's how best-of-N works.`}
       </p>}
     </div>
@@ -18137,7 +18172,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
 
     {allocation.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {handedOff.has(i+1)
-        ? <div className="hsAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>Rallies are scored on that device now, but challenge/pacing changes you make here still reach it.</span></div>
+        ? <div className="hsAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>Rallies are scored on that device now, but constraint/pacing changes you make here still reach it.</span></div>
         : <HangmanSquashCourt key={`c-${i}-${g.join('|')}-${teamMode}`} players={g} teamMode={teamMode} teamOf={teamOf} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} project={projecting} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courtRoomId(base,i+1)}/>}
     </div>)}
 
@@ -18223,7 +18258,7 @@ function HangmanSquashCourtScorer({court,host}){
       <div className="hsChallengeBox" style={{maxWidth:'520px',margin:'0 auto'}}>
         <p style={{margin:'0 0 10px'}}>{hasProgress?'This court already has a game in progress:':'This court has a saved setup, but no rallies played yet — check it\u2019s the right one:'}</p>
         <ul style={{margin:'0 0 12px',paddingLeft:'20px',color:'#dbeeff'}}>{(p.entities||[]).map((e,i)=><li key={i}>{e.name} — {e.eliminated?'OUT':`${e.steps}/7`}</li>)}</ul>
-        <p style={{margin:'0 0 12px',fontSize:'0.85rem',color:'#9fb0c2'}}>Challenge: {p.challenge||'—'} · {hangmanResolutionLabel(p.seriesLength,p.resolutionStyle)}</p>
+        <p style={{margin:'0 0 12px',fontSize:'0.85rem',color:'#9fb0c2'}}>Constraint: {p.challenge||'—'} · {hangmanResolutionLabel(p.seriesLength,p.resolutionStyle)}</p>
         <div style={{display:'flex',gap:'10px',flexWrap:'wrap'}}>
           <button type="button" className="primaryBtn" onClick={()=>{buildSeed(p);setPendingResume(null);}}>{hasProgress?'Resume this game':'Yes, use this'}</button>
           <button type="button" className="secondaryBtn" onClick={async()=>{await deleteLivePlayerRoom(roomId);setPendingResume(null);setStatus('Waiting for coach device to set up this court…');}}>Start fresh (clear it)</button>
@@ -18246,6 +18281,17 @@ function HangmanSquashCourtScorer({court,host}){
   </div>;
 }
 
+/* v937 (coach, 16 Dec: "the players display needs to be clear so a 10 year old can easily understand"): plain words on the wall display only — the coach screen keeps hangmanStatusLabel. */
+function hangmanKidLabel(e){
+  if(e.eliminated)return {text:'OUT',cls:'out'};
+  if(e.escapePending)return {text:'⚡ Last chance!',cls:'warn'};
+  if(e.justFreed)return {text:e.justFreed==='two'?'⚖️ Appeal won! Back 2 steps':'⚖️ Appeal won! Back to the start',cls:'safe'};
+  if(e.appeal)return {text:`⚖️ Appeal: zone ${e.appeal.zone} · ${e.appeal.left} ${e.appeal.left===1?'try':'tries'} left`,cls:'warn'};
+  if(e.appealLostHigh)return {text:'Appeal lost · no last chance',cls:'danger'};
+  const canAppeal=!e.appealUsed&&(e.steps===4||e.steps===5);
+  if(e.steps===0)return {text:'Step 0 of 7 · safe',cls:''};
+  return {text:`Step ${e.steps} of 7${e.steps>=4?' · danger!':''}${canAppeal?' · can appeal':''}`,cls:e.steps>=4?'warn':''};
+}
 function HangmanSquashPlayerDisplay({payload={}}){
   useWakeLock();
   const entities=payload.entities||[];
@@ -18259,29 +18305,39 @@ function HangmanSquashPlayerDisplay({payload={}}){
   return <div className="hsDisplayPage">
     <HangmanStyles/>
     <div className="hsDisplayShell">
-      <div className="hsDisplayTop"><span>LIVE · ESCALATING JEOPARDY{payload.courtLabel?(' · '+payload.courtLabel):''}</span><h1>💀 Hangman Squash</h1></div>
-      {!winner&&payload.challenge&&<div className="hsDisplayChallenge">🎯 {payload.challenge}{payload.seriesLength>1?` · ${hangmanResolutionLabel(payload.seriesLength,payload.resolutionStyle)}`:''}</div>}
+      <div className="hsDisplayTop"><span>LIVE{payload.courtLabel?(' · '+payload.courtLabel):''}</span><h1>💀 Hangman Squash</h1></div>
+      {!winner&&<div className="hsDisplayChallenge"><div style={{fontSize:'0.95rem',opacity:0.8,fontWeight:700}}>{payload.challenge?'THE CONSTRAINT':'THE GAME'}</div><div style={{fontSize:'1.6rem',fontWeight:900}}>{payload.challenge?<>🎯 {payload.challenge}</>:'Lose a rally: one more step'}</div>{payload.seriesLength>1&&<div style={{fontSize:'1rem',opacity:0.85}}>{hangmanResolutionLabel(payload.seriesLength,payload.resolutionStyle)}{payload.resolutionStyle!=='fullWindow'&&payload.resolutionStyle!=='suddenDeath'?` · first to ${Math.floor(payload.seriesLength/2)+1}`:''}</div>}</div>}
       {!winner&&payload.seriesLength>1&&pairA&&pairB&&<div className="hsDisplayPairScore">
+        <span style={{fontSize:'0.85rem',opacity:0.75,fontWeight:700,marginRight:8}}>THIS ROUND</span>
         <span className="hsDisplayPairName">{pairA.name}</span>
         <strong>{(pairA.windowResults||[]).filter(r=>r==='met'||r==='won').length} – {(pairB.windowResults||[]).filter(r=>r==='met'||r==='won').length}</strong>
         <span className="hsDisplayPairName">{pairB.name}</span>
       </div>}
       {winner&&<div className="hsDisplayWinner">🏆 {winner} wins!</div>}
-      {!winner&&[pairA,pairB].filter(Boolean).map(e=>e.escapePending?<div key={'lc'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f87171',color:'#ffd5d5',fontSize:'1.7rem',fontWeight:900}}>⚡ LAST CHANCE — {e.name}: one rally. Meet the challenge or you’re out.</div>
-        :e.appeal?<div key={'ap'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f0c96a',color:'#ffe9b8'}}>⚖️ {e.name} is appealing: win a rally with a shot into floor zone {e.appeal.zone} ({HANGMAN_ZONE_NAMES[e.appeal.zone]}) · {e.appeal.left} rall{e.appeal.left===1?'y':'ies'} left</div>
-        :(e.protect>0)?<div key={'pr'+e.name} className="hsDisplayChallenge" style={{borderColor:'#6fae8b',color:'#d4f5e0'}}>⚖️ APPEAL GRANTED — {e.name} is safe for {e.protect} more rall{e.protect===1?'y':'ies'}</div>:null)}
+      {!winner&&[pairA,pairB].filter(Boolean).map(e=>e.escapePending?<div key={'lc'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f87171',color:'#ffd5d5',fontSize:'1.7rem',fontWeight:900}}>⚡ LAST CHANCE — {e.name}<div style={{fontSize:'1.3rem',fontWeight:800,marginTop:6}}>{payload.challenge?'One rally. Win with the constraint and you stay in. If not, you’re out.':'One rally. Win it and you stay in. Lose it and you’re out.'}</div></div>
+        :e.appeal?<div key={'ap'+e.name} className="hsDisplayChallenge hmAppealBanner" style={{borderColor:'#f0c96a',color:'#ffe9b8',display:'flex',gap:22,alignItems:'center',flexWrap:'wrap',justifyContent:'center',padding:'16px 20px'}}>
+          <HangmanZoneMap zone={e.appeal.zone} pulse width={210}/>
+          <div style={{flex:'1 1 300px',textAlign:'left'}}>
+            <div style={{fontSize:'2.1rem',fontWeight:900,letterSpacing:'0.02em',color:'#ffd27a'}}>{e.appeal.at===5?'⚖️⚖️ BIG APPEAL — '+e.name:'⚖️ APPEAL — '+e.name}</div>
+            <div style={{fontSize:'1.6rem',fontWeight:800,marginTop:6}}>Win a rally into zone {e.appeal.zone} ({HANGMAN_ZONE_NAMES[e.appeal.zone]})</div>
+            <div style={{fontSize:'1.1rem',opacity:0.9}}>Any winning shot counts. Missing doesn’t cost a step.</div>
+            <div style={{display:'flex',gap:8,alignItems:'center',marginTop:12,fontSize:'1.2rem',fontWeight:800}}>Tries left:{[0,1,2].map(i=><span key={i} style={{width:22,height:22,borderRadius:'50%',display:'inline-block',background:i<e.appeal.left?'#f0c96a':'transparent',border:'2px solid #f0c96a'}}/>)}</div>
+            <div style={{fontSize:'1.25rem',fontWeight:800,marginTop:10,color:'#bff0cf'}}>{e.appeal.at===5?'✓ Do it: back to the start!':'✓ Do it: back 2 steps!'}</div>
+            {e.appeal.at===5&&<div style={{fontSize:'1.25rem',fontWeight:800,color:'#ffb4b4'}}>✗ Use up all 3 tries: no last chance.</div>}
+          </div></div>
+        :e.justFreed?<div key={'fr'+e.name} className="hsDisplayChallenge" style={{borderColor:'#6fae8b',color:'#d4f5e0',fontSize:'2rem',fontWeight:900,padding:'18px 20px'}}>{e.justFreed==='two'?'⚖️ APPEAL WON — '+e.name+' goes back 2 steps!':'⚖️ APPEAL WON — '+e.name+' is free: back to the start!'}</div>
+        :e.appealLostHigh==='shown'||e.appealLostHigh===true?<div key={'al'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f87171',color:'#ffd5d5',fontSize:'1.6rem',fontWeight:900}}>⚖️ APPEAL LOST — {e.name} has no last chance now</div>:null)}
+      {!winner&&<div style={{display:'flex',flexWrap:'wrap',gap:'6px 18px',justifyContent:'center',fontSize:'1.05rem',fontWeight:700,color:'#cfe0ee',background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:12,padding:'10px 14px',margin:'0 0 14px'}}>
+        {payload.challenge?<><span>🎯 Win with the constraint: you’re safe</span><span>❌ Any other result: one more step</span></>:<><span>🏓 Win the rally: you’re safe</span><span>❌ Lose it: one more step</span></>}<span>⚖️ Step 4 or 5: you can appeal</span><span>⚡ Step 6: last chance</span><span>💀 Step 7: out</span>
+      </div>}
       <div className="hsDisplayGrid">
         {entities.map((e,i)=>{
-          const status=hangmanStatusLabel(e);
-          const wr=e.windowResults||[];
-          const wins=wr.filter(r=>r==='met'||r==='won').length;
-          const losses=wr.filter(r=>r==='lost').length;
-          const showWindow=payload.seriesLength>1&&!e.eliminated&&!e.escapePending;
+          const status=hangmanKidLabel(e);
           const onCourt=!winner&&onCourtNames.has(e.name);
           return <div key={i} className={`hsDisplayCard${e.eliminated?' eliminated':''}${e.escapePending?' escapePending':''}${onCourt?' onCourt':''}`}>
             <HangmanFigure steps={e.steps} size={110}/>
-            <div className="hsDisplayName">{e.name}</div>
-            <div className={`hsDisplayStatus ${status.cls}`}>{status.text}{showWindow?` · ${wr.length}/${payload.seriesLength} (${wins}W–${losses}L)`:''}</div>
+            <div className="hsDisplayName">{e.name}{onCourt&&entities.length>2?<span style={{marginLeft:8,fontSize:'0.75rem',fontWeight:800,padding:'2px 8px',borderRadius:999,background:'#6eaac8',color:'#0a1322',verticalAlign:'middle'}}>ON COURT</span>:null}</div>
+            <div className={`hsDisplayStatus ${status.cls}`} style={{fontSize:'1.05rem'}}>{status.text}</div>
           </div>;
         })}
       </div>
