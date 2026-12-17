@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v941 Appeal Panel and Red Pulse';
+const APP_VERSION='v942 Edit Hangman Players';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -17634,7 +17634,7 @@ function hangmanBuildEntities(players,teamMode,teamOf){
   return out;
 }
 /* v938 (coach, 16 Dec): STANDARD game = no coach challenge: lose the rally, take a step ("the simple / standard version of the game"). A challenge is optional. */
-function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',seriesLength=1,requireAttempt=false,resolutionStyle='bestOfN',pairingMode='winnerStays',project=false,courtLabel='',roomId=null,seed=null}){
+function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',seriesLength=1,requireAttempt=false,resolutionStyle='bestOfN',pairingMode='winnerStays',project=false,courtLabel='',roomId=null,seed=null,renamedFrom=null}){
   const hmStd=!String(challenge||'').trim();
   const newEntity=hangmanNewEntity;
   function buildEntities(){return hangmanBuildEntities(players,teamMode,teamOf);}
@@ -17644,7 +17644,18 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
   const [undoStack,setUndoStack]=useState([]);
   function pushUndo(){setUndoStack(prev=>[...prev.slice(-29),{entities,eliminationLog,queue}]);}
   function undo(){setUndoStack(prev=>{if(!prev.length)return prev;const s=prev[prev.length-1];setEntities(s.entities);setEliminationLog(s.eliminationLog);if(s.queue)setQueue(s.queue);return prev.slice(0,-1);});}
-  useEffect(()=>{ if(!seed) setEntities(buildEntities()); },[players.join('|'),teamMode,JSON.stringify(teamOf)]);
+  /* v942 (coach, 17 Dec: "There is no way to edit or change a player in Hangman"): players can be added, removed or renamed mid-game without wiping the game — entities are merged by name (renames carried over), only new players start at 0. */
+  const prevPlayersRef=useRef(players);
+  const hmAliasRef=useRef({});
+  useEffect(()=>{
+    if(seed)return;
+    const prev=prevPlayersRef.current||[];prevPlayersRef.current=players;
+    if(teamMode){setEntities(old=>buildEntities().map(f=>{const o=old.find(x=>x.id===f.id);return o?{...o,name:f.name}:f;}));return;}
+    const alias={...(renamedFrom||{})};
+    if(prev.length===players.length)players.forEach((n,i)=>{if(prev[i]!==n&&!prev.includes(n)&&!alias[n])alias[n]=prev[i];});
+    hmAliasRef.current=alias;
+    setEntities(old=>players.filter(n=>n&&n.trim()).map(n=>{let o=old.find(x=>x.id===n);if(!o&&alias[n]){const a=old.find(x=>x.id===alias[n]);if(a)o={...a,id:n,name:n};}return o||hangmanNewEntity(n,n);}));
+  },[players.join('|'),teamMode,JSON.stringify(teamOf)]);
 
   const activeCount=entities.filter(e=>!e.eliminated).length;
   const winner=entities.length>1&&activeCount===1?entities.find(e=>!e.eliminated):null;
@@ -17654,7 +17665,8 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
   const [queue,setQueue]=useState(()=>seed?(seed.queue||hangmanShuffle(activeIds)):hangmanShuffle(activeIds));
   useEffect(()=>{
     if(seed)return;
-    setQueue(hangmanShuffle(buildEntities().map(e=>e.id)));
+    const alias=hmAliasRef.current||{};const back={};Object.keys(alias).forEach(k=>{back[alias[k]]=k;});
+    setQueue(prev=>prev.map(id=>back[id]||id));
   },[players.join('|'),teamMode,JSON.stringify(teamOf)]);
   useEffect(()=>{
 
@@ -17925,6 +17937,14 @@ function HangmanSquashGame({setSession,setScreen}={}){
   const [handedOff,setHandedOff]=useState(()=>new Set());
   const [allocMode,setAllocMode]=useState(()=>savedSetup.allocMode||'auto');
   const [manualAssign,setManualAssign]=useState(()=>savedSetup.manualAssign||{});
+  const [hsOut,setHsOut]=useState([]); /* v942: players taken out of this game (not out of attendance) */
+  const [hsRenames,setHsRenames]=useState({}); /* attendance name → name used in this game */
+  const [hsRenamedFrom,setHsRenamedFrom]=useState({}); /* new name → previous name, so the court carries progress over */
+  const hsName=n=>hsRenames[n]||n;
+  function hsRenamePlayer(orig){const cur=hsName(orig);const nm=(window.prompt('Change name for '+cur+':',cur)||'').trim();if(!nm||nm===cur)return;
+    const used=presentsObj.map(p=>hsName(playerDisplayName(p)));if(used.includes(nm)){window.alert(nm+' is already playing.');return;}
+    setHsRenames(r=>({...r,[orig]:nm}));setHsRenamedFrom(r=>({...r,[nm]:cur}));
+    setTeamOf(t=>t[cur]?{...t,[nm]:t[cur]}:t);}
   const base=useMemo(()=>{const cm=getCourtModeFromUrl();return cm?cm.host:getHangmanLiveRoomId();},[]);
 
   useEffect(()=>{
@@ -17965,6 +17985,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
     const names=presentsObj.map(p=>playerDisplayName(p));
     return names.filter(n=>manualAssign[n]==null||manualAssign[n]>=courtCount);
   },[usingAttendance,allocMode,presentsObj,manualAssign,courtCount]);
+  const allocationShown=useMemo(()=>usingAttendance?allocation.map(g=>g.filter(n=>!hsOut.includes(n)).map(hsName)):allocation,[allocation,usingAttendance,hsOut,hsRenames]);
   const courts=allocation.length;
   const active=Math.min(activeCourt,courts-1);
   function setManualName(i,v){setManualNames(prev=>{const c=[...prev];c[i]=v;return c;});}
@@ -17982,7 +18003,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
     clip.catch(()=>{});
 
     const roomId=courtRoomId(base,n);
-    const wanted=hangmanBuildEntities(allocation[n-1]||[],teamMode,teamOf);
+    const wanted=hangmanBuildEntities(allocationShown[n-1]||[],teamMode,teamOf);
     const label=courts>1?`Court ${n}`:'';
     try{
       const row=await readLivePlayerRoom(roomId);
@@ -18094,6 +18115,16 @@ function HangmanSquashGame({setSession,setScreen}={}){
       }}>↺ Reset setup to defaults</button>
       {courts>1&&<span className="mutedText" style={{fontSize:'0.78rem'}}>Auto allocation re-shuffles all courts on add — switch to Manual allocation first if courts are already mid-game.</span>}
     </div>
+    {usingAttendance&&<div className="hsSetup" style={{padding:'10px 12px'}}>
+      <div className="hsLabel">Players in this game — change a name ✎, take a player out ✕ (they stay in attendance), or bring them back. The game carries on: nobody else's steps change.</div>
+      <div style={{display:'flex',flexWrap:'wrap',gap:8}}>{presentsObj.map(p=>{const orig=playerDisplayName(p);const out=hsOut.includes(orig);return <span key={orig} className="hsPlayerChip" style={{display:'inline-flex',alignItems:'center',gap:4,padding:'4px 6px 4px 12px',borderRadius:999,border:'1px solid #2a3a4f',background:out?'transparent':'#12203a',opacity:out?0.55:1}}>
+        <span style={{fontWeight:700,textDecoration:out?'line-through':'none'}}>{hsName(orig)}</span>
+        {!out&&<button type="button" className="hsModeBtn" style={{padding:'2px 8px',minWidth:0}} title="Change name" onClick={()=>hsRenamePlayer(orig)}>✎</button>}
+        {out?<button type="button" className="hsModeBtn" style={{padding:'2px 8px',minWidth:0}} onClick={()=>setHsOut(o=>o.filter(x=>x!==orig))}>+ back</button>
+          :<button type="button" className="hsModeBtn" style={{padding:'2px 8px',minWidth:0}} title="Take out of this game" onClick={()=>setHsOut(o=>[...o,orig])}>✕</button>}
+      </span>;})}</div>
+      <p className="mutedText" style={{margin:'6px 0 0',fontSize:'0.78rem'}}>A new player (Quick Add) joins at step 0. With more than one court on Auto allocation, adding or taking out a player can move others between courts — use Manual allocation mid-game.</p>
+    </div>}
     <p className="mutedText" style={{margin:0,fontSize:'0.78rem'}}>Setup is remembered across visits (courts, mode, challenge, pacing) — showing {presentsObj.length} present player{presentsObj.length===1?'':'s'} from attendance. If either looks out of date, tap Refresh players or Reset setup.</p>
 
     <div className="hsSetup">
@@ -18191,13 +18222,13 @@ function HangmanSquashGame({setSession,setScreen}={}){
       </p>}
     </div>
 
-    {courts>1&&<div className="hsCourtTabs">{allocation.map((g,i)=><button type="button" key={i} className={i===active?'hsModeBtn on':'hsModeBtn'} onClick={()=>setActiveCourt(i)}>Court {i+1} <span>({g.length})</span></button>)}</div>}
-    {usingAttendance&&<div className="hsAllocation">{allocation.map((g,i)=><div key={i} className={`hsAllocRow${i===active?' on':''}`}><strong>Court {i+1}</strong><span>{g.join(' · ')||'—'}</span></div>)}</div>}
+    {courts>1&&<div className="hsCourtTabs">{allocationShown.map((g,i)=><button type="button" key={i} className={i===active?'hsModeBtn on':'hsModeBtn'} onClick={()=>setActiveCourt(i)}>Court {i+1} <span>({g.length})</span></button>)}</div>}
+    {usingAttendance&&<div className="hsAllocation">{allocationShown.map((g,i)=><div key={i} className={`hsAllocRow${i===active?' on':''}`}><strong>Court {i+1}</strong><span>{g.join(' · ')||'—'}</span></div>)}</div>}
 
-    {allocation.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
+    {allocationShown.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {handedOff.has(i+1)
         ? <div className="hsAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>Rallies are scored on that device now, but constraint/pacing changes you make here still reach it.</span></div>
-        : <HangmanSquashCourt key={`c-${i}-${g.join('|')}-${teamMode}`} players={g} teamMode={teamMode} teamOf={teamOf} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} project={projecting} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courtRoomId(base,i+1)}/>}
+        : <HangmanSquashCourt key={`c-${i}-${teamMode}`} renamedFrom={hsRenamedFrom} players={g} teamMode={teamMode} teamOf={teamOf} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} project={projecting} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courtRoomId(base,i+1)}/>}
     </div>)}
 
     <UniversalModifierEngine title="Universal Modifiers"/>
