@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v944 Earned Appeal and Conduct';
+const APP_VERSION='v945 Blind Appeal';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -17637,7 +17637,7 @@ function hangmanBuildEntities(players,teamMode,teamOf){
   return out;
 }
 /* v938 (coach, 16 Dec): STANDARD game = no coach challenge: lose the rally, take a step ("the simple / standard version of the game"). A challenge is optional. */
-function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',seriesLength=1,requireAttempt=false,resolutionStyle='bestOfN',pairingMode='winnerStays',project=false,courtLabel='',roomId=null,seed=null,renamedFrom=null}){
+function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',seriesLength=1,requireAttempt=false,resolutionStyle='bestOfN',pairingMode='winnerStays',project=false,courtLabel='',roomId=null,seed=null,renamedFrom=null,appealBlind=false}){
   const hmStd=!String(challenge||'').trim();
   const newEntity=hangmanNewEntity;
   function buildEntities(){return hangmanBuildEntities(players,teamMode,teamOf);}
@@ -17765,7 +17765,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
         }
       }
     }
-    const tick=(u)=>{const x={...u};x.justFreed=false;if(x.appealLostHigh)x.appealLostHigh=x.appealLostHigh==='shown'?false:'shown';
+    const tick=(u)=>{const x={...u};x.justFreed=false;x.appealReveal=null;if(x.appealLostHigh)x.appealLostHigh=x.appealLostHigh==='shown'?false:'shown';
       if(resolved&&(x.protect||0)>0)x.protect=x.protect-1;
       if(x.appeal){x.appeal={...x.appeal,left:x.appeal.left-1};if(x.appeal.left<=0){if(x.appeal.at===5){x.escapeUsed=true;x.appealLostHigh=true;}x.appeal=null;x.appealUsed=true;}}
       if(x.escapePending||x.eliminated){if(x.appeal){x.appeal=null;x.appealUsed=true;}x.protect=0;}
@@ -17801,14 +17801,14 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
     const app=entities.find(e=>e.id===appId);const opp=entities.find(e=>e.id===oppId);if(!app||!opp||!app.appeal)return;
     if(won){
       const at=app.appeal.at||5;
-      const newApp={...app,appeal:null,appealUsed:true,steps:at===5?0:Math.max(0,app.steps-2),justFreed:at===5?'start':'two',windowResults:[],attempted:false,recent:[...(app.recent||[]),'W'].slice(-6)};
+      const newApp={...app,appeal:null,appealUsed:true,steps:at===5?0:Math.max(0,app.steps-2),appealReveal:{zone:app.appeal.zone,won:true},justFreed:at===5?'start':'two',windowResults:[],attempted:false,recent:[...(app.recent||[]),'W'].slice(-6)};
       const newOpp=applyFailure({...opp,windowResults:[],attempted:false});
       setEntities(prev=>prev.map(e=>e.id===appId?newApp:e.id===oppId?newOpp:e));
       setQueue(prev=>{const rest=prev.filter(id=>id!==appId&&id!==oppId);return pairingMode==='rotate'?[oppId,...rest,appId]:[appId,...rest,oppId];});
       return;
     }
     const left=app.appeal.left-1;
-    const newApp=left>0?{...app,appeal:{...app.appeal,left}}:{...app,appeal:null,appealUsed:true,...(app.appeal.at===5?{escapeUsed:true,appealLostHigh:true}:{})};
+    const newApp=left>0?{...app,appeal:{...app.appeal,left}}:{...app,appeal:null,appealUsed:true,appealReveal:{zone:app.appeal.zone,won:false},...(app.appeal.at===5?{escapeUsed:true,appealLostHigh:true}:{})};
     setEntities(prev=>prev.map(e=>e.id===appId?newApp:e));
   }
   function conductCall(id){pushUndo();setEntities(prev=>prev.map(e=>{if(e.id!==id)return e;const n=(e.conduct||0)+1;
@@ -17821,11 +17821,11 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
 
   useEffect(()=>{
     if(!project)return;
-    const payload={type:'hangmansquash',standard:hmStd,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,courtLabel,queue,
-      entities:entities.map(e=>({name:e.name,steps:e.steps,eliminated:e.eliminated,escapePending:e.escapePending,escapeUsed:!!e.escapeUsed,windowResults:e.windowResults,attempted:e.attempted,protect:e.protect||0,appeal:e.appeal||null,appealUsed:!!e.appealUsed,appealUnit:e.appealUnit||'rally',justFreed:e.justFreed||false,recent:e.recent||[],conduct:e.conduct||0,conductFlash:e.conductFlash||false,appealLostHigh:e.appealLostHigh||false})),
+    const payload={type:'hangmansquash',standard:hmStd,appealBlind,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,courtLabel,queue,
+      entities:entities.map(e=>({name:e.name,steps:e.steps,eliminated:e.eliminated,escapePending:e.escapePending,escapeUsed:!!e.escapeUsed,windowResults:e.windowResults,attempted:e.attempted,protect:e.protect||0,appeal:e.appeal||null,appealUsed:!!e.appealUsed,appealUnit:e.appealUnit||'rally',justFreed:e.justFreed||false,recent:e.recent||[],conduct:e.conduct||0,conductFlash:e.conductFlash||false,appealReveal:e.appealReveal||null,appealLostHigh:e.appealLostHigh||false})),
       winnerName:winner?winner.name:null,eliminationLog};
     writeLivePlayerRoom(roomId||getHangmanLiveRoomId(),'hangmansquash',payload);
-  },[project,entities,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,eliminationLog,roomId,courtLabel,winner,queue]);
+  },[appealBlind,project,entities,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,eliminationLog,roomId,courtLabel,winner,queue]);
 
   return <div className="hsCourt">
     {courtLabel&&<div className="hsCourtLabel">{courtLabel}</div>}
@@ -17906,6 +17906,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
           {!winner&&!e.eliminated&&<button type="button" className="hsModeBtn" style={{padding:'4px 10px',minWidth:0,fontSize:'0.8rem'}} title="Obviously not trying (e.g. deliberate tins): 1st = warning, 2nd = loses the appeal (or a step if no appeal is left)" onClick={()=>conductCall(e.id)}>⚠️ Conduct{e.conduct?` (${e.conduct})`:''}</button>}
           {!winner&&!e.eliminated&&!e.escapePending&&!e.appealUsed&&!e.appeal&&!(e.protect>0)&&(e.steps===4||e.steps===5)&&hmCanAppeal(e)&&<div className="hsTrackBtns" style={{flexDirection:'column',alignItems:'stretch'}}>
             <div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{e.steps===5?'⚖️⚖️ High-stakes appeal: win → back to the start; lose → no Governor’s Stay.':'⚖️ Appeal: win → back 2 steps. Or wait for step 5: bigger prize, bigger risk.'} {e.name} calls a floor zone — tap it on the court.</div>
+            {appealBlind&&<div className="mutedText" style={{fontSize:'0.8rem'}}>🤫 Blind: {e.name} tells you the zone quietly — tap it without saying it.</div>}
             <HangmanZoneMap width={130} onPick={z=>startAppeal(e.id,z)}/>
           </div>}
         </div>;
@@ -17940,6 +17941,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
   const [requireAttempt,setRequireAttempt]=useState(()=>savedSetup.requireAttempt||false);
   const [resolutionStyle,setResolutionStyle]=useState(()=>savedSetup.resolutionStyle||'bestOfN'); 
   const [pairingMode,setPairingMode]=useState(()=>savedSetup.pairingMode||'winnerStays'); 
+  const [appealBlind,setAppealBlind]=useState(()=>!!savedSetup.appealBlind); /* v945 (coach, 18 Dec): appeal zone Open (called aloud) or Blind (told to the coach only) */
   const [projecting,setProjecting]=useState(()=>!!getCourtModeFromUrl());
   const [copiedCourt,setCopiedCourt]=useState(null);
   const [copiedScoreCourt,setCopiedScoreCourt]=useState(null);
@@ -17958,8 +17960,8 @@ function HangmanSquashGame({setSession,setScreen}={}){
   const base=useMemo(()=>{const cm=getCourtModeFromUrl();return cm?cm.host:getHangmanLiveRoomId();},[]);
 
   useEffect(()=>{
-    try{localStorage.setItem(HS_SETUP_KEY,JSON.stringify({courtCount,manualCount,manualNames,teamMode,teamOf,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign}));}catch{}
-  },[courtCount,manualCount,manualNames,teamMode,teamOf,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign]);
+    try{localStorage.setItem(HS_SETUP_KEY,JSON.stringify({appealBlind,courtCount,manualCount,manualNames,teamMode,teamOf,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign}));}catch{}
+  },[appealBlind,courtCount,manualCount,manualNames,teamMode,teamOf,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign]);
 
   function setTeam(name,t){setTeamOf(prev=>({...prev,[name]:t}));}
   function assignPlayerToCourt(name,ci){setManualAssign(prev=>({...prev,[name]:ci}));}
@@ -18165,6 +18167,12 @@ function HangmanSquashGame({setSession,setScreen}={}){
         </div>
       </>}
 
+      <div className="hsLabel">Appeal zone</div>
+      <div className="hsModeRow">
+        <button type="button" className={appealBlind?'hsModeBtn':'hsModeBtn on'} onClick={()=>setAppealBlind(false)}>Open — called out loud</button>
+        <button type="button" className={appealBlind?'hsModeBtn on':'hsModeBtn'} onClick={()=>setAppealBlind(true)}>Blind — told to the coach only</button>
+      </div>
+      <p className="mutedText" style={{margin:'2px 0 0'}}>{appealBlind?'Blind: the player tells you the zone quietly. The wall shows “secret zone” and reveals it when the appeal ends, so the opponent has to read the play.':'Open: the player calls the zone out loud and it pulses on the wall, so the opponent knows what to defend.'}</p>
       <div className="hsLabel">On-court pairing (3+ individual players)</div>
       <div className="hsModeRow">
         <button type="button" className={pairingMode==='rotate'?'hsModeBtn':'hsModeBtn on'} onClick={()=>setPairingMode('winnerStays')}>Winner stays on (default)</button>
@@ -18239,7 +18247,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
     {allocationShown.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {handedOff.has(i+1)
         ? <div className="hsAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>Rallies are scored on that device now, but constraint/pacing changes you make here still reach it.</span></div>
-        : <HangmanSquashCourt key={`c-${i}-${teamMode}`} renamedFrom={hsRenamedFrom} players={g} teamMode={teamMode} teamOf={teamOf} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} project={projecting} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courtRoomId(base,i+1)}/>}
+        : <HangmanSquashCourt key={`c-${i}-${teamMode}`} renamedFrom={hsRenamedFrom} players={g} teamMode={teamMode} teamOf={teamOf} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} appealBlind={appealBlind} project={projecting} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courtRoomId(base,i+1)}/>}
     </div>)}
 
     <UniversalModifierEngine title="Universal Modifiers"/>
@@ -18348,11 +18356,11 @@ function HangmanSquashCourtScorer({court,host}){
 }
 
 /* v937 (coach, 16 Dec: "the players display needs to be clear so a 10 year old can easily understand"): plain words on the wall display only — the coach screen keeps hangmanStatusLabel. */
-function hangmanKidLabel(e){
+function hangmanKidLabel(e,blind){
   if(e.eliminated)return {text:'OUT',cls:'out'};
   if(e.escapePending)return {text:'🏛️ Governor’s Stay!',cls:'warn'};
   if(e.justFreed)return {text:e.justFreed==='two'?'⚖️ Appeal won! Back 2 steps':'⚖️ Appeal won! Back to the start',cls:'safe'};
-  if(e.appeal)return {text:`⚖️ Appeal: zone ${e.appeal.zone} · ${e.appeal.left} ${e.appeal.left===1?'try':'tries'} left`,cls:'warn'};
+  if(e.appeal)return {text:`⚖️ Appeal: ${blind?'secret zone':'zone '+e.appeal.zone} · ${e.appeal.left} ${e.appeal.left===1?'try':'tries'} left`,cls:'warn'};
   if(e.appealLostHigh)return {text:'Appeal lost · no Governor’s Stay',cls:'danger'};
   const appealStep=!e.appealUsed&&(e.steps===4||e.steps===5);const canAppeal=appealStep&&hmCanAppeal(e);
   if(e.steps===0)return {text:'Step 0 of 7 · safe',cls:''};
@@ -18382,10 +18390,10 @@ function HangmanSquashPlayerDisplay({payload={}}){
       {winner&&<div className="hsDisplayWinner">🏆 {winner} wins!</div>}
       {!winner&&[pairA,pairB].filter(Boolean).map(e=>e.escapePending?<div key={'lc'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f87171',color:'#ffd5d5',fontSize:'1.7rem',fontWeight:900}}>🏛️ GOVERNOR’S STAY — {e.name}<div style={{fontSize:'1.3rem',fontWeight:800,marginTop:6}}>{payload.challenge?'One rally. Win with the constraint: back 1 step. If not, you’re out.':'One rally. Win it: back 1 step. Lose it: you’re out.'}</div></div>
         :e.appeal?<div key={'ap'+e.name} className="hsDisplayChallenge hmAppealBanner" style={{borderColor:'#f0c96a',color:'#ffe9b8',display:'flex',gap:22,alignItems:'center',flexWrap:'wrap',justifyContent:'center',padding:'16px 20px'}}>
-          <HangmanZoneMap zone={e.appeal.zone} pulse width={210}/>
+          <HangmanZoneMap zone={payload.appealBlind?null:e.appeal.zone} pulse width={210}/>
           <div style={{flex:'1 1 300px',textAlign:'left'}}>
             <div style={{fontSize:'2.1rem',fontWeight:900,letterSpacing:'0.02em',color:'#ffd27a'}}>{e.appeal.at===5?'⚖️⚖️ BIG APPEAL — '+e.name:'⚖️ APPEAL — '+e.name}</div>
-            <div style={{fontSize:'1.6rem',fontWeight:800,marginTop:6}}>Win a rally into zone {e.appeal.zone} ({HANGMAN_ZONE_NAMES[e.appeal.zone]})</div>
+            <div style={{fontSize:'1.6rem',fontWeight:800,marginTop:6}}>{payload.appealBlind?`🤫 Secret zone: win a rally into the zone ${e.name} chose`:`Win a rally into zone ${e.appeal.zone} (${HANGMAN_ZONE_NAMES[e.appeal.zone]})`}</div>
             <div style={{fontSize:'1.1rem',opacity:0.9}}>Any winning shot counts{payload.challenge?' — the constraint is off for the appeal':''}. Missing doesn’t cost a step.</div>
             <div style={{display:'flex',gap:8,alignItems:'center',marginTop:12,fontSize:'1.2rem',fontWeight:800}}>Tries left:{[0,1,2].map(i=><span key={i} style={{width:22,height:22,borderRadius:'50%',display:'inline-block',background:i<e.appeal.left?'#f0c96a':'transparent',border:'2px solid #f0c96a'}}/>)}</div>
             <div style={{fontSize:'1.25rem',fontWeight:800,marginTop:10,color:'#bff0cf'}}>{e.appeal.at===5?'✓ Do it: back to the start!':'✓ Do it: back 2 steps!'}</div>
@@ -18393,13 +18401,14 @@ function HangmanSquashPlayerDisplay({payload={}}){
           </div></div>
         :e.justFreed?<div key={'fr'+e.name} className="hsDisplayChallenge" style={{borderColor:'#6fae8b',color:'#d4f5e0',fontSize:'2rem',fontWeight:900,padding:'18px 20px'}}>{e.justFreed==='two'?'⚖️ APPEAL WON — '+e.name+' goes back 2 steps!':'⚖️ APPEAL WON — '+e.name+' is free: back to the start!'}</div>
         :e.appealLostHigh==='shown'||e.appealLostHigh===true?<div key={'al'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f87171',color:'#ffd5d5',fontSize:'1.6rem',fontWeight:900}}>⚖️ APPEAL LOST — {e.name} has no Governor’s Stay now</div>:null)}
+      {!winner&&payload.appealBlind&&entities.filter(e=>e.appealReveal).map(e=><div key={'rv'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f0c96a',color:'#ffe9b8',display:'flex',gap:18,alignItems:'center',justifyContent:'center',flexWrap:'wrap'}}><HangmanZoneMap zone={e.appealReveal.zone} width={120}/><div style={{fontSize:'1.5rem',fontWeight:900}}>🤫 {e.name}’s secret zone was {e.appealReveal.zone} ({HANGMAN_ZONE_NAMES[e.appealReveal.zone]}){e.appealReveal.won?' — appeal won!':''}</div></div>)}
       {!winner&&entities.filter(e=>e.conductFlash).map(e=><div key={'cd'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f59e0b',color:'#ffe2b0',fontSize:'1.5rem',fontWeight:900}}>⚠️ {e.conductFlash==='warn'?`CONDUCT WARNING — ${e.name}: play every rally to win.`:e.conductFlash==='appeal'?`CONDUCT — ${e.name} loses the appeal.`:`CONDUCT — ${e.name} takes a step.`}</div>)}
       {!winner&&<div style={{display:'flex',flexWrap:'wrap',gap:'6px 18px',justifyContent:'center',fontSize:'1.05rem',fontWeight:700,color:'#cfe0ee',background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:12,padding:'10px 14px',margin:'0 0 14px'}}>
         {payload.challenge?<><span>🎯 Win with the constraint: you’re safe</span><span>❌ Any other result: one more step</span></>:<><span>🏓 Win the rally: you’re safe</span><span>❌ Lose it: one more step</span></>}<span>⚖️ Step 4 or 5: win a rally, then you can appeal</span><span>🏛️ Step 6: Governor’s Stay</span><span>💀 Step 7: out</span>
       </div>}
       <div className="hsDisplayGrid">
         {entities.map((e,i)=>{
-          const status=hangmanKidLabel(e);
+          const status=hangmanKidLabel(e,payload.appealBlind);
           const onCourt=!winner&&onCourtNames.has(e.name);
           return <div key={i} className={`hsDisplayCard${e.eliminated?' eliminated':''}${e.escapePending?' escapePending':''}${onCourt?' onCourt':''}`}>
             <HangmanFigure steps={e.steps} size={110} danger={!e.eliminated&&(e.escapePending||e.steps>=HANGMAN_ESCAPE_STEP)}/>
