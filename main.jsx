@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v945 Blind Appeal';
+const APP_VERSION='v946 Win a Rally to Unlock Appeal';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -17531,7 +17531,8 @@ const HANGMAN_ESCAPE_STEP=6;
 const HANGMAN_APPEAL_RALLIES=3;
 /* v944 (coach, 18 Dec — Dan tinned his way to step 5 for a free big appeal): an appeal must be EARNED — a win in your last 3 rallies — and a coach CONDUCT call (squash's "obviously not trying"): 1st = warning, 2nd = appeal lost (or a step if no appeal is left). */
 const HANGMAN_EARN_WINDOW=3;
-function hmCanAppeal(e){return (e.recent||[]).slice(-HANGMAN_EARN_WINDOW).includes('W');}
+/* v946 (coach, 18 Dec 20:33): "you can't appeal when you get to step 5 — you have to play for fear of 6, but win one rally while on step 5 and you can then unlock the appeal". The win must come AT the step you appeal from (closes the win-one-then-throw-two loophole). */
+function hmCanAppeal(e){return e.wonAt!=null&&e.wonAt===e.steps;}
 const HANGMAN_APPEAL_SAFE=2;
 /* v936 (coach, 16 Dec 19:28): during an appeal the appellant takes NO steps — the 3 rallies are 3 attempts; the appeal is lost only when all 3 are used. */
 /* v935 (coach, 16 Dec): two appeals. At step 4: win → back 2 steps; lose → nothing extra. At step 5 (high stakes): win → back to the start; lose (3 rallies pass, or a miss during it) → no Governor’s Stay rally. Opponent error during an appeal (tin, out, not up) → the opponent takes a step and the appeal rally isn't used — so throwing a rally gains nothing. */
@@ -17771,7 +17772,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
       if(x.escapePending||x.eliminated){if(x.appeal){x.appeal=null;x.appealUsed=true;}x.protect=0;}
       return x;};
     updatedWinner=tick(updatedWinner);updatedLoser=tick(updatedLoser);
-    updatedWinner={...updatedWinner,recent:[...(updatedWinner.recent||[]),'W'].slice(-6),conductFlash:false};updatedLoser={...updatedLoser,recent:[...(updatedLoser.recent||[]),'L'].slice(-6),conductFlash:false};
+    updatedWinner={...updatedWinner,recent:[...(updatedWinner.recent||[]),'W'].slice(-6),conductFlash:false,wonAt:updatedWinner.steps===winnerEntity.steps?winnerEntity.steps:updatedWinner.wonAt};updatedLoser={...updatedLoser,recent:[...(updatedLoser.recent||[]),'L'].slice(-6),conductFlash:false};
     if(appealWin&&!updatedWinner.eliminated&&!updatedWinner.escapePending){{const at=(winnerEntity.appeal&&winnerEntity.appeal.at)||5;updatedWinner={...updatedWinner,appeal:null,appealUsed:true,steps:at===5?0:Math.max(0,updatedWinner.steps-2),justFreed:at===5?'start':'two'};}}
     setEntities(prev=>prev.map(e=>e.id===winnerId?updatedWinner:e.id===loserId?updatedLoser:e));
     if(resolved){
@@ -17902,7 +17903,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
             <div className={`hsTrackStatus ${status.cls}`}>{status.text}{windowNote}</div>
           </div>
           {e.escapePending&&!inPairing&&<div className="mutedText" style={{fontSize:'0.85rem'}}>Governor’s Stay rally when next on court.</div>}
-          {!winner&&!e.eliminated&&!e.escapePending&&!e.appealUsed&&!e.appeal&&(e.steps===4||e.steps===5)&&!hmCanAppeal(e)&&<div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>⚖️ Appeal locked — win a rally to unlock it (a win in your last 3 rallies).</div>}
+          {!winner&&!e.eliminated&&!e.escapePending&&!e.appealUsed&&!e.appeal&&(e.steps===4||e.steps===5)&&!hmCanAppeal(e)&&<div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>⚖️ Appeal locked — {e.name} must win a rally on this step to unlock it.</div>}
           {!winner&&!e.eliminated&&<button type="button" className="hsModeBtn" style={{padding:'4px 10px',minWidth:0,fontSize:'0.8rem'}} title="Obviously not trying (e.g. deliberate tins): 1st = warning, 2nd = loses the appeal (or a step if no appeal is left)" onClick={()=>conductCall(e.id)}>⚠️ Conduct{e.conduct?` (${e.conduct})`:''}</button>}
           {!winner&&!e.eliminated&&!e.escapePending&&!e.appealUsed&&!e.appeal&&!(e.protect>0)&&(e.steps===4||e.steps===5)&&hmCanAppeal(e)&&<div className="hsTrackBtns" style={{flexDirection:'column',alignItems:'stretch'}}>
             <div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{e.steps===5?'⚖️⚖️ High-stakes appeal: win → back to the start; lose → no Governor’s Stay.':'⚖️ Appeal: win → back 2 steps. Or wait for step 5: bigger prize, bigger risk.'} {e.name} calls a floor zone — tap it on the court.</div>
@@ -18097,7 +18098,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
       <p><strong>Core loop.</strong> Every player (or team) has a hangman track of 7 steps. Win with the coach-set constraint in your rally and you stay safe; fail it and you take one step. Reach the last step and you are eliminated. Last player or team standing wins.</p>
       <p><strong>The track (non-linear reveal).</strong> Rope/beam → head → body → arm → arm → leg → leg + face. The early steps cost little and the late steps cost everything, so the same failure carries more consequence the deeper a player gets. The second-to-last step triggers the Governor’s Stay.</p>
       <p><strong>Governor’s Stay.</strong> At the second-to-last step a player gets one bonus rally, once only, sudden death, against the player they are facing. Win with the constraint and they drop back a step; miss it and they are eliminated immediately. The opponent takes no step in that rally. The scoring panel switches to the Governor’s Stay rally until you tap the result. This is the mechanical wrinkle that separates Hangman from a straight reskin of the escalating-consequence engine.</p>
-      <p><strong>Earn it, and play fair (coach, 18 Dec).</strong> An appeal only unlocks after a win in your last 3 rallies, so losing on purpose to reach step 5 gains nothing. ⚠️ Conduct (on each card) is squash’s “obviously not trying” rule: 1st call = a warning on the wall, 2nd = the player loses their appeal (or takes a step if it’s already used).</p>
+      <p><strong>Earn it, and play fair (coach, 18 Dec).</strong> Reaching step 4 or 5 doesn’t give you the appeal: you must first win a rally while on that step (play for fear of the next step), then the appeal unlocks. So losing on purpose to reach step 5 gains nothing. ⚠️ Conduct (on each card) is squash’s “obviously not trying” rule: 1st call = a warning on the wall, 2nd = the player loses their appeal (or takes a step if it’s already used).</p>
       <p><strong>The Appeal (coach, Dec 2026).</strong> At step 4 or 5 a player calls a floor zone (1 front left · 2 front right · 3 back right · 4 back left). Win a rally with a shot into that zone within their next 3 rallies and they win the appeal; that rally counts as meeting the challenge, so their opponent takes a step. Once per game. Appeal at step 4: win → back 2 steps; lose → nothing extra. Or wait for step 5, the high-stakes appeal: win → back to the start; lose (all 3 attempts used) → no Governor’s Stay rally. During the appeal a miss adds no step: the 3 rallies are 3 attempts. During an appeal, an opponent error (tin, out, not up) costs the opponent a step and doesn't use up an appeal rally, so throwing a rally gains nothing. Tap the zone the player calls on the court map on their card (it pulses on the wall display). The scoring panel then becomes the appeal panel: each attempt is one rally, whatever the format (the round score waits) — tap “Won into zone — appeal won”, “Not this time — attempt used”, or the opponent-error button. The waiting players call whether the ball landed in the zone.</p>
       <p><strong>Pairing.</strong> 2 players or Teams A/B pair automatically. 3+ individuals go into an app-randomised rotating queue with the front two shown as on court.</p>
       <ul>
@@ -18364,7 +18365,7 @@ function hangmanKidLabel(e,blind){
   if(e.appealLostHigh)return {text:'Appeal lost · no Governor’s Stay',cls:'danger'};
   const appealStep=!e.appealUsed&&(e.steps===4||e.steps===5);const canAppeal=appealStep&&hmCanAppeal(e);
   if(e.steps===0)return {text:'Step 0 of 7 · safe',cls:''};
-  return {text:`Step ${e.steps} of 7${e.steps>=4?' · danger!':''}${canAppeal?' · can appeal':appealStep?' · win a rally to unlock your appeal':''}`,cls:e.steps>=4?'warn':''};
+  return {text:`Step ${e.steps} of 7${e.steps>=4?' · danger!':''}${canAppeal?' · can appeal':appealStep?' · win a rally on this step to unlock your appeal':''}`,cls:e.steps>=4?'warn':''};
 }
 function HangmanSquashPlayerDisplay({payload={}}){
   useWakeLock();
@@ -18404,7 +18405,7 @@ function HangmanSquashPlayerDisplay({payload={}}){
       {!winner&&payload.appealBlind&&entities.filter(e=>e.appealReveal).map(e=><div key={'rv'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f0c96a',color:'#ffe9b8',display:'flex',gap:18,alignItems:'center',justifyContent:'center',flexWrap:'wrap'}}><HangmanZoneMap zone={e.appealReveal.zone} width={120}/><div style={{fontSize:'1.5rem',fontWeight:900}}>🤫 {e.name}’s secret zone was {e.appealReveal.zone} ({HANGMAN_ZONE_NAMES[e.appealReveal.zone]}){e.appealReveal.won?' — appeal won!':''}</div></div>)}
       {!winner&&entities.filter(e=>e.conductFlash).map(e=><div key={'cd'+e.name} className="hsDisplayChallenge" style={{borderColor:'#f59e0b',color:'#ffe2b0',fontSize:'1.5rem',fontWeight:900}}>⚠️ {e.conductFlash==='warn'?`CONDUCT WARNING — ${e.name}: play every rally to win.`:e.conductFlash==='appeal'?`CONDUCT — ${e.name} loses the appeal.`:`CONDUCT — ${e.name} takes a step.`}</div>)}
       {!winner&&<div style={{display:'flex',flexWrap:'wrap',gap:'6px 18px',justifyContent:'center',fontSize:'1.05rem',fontWeight:700,color:'#cfe0ee',background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.1)',borderRadius:12,padding:'10px 14px',margin:'0 0 14px'}}>
-        {payload.challenge?<><span>🎯 Win with the constraint: you’re safe</span><span>❌ Any other result: one more step</span></>:<><span>🏓 Win the rally: you’re safe</span><span>❌ Lose it: one more step</span></>}<span>⚖️ Step 4 or 5: win a rally, then you can appeal</span><span>🏛️ Step 6: Governor’s Stay</span><span>💀 Step 7: out</span>
+        {payload.challenge?<><span>🎯 Win with the constraint: you’re safe</span><span>❌ Any other result: one more step</span></>:<><span>🏓 Win the rally: you’re safe</span><span>❌ Lose it: one more step</span></>}<span>⚖️ Step 4 or 5: win a rally there to unlock an appeal</span><span>🏛️ Step 6: Governor’s Stay</span><span>💀 Step 7: out</span>
       </div>}
       <div className="hsDisplayGrid">
         {entities.map((e,i)=>{
