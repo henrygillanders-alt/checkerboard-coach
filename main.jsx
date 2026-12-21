@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v946 Win a Rally to Unlock Appeal';
+const APP_VERSION='v950 Darts Squash';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -731,6 +731,7 @@ lengthBeforeAttackCard(),
 ...CCFF_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS)),
 ...ONSIDE_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Onside Offside')), ...TZONE_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'T Zone Games')), ...CORRIDOR_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Corridor Games')),
 ...RTA_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Read the Attack')),
+...TEAMRALLY_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Team Rally')),
 ...PD_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Power Driver')),
 ...CXC_GAMES.map(g=>cxcCard(g,CXC_DEFAULTS)),
 ...DBL_GAMES.map(g=>dblCard(g,DBL_DEFAULTS)),
@@ -8400,7 +8401,7 @@ const CCFF_LINES={'Service line':'Play above the line: every shot must hit the f
 const CCFF_LINE_KEYS=Object.keys(CCFF_LINES);
 const CCFF_ONSIDE_STEPS=['1','2','3','4','5'];
 const CCFF_OFFSIDE_PRICE={'Lose the rally':'you lose the rally','Opponent +1':'your opponent scores +1','Opponent +2':'your opponent scores +2','Minus 1':'you lose 1 point'};
-const CCFF_DEFAULTS={pdLine:'Service line',pdWidth:'Any width',pdSide:'Right side',rdMin:4,rdRally:1,abSide:'Right side',abBonus:3,abKillBonus:3,abKillWin:6,abPdWin:6,abCross:1,abDrop:3,abKill:'In the service box',abRally:1,corWidth:'Medium',corBonus:1,corRally:1,corInt:1,nbwBonus:1,tzRally:1,tzSize:'Large',tzGo:'No',pdRally:1,pdMiss:'Lose the rally',pdWho:'Both players',pdOrder:'Ordered',pdAbove:'Second bounce behind the short line',pdMixTest:'First bounce behind the short line',pkMixTest:'In front of the short line',pdBonusTest:'First bounce behind the service box',pkBonusTest:'In front of the short line',pdBonus:1,pkBonus:1,pdBank:'Every one',pdWin:2,pkWin:2,pdDok:1,pdDokWin:2,rtaRally:1,rtaBonus:2,rtaAfter:'Drives only',onStep:'1',onNoVolley:'No',onRally:1,onOff:'Lose the rally',onX:1,onXwin:3,onSwin:3,xwin:6,lineW:'Service line',punish:6,volleyExtra:3,lineP:'Service line',lineT:'Service line',lineF:'Service line',lineL:'Service line',toll:1,lunge1:1,lunge2:2,lunge3:3,functional:2,licence:2,window:2,giftWin:3};
+const CCFF_DEFAULTS={trTurn:'90 seconds',pdLine:'Service line',pdWidth:'Any width',pdSide:'Right side',rdMin:4,rdRally:1,abSide:'Right side',abBonus:3,abKillBonus:3,abKillWin:6,abPdWin:6,abCross:1,abDrop:3,abKill:'In the service box',abRally:1,corWidth:'Medium',corBonus:1,corRally:1,corInt:1,nbwBonus:1,tzRally:1,tzSize:'Large',tzGo:'No',pdRally:1,pdMiss:'Lose the rally',pdWho:'Both players',pdOrder:'Ordered',pdAbove:'Second bounce behind the short line',pdMixTest:'First bounce behind the short line',pkMixTest:'In front of the short line',pdBonusTest:'First bounce behind the service box',pkBonusTest:'In front of the short line',pdBonus:1,pkBonus:1,pdBank:'Every one',pdWin:2,pkWin:2,pdDok:1,pdDokWin:2,rtaRally:1,rtaBonus:2,rtaAfter:'Drives only',onStep:'1',onNoVolley:'No',onRally:1,onOff:'Lose the rally',onX:1,onXwin:3,onSwin:3,xwin:6,lineW:'Service line',punish:6,volleyExtra:3,lineP:'Service line',lineT:'Service line',lineF:'Service line',lineL:'Service line',toll:1,lunge1:1,lunge2:2,lunge3:3,functional:2,licence:2,window:2,giftWin:3};
 const CCFF_GAMES=[
     {id:'ccff-winner',key:'winner',title:'1 · Crosscourt Winner',rld:3,tag:'Try the crosscourt — no risk',
      from:'Players try crosscourts freely: a crosscourt winner earns a big bonus, and one that fails costs nothing beyond the rally. Above the line, winners are hard, so only a functional crosscourt — wide, deep, past the opponent — pays. Bringing the line down makes winners easier and asks more of the crosscourt.',
@@ -8573,6 +8574,52 @@ function rdGame(p){
 const NOTBACK_GAMES=[1,2,3,4].map(rdGame);
 function NotBackFamily({onAdd,label,openFamily}){
   return <CrossCourtFriendOrFoeFamily onAdd={onAdd} label={label} openFamily={openFamily} games={NOTBACK_GAMES} category="Not Back Where It Came From" intro={<div className="gameCard"><div className="categoryTag">Not Back Where It Came From</div><h2>↩ Not Back Where It Came From</h2><p>Rotating drives, with one rule: <strong>the ball may not go back into the quarter of the court the opponent hit it from</strong>. Four progressions decide when the rule starts: from the first shot, after a set number of straight drives, whenever the players leave straight drives, or when the drives (straight or crosscourt) stop.</p><p className="mutedText">Coach design, run on court. The same rule as a perception game: Perception → Exit Framework → Source Lock.</p></div>}/>;
+}
+/* v947 (coach design, 12 Dec 2026): Team Rally. Two teams of two; the rallying pair alternate shots; the waiting team calls the zones and counts. Easier levels: Change Your Depth (own last shot), then depth and side. */
+const TR_TURN_OPTS=['60 seconds','90 seconds','120 seconds'];
+function trGame(p){
+  const titles={1:'Change Your Depth',2:'Change Depth and Side',3:'Never the Same Zone',4:'Below the Line',5:'Six Zones',6:'Wall Zones Too',7:'60-Second Turns'};
+  const tags={1:'Easier level: each player changes front and back from their own last shot',2:'Each player changes front and back, and left and right, from their own last shot',3:'The full game: never the same floor zone as either of the last two shots',4:'As game 3; every shot below the service line',5:'As game 4, with six floor zones',6:'As game 5; the front-wall zone must change too',7:'As game 6, with 60-second turns'};
+  const whys={1:'Each player only has to remember their own last shot, so the rule is easy to hold. Because partners alternate, each shot to the front sends the partner to the back and the other way round: both players keep moving front and back.',
+    2:'One step up from Change Your Depth: each player now changes side as well as depth, so every shot goes to the opposite corner from that player\u2019s last one.',
+    3:'The rule removes the easy pattern. Neither the same zone twice nor back-and-forth between two zones works, so the rallying pair have to vary the shot every time while staying in control.',
+    4:'Lower on the front wall means less time for the partner. The pair keep the rally going with harder shots.',
+    5:'Six zones give more places to land and more to remember. The middle zones use the painted lines: from the short line to the back of the service box.',
+    6:'The front-wall zone must change as well as the floor zone, so the pair vary height and direction, not only where the ball lands.',
+    7:'Shorter turns: less time to build a long rally, so every rally has to count.'};
+  const full=p>=3;
+  const sixZ=p>=5;
+  return {id:'teamrally-'+p,stage:p,boastRule:false,title:p+' · '+titles[p],rld:2,duration:8,tag:tags[p],format:'Constrained game — team rally',
+    from:whys[p]+' Low RLD: the pair work together and nobody is trying to stop the rally, so the benefit is control, variety of shot and moving to every part of the court, not reading an opponent. Follow it with a game where an opponent decides. Coach design, Dec 2026.',
+    rule:(v)=>{const turn=p===7?'60 seconds':(v.trTurn||'90 seconds');
+      const L=['Two teams of two. One team rallies, the other waits.','Partners take turns to hit.'];
+      if(p===1){L.push('The short line splits the court: front and back.','Each player swaps between front and back, every shot.','Each player only remembers their own last shot.','A player\u2019s first shot can go anywhere.','The waiting team calls \u201cfront\u201d or \u201cback\u201d out loud.');}
+      else if(p===2){L.push('Four floor zones: 1 front left, 2 front right, 3 back right, 4 back left.','Each player hits to the opposite corner from their own last shot.','Opposite corners: zone 1 and zone 3, zone 2 and zone 4.','A player\u2019s first shot can go anywhere.','The waiting team calls each zone out loud: \u201c3\u2026 1\u2026 4\u2026\u201d.');}
+      else{
+        if(sixZ)L.push('Six floor zones: front, middle and back, on each side.','Middle: from the short line to the back of the service box.');
+        else L.push('Four floor zones: 1 front left, 2 front right, 3 back right, 4 back left.');
+        L.push('The zones of the last two shots are locked.','Each shot must land in a zone that is not locked.');
+        if(p>=4)L.push('Every shot hits the front wall below the service line.');
+        if(p>=6)L.push('Each shot must also miss the wall zones of the last two shots.');
+        L.push(p>=6?'The waiting team calls each wall zone and floor zone out loud.':sixZ?'The waiting team calls each zone out loud: \u201cfront left\u2026 back right\u2026\u201d.':'The waiting team calls each zone out loud: \u201c2\u2026 4\u2026 1\u2026\u201d.');
+      }
+      L.push((p===1?'A wrong shot':p===2?'A wrong corner':'A locked zone')+', a mistake or a double bounce ends the rally.','Serve again and count from 0.','Turns last '+turn+'. Then the teams swap.');
+      return L.map((x,i)=>(i+1)+'. '+x).join('\n');},
+    coach:'Coach design (Dec 2026). Run each turn on the Squad Clock with a work window of '+(p===7?'60 seconds':'the turn length')+'. The waiting team counts the shots aloud and calls the zones; the coach settles disputes. '
+      +(p===1?'Good for juniors: no one has to remember the other player\u2019s shot. Do not use \u201copposite depth from the last ball\u201d: with partners alternating, that parks one player at the front and one at the back. Next: game 2, then game 3.':p===2?'Next: game 3, Never the Same Zone.':'')
+      +(p>=3?' If players lose track of the locked zones, use a counter board: a card with four squares on the glass or the back wall, and the waiting team keeps two counters on the locked zones. The striker only needs the last two numbers heard.':'')
+      +(p===5?' The middle zones need no tape: the short line and the back of the service box are painted.':'')
+      +(p>=3&&p<7?' Next: game '+(p+1)+'.':'')+(p>3?' Too hard? Go back to game '+(p-1)+'.':'')
+      +' Use it when: players hit to the same places in practice rallies, or stand still and wait for the ball to come to them.',
+    focus:p<=2?'Change it every time you hit.':'A new zone every shot.',
+    anti:p>=3?'Looping the ball high to keep it going: the time cap and the shot rules. Ping-pong between two zones: the last-two rule. One player taking every ball: partners alternate. One endless rally: the turn time. Harsh calls by the other team: close calls go to the team rallying, and the coach settles disputes. Not resting: turns are on the clock.':undefined,
+    score:(v)=>['The waiting team counts the shots in each rally out loud.','A team\u2019s best rally in its turn is its turn score.','A rally still going at the buzzer counts as it stands.','Close calls go to the team rallying.','Add up the turn scores. The highest total wins.'].map((x,i)=>(i+1)+'. '+x).join('\n'),
+    stepper:p===7?[]:[{k:'trTurn',label:'Turn length',type:'select',options:TR_TURN_OPTS}],
+    layers:['Movement Economy','Shot Selection','Decision Making']};
+}
+const TEAMRALLY_GAMES=[1,2,3,4,5,6,7].map(trGame);
+function TeamRallyFamily({onAdd,label,openFamily}){
+  return <CrossCourtFriendOrFoeFamily onAdd={onAdd} label={label} openFamily={openFamily} games={TEAMRALLY_GAMES} category="Team Rally" intro={<div className="gameCard"><div className="categoryTag">Team Rally</div><h2>🤝 Team Rally — Never the Same Zone</h2><p>Two teams of two on a court. One team rallies, the partners taking turns to hit; the other team waits, calls where each shot lands and counts. <strong>The best rally in each turn is the team&rsquo;s score.</strong></p><p>Games 1 and 2 are the easier levels: each player changes the depth (and then the side) from their own last shot. Game 3 is the full game: never the same zone as either of the last two shots. Games 4 to 7 add one step each.</p><p className="mutedText">Coach design, Dec 2026. Related: Not Back Where It Came From (the ball may not go back to the quarter it came from).</p><div className="buttonRow"><button type="button" className="secondaryBtn" onClick={()=>openFamily&&openFamily('notbackgames')}>Open Not Back Where It Came From →</button></div></div>}/>;
 }
 function TZoneFamily({onAdd,label,openFamily}){
   return <CrossCourtFriendOrFoeFamily onAdd={onAdd} label={label} openFamily={openFamily} games={TZONE_GAMES} category="T Zone Games" intro={<div className="gameCard"><div className="categoryTag">T Zone Games</div><h2>⊕ T Zone Games</h2><p>Five court-tested games on rotating drives, one rule added at a time: <strong>recover to the T Zone</strong>, then <strong>crosscourt only if it gets past the opponent</strong>, then <strong>short only when the opponent is outside the T Zone</strong>. The T Zone is marked around the T and sized to the players’ level.</p><p className="mutedText">Optional: the waiting player calls “Go” when the opponent is out of the T Zone — best with a small T Zone.</p></div>}/>;
@@ -9883,6 +9930,24 @@ const [stepDown,setStepDown]=useState(()=>{try{return JSON.parse(localStorage.ge
       <h2>Court Map Reference</h2>
       <p className="cbsetSub">Full zone map — floor 1–4, front wall 5–8 clockwise from top left, side walls A–C (front→back) split High/Low, back wall BL/BR.</p>
       <CheckerboardCourtMap/>
+    <details className="cbGuide" style={{marginTop:'14px'}}><style>{CB_GUIDE_CSS}</style>
+      <summary>Key zones: the four corners (1/1, 2/2, 3/3, 4/4)</summary>
+      <div className="cbGuideBody">
+        <p>Each floor zone is split into four quarters, numbered the same way as the zones: 1 front left, 2 front right, 3 back right, 4 back left. So 3/3 means zone 3, back-right quarter. The quarter with the same number as its zone is always that zone&rsquo;s corner.</p>
+        <ul>
+          <li><strong>1/1</strong>: the front-left corner.</li>
+          <li><strong>2/2</strong>: the front-right corner.</li>
+          <li><strong>3/3</strong>: the back-right corner: deep, tight to the side wall, behind the service box.</li>
+          <li><strong>4/4</strong>: the back-left corner: deep, tight to the side wall, behind the service box.</li>
+        </ul>
+        <h3>Why they matter</h3>
+        <p>A ball that dies in a corner is the hardest to reach and leaves the opponent the least to hit. In the back corners the opponent has to travel furthest and play from behind, close to the side wall. In the front corners the ball dies close to the front wall and the side wall.</p>
+        <h3>How the quarters are marked</h3>
+        <p>Across the court, the tramline (the width of the service box, out from the side wall) splits each zone into a side-wall half and an inner half. Down the court, the length of the service box sets the split: in the back zones it is the back of the service box; in the front zones it is the same distance in front of the short line. There is no painted line there, so judge it by eye or mark it with tape. The front wall uses the same tramline width.</p>
+        <CbSubZoneMap/>
+        <p className="mutedText">The corners are shown in gold. Games that use them: Earn the Below (ATL / BTL, unlock into 3/3 or 4/4) and Hangman (constraint: first bounce in zone 1/1 or 2/2).</p>
+      </div>
+    </details>
     </div>
 
     {}
@@ -14984,6 +15049,37 @@ function cbParseFlashCodes(task){
   const alts=body.split(/\s*(?:\/|↔|\bor\b)\s*/).map(a=>a.split(/\s*(?:\+|\bthen\b)\s*/).map(st=>{const m=st.match(/\[([5-8])-([1-4])\]/);return m?[m[1],m[2]]:null;}).filter(Boolean)).filter(a=>a.length);
   return alts.length?alts:null;
 }
+/* v947 (coach, 15 Dec pin): sub-zone diagram. Floor: tramline (service-box width) splits each zone into wall-side and inner halves; depth split by the service-box depth either side of the short line. Sub-zones numbered like the main zones, so x/x is the corner. */
+const CB_SZ_FLOOR=(()=>{const X=[0,16,32,48,64],YF=[0,38.4,54.4],YB=[54.4,70.4,97.5];const out=[];
+  const q=(z,xs,ys)=>{const [x0,x1,x2]=xs,[y0,y1,y2]=ys;out.push({z,s:1,x:x0,y:y0,w:x1-x0,h:y1-y0},{z,s:2,x:x1,y:y0,w:x2-x1,h:y1-y0},{z,s:3,x:x1,y:y1,w:x2-x1,h:y2-y1},{z,s:4,x:x0,y:y1,w:x1-x0,h:y2-y1});};
+  q(1,[X[0],X[1],X[2]],YF);q(2,[X[2],X[3],X[4]],YF);q(3,[X[2],X[3],X[4]],YB);q(4,[X[0],X[1],X[2]],YB);return out;})();
+const CB_SZ_WALL=(()=>{const X=[0,16,32,48,64],H=45.7,M=H/2;const out=[];
+  const q=(z,xs,ys)=>{const [x0,x1,x2]=xs,[y0,y1,y2]=ys;out.push({z,s:1,x:x0,y:y0,w:x1-x0,h:y1-y0},{z,s:2,x:x1,y:y0,w:x2-x1,h:y1-y0},{z,s:3,x:x1,y:y1,w:x2-x1,h:y2-y1},{z,s:4,x:x0,y:y1,w:x1-x0,h:y2-y1});};
+  q(5,[X[0],X[1],X[2]],[0,M/2,M]);q(6,[X[2],X[3],X[4]],[0,M/2,M]);q(7,[X[2],X[3],X[4]],[M,M*1.5,H]);q(8,[X[0],X[1],X[2]],[M,M*1.5,H]);return out;})();
+function CbSubZoneMap(){
+  const cell=(c,key)=>{const corner=c.z===c.s;return <g key={key}>
+    <rect x={c.x} y={c.y} width={c.w} height={c.h} fill={corner?'#f0c96a':(c.z%2?'#16324a':'#1b2636')} fillOpacity={corner?0.85:0.7} stroke="#3a4a63" strokeWidth="0.35"/>
+    <text x={c.x+c.w/2} y={c.y+c.h/2+2} textAnchor="middle" fontSize="5.2" fontWeight="800" fill={corner?'#1a1300':'#dbe6f2'}>{c.z+'/'+c.s}</text></g>;};
+  return <div style={{display:'flex',gap:'18px',flexWrap:'wrap',alignItems:'flex-start',margin:'8px 0 4px'}}>
+    <svg viewBox="-2 -9 68 63" width="240" style={{maxWidth:'100%',display:'block'}} role="img" aria-label="Front wall zones 5 to 8, each split into four sub-zones">
+      <text x="32" y="-3" textAnchor="middle" fontSize="4.5" fill="#9fb4c8" fontWeight="700">FRONT WALL</text>
+      {CB_SZ_WALL.map((c,i)=>cell(c,'w'+i))}
+      <rect x="0" y="0" width="64" height="45.7" fill="none" stroke="#cfe0ee" strokeWidth="0.8"/>
+      <line x1="0" y1="22.85" x2="64" y2="22.85" stroke="#cfe0ee" strokeWidth="0.8"/><line x1="32" y1="0" x2="32" y2="45.7" stroke="#cfe0ee" strokeWidth="0.8"/>
+      <rect x="0" y="45.7" width="64" height="4.8" fill="#2b3a4e"/><text x="32" y="49.4" textAnchor="middle" fontSize="3.2" fill="#8aa0b6" fontWeight="800">TIN</text>
+    </svg>
+    <svg viewBox="-2 -9 68 108.5" width="240" style={{maxWidth:'100%',display:'block'}} role="img" aria-label="Floor zones 1 to 4, each split into four sub-zones. The corners are 1/1, 2/2, 3/3 and 4/4">
+      <text x="32" y="-3" textAnchor="middle" fontSize="4.5" fill="#9fb4c8" fontWeight="700">FLOOR · FRONT WALL AT TOP</text>
+      {CB_SZ_FLOOR.map((c,i)=>cell(c,'f'+i))}
+      <rect x="0" y="0" width="64" height="97.5" fill="none" stroke="#cfe0ee" strokeWidth="0.8"/>
+      <line x1="0" y1="54.4" x2="64" y2="54.4" stroke="#e05656" strokeWidth="0.9"/>
+      <line x1="32" y1="54.4" x2="32" y2="97.5" stroke="#e05656" strokeWidth="0.9"/>
+      <line x1="32" y1="0" x2="32" y2="54.4" stroke="#cfe0ee" strokeWidth="0.6" strokeDasharray="2 2"/>
+      <polyline points="0,70.4 16,70.4 16,54.4" fill="none" stroke="#e05656" strokeWidth="0.9"/>
+      <polyline points="64,70.4 48,70.4 48,54.4" fill="none" stroke="#e05656" strokeWidth="0.9"/>
+    </svg>
+  </div>;
+}
 function CheckerboardCourtMap({width='100%',compact=false,codes=null}){
   const [tick,setTick]=useState(0);
   const codesKey=codes?JSON.stringify(codes):'';
@@ -15150,7 +15246,7 @@ function libraryVersionOf(card){
   return {task:g.task,scoring:g.scoring,rationale:g.rationale,coach:g.coach,playerFocus:g.playerFocus,format:g.format};
 }
 let _libSettingIds=null;
-function librarySettingIds(){if(!_libSettingIds){try{_libSettingIds=new Set([...CCFF_GAMES,...ONSIDE_GAMES,...TZONE_GAMES,...CORRIDOR_GAMES,...RTA_GAMES,...PD_GAMES,...CXC_GAMES,...DBL_GAMES,...BOAST_GAMES,...NOTBACK_GAMES].map(g=>g.id));}catch(e){_libSettingIds=new Set();}}return _libSettingIds;}
+function librarySettingIds(){if(!_libSettingIds){try{_libSettingIds=new Set([...CCFF_GAMES,...ONSIDE_GAMES,...TZONE_GAMES,...CORRIDOR_GAMES,...RTA_GAMES,...PD_GAMES,...CXC_GAMES,...DBL_GAMES,...BOAST_GAMES,...NOTBACK_GAMES,...TEAMRALLY_GAMES].map(g=>g.id));}catch(e){_libSettingIds=new Set();}}return _libSettingIds;}
 /* Games built from settings (tests, bonuses) are never flagged: their text differs from the library defaults by design. They can still be refreshed on request (settings go back to the defaults). */
 function libraryHasSettings(card){return librarySettingIds().has(card.sourceId||card.id);}
 function libraryDiffers(card){const v=libraryVersionOf(card);if(!v)return false;return Object.keys(v).some(k=>v[k]!=null&&String(v[k]||'')!==String(card[k]||''));}
@@ -17921,6 +18017,341 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
   </div>;
 }
 
+/* v948 (coach, 19 Dec 2026): HANGMAN TEAMS ACROSS COURTS. Equal teams (2 or 3); courts = team size; players seeded by level in blocks (1-2-3 court 1, 4-5-6 court 2…) and snaked into teams (snakeSeedPlayers, the app's snake), so each court holds one player from each team. ONE SHARED TRACK per team: a step on any court is a step for the team. Appeal: whoever earns it calls it (the player who wins the earn-it rally on step 4/5, on their own court, no stoppage); misses on the appeal court are free, the other courts keep playing and count. Governor's Stay: played by the player whose lost rally put the team there, on that court, straight away; all other courts stop and watch. Uneven numbers: the lowest seeds sit out and the coach rotates them in. Scored on the coach device (a shared track cannot be split across court phones); View links and the all-courts display show the team tracks. Pure state functions (hmt*) so the rules can be tested. */
+const HMT_LETTERS=['A','B','C'];
+function hmtPlan(names,teamCount){
+  const T=Math.max(2,Math.min(3,Number(teamCount)||2));
+  const list=(names||[]).filter(n=>n&&String(n).trim());
+  const k=Math.min(6,Math.floor(list.length/T));
+  const playing=list.slice(0,k*T),sit=list.slice(k*T);
+  const teams=k>0?snakeSeedPlayers(playing,T):[];
+  return {T,k,teams,sit,n:list.length,capped:list.length>=7*T};
+}
+function hmtNewState(plan){
+  const teams=(plan.teams||[]).map((m,t)=>({...hangmanNewEntity(HMT_LETTERS[t],'Team '+HMT_LETTERS[t]),members:[...m],wonBy:null,stay:null,conduct:0}));
+  const team={};(plan.teams||[]).forEach((m,t)=>m.forEach(p=>{team[p]=HMT_LETTERS[t];}));
+  const courts=Array.from({length:plan.k||0},(_,c)=>({q:(plan.teams||[]).map(m=>m[c]),win:{},att:{}}));
+  return {teams,courts,team,sit:[...(plan.sit||[])],log:[]};
+}
+function hmtT(s,id){return s.teams.find(t=>t.id===id)||null;}
+function hmtAlive(s,pid){const t=hmtT(s,s.team[pid]);return !!t&&!t.eliminated;}
+function hmtPair(s,c){const ct=s.courts[c];return ct?ct.q.filter(p=>hmtAlive(s,p)).slice(0,2):[];}
+function hmtStayTeam(s){return s.teams.find(t=>t.escapePending&&!t.eliminated)||null;}
+function hmtWinner(s){const a=s.teams.filter(t=>!t.eliminated);return s.teams.length>1&&a.length===1?a[0]:null;}
+function hmtFail(t,c,p,opp,log){
+  const n=Math.min(HANGMAN_MAX_STEPS,t.steps+1);
+  if(n>=HANGMAN_ESCAPE_STEP&&!t.escapeUsed)return {...t,steps:HANGMAN_ESCAPE_STEP,escapePending:true,stay:{c,p,opp}};
+  if(n>=HANGMAN_MAX_STEPS){log.push(`${t.name} — eliminated (${p}, Court ${c+1})`);return {...t,steps:HANGMAN_MAX_STEPS,eliminated:true,escapePending:false,stay:null};}
+  return {...t,steps:n};
+}
+/* after any change: an appeal ends if the team goes to the Stay or out; a team going out clears every court's round score (its player was on every court); a Stay pulls its two players to the front of that court */
+function hmtFinish(s,teams,courts,log){
+  const wasOut=new Set(s.teams.filter(t=>t.eliminated).map(t=>t.id));
+  teams=teams.map(t=>((t.escapePending||t.eliminated)&&t.appeal)?{...t,appeal:null,appealUsed:true}:t);
+  if(teams.some(t=>t.eliminated&&!wasOut.has(t.id)))courts=courts.map(ct=>({...ct,win:{},att:{}}));
+  teams.forEach(t=>{if(t.escapePending&&t.stay){const ct=courts[t.stay.c];if(ct){const {p,opp}=t.stay;courts=courts.map((x,i)=>i===t.stay.c?{...x,q:[p,opp,...x.q.filter(y=>y!==p&&y!==opp)]}:x);}}});
+  return {...s,teams,courts,log};
+}
+function hmtCopyCourts(s){return s.courts.map(x=>({...x,q:[...x.q],win:{...x.win},att:{...x.att}}));}
+function hmtRecord(s,c,wPid,outcome,cfg){
+  if(hmtWinner(s)||hmtStayTeam(s))return s;
+  const pair=hmtPair(s,c);if(pair.length<2||!pair.includes(wPid))return s;
+  const lPid=pair[0]===wPid?pair[1]:pair[0];
+  const W0=hmtT(s,s.team[wPid]),L0=hmtT(s,s.team[lPid]);
+  if([W0,L0].some(t=>t.appeal&&t.appeal.c===c&&pair.includes(t.appeal.p)))return s; /* that court is playing the appeal */
+  const log=[...s.log];const courts=hmtCopyCourts(s);const ct=courts[c];
+  const N=Number(cfg.seriesLength)||1,style=cfg.resolutionStyle||'bestOfN';
+  const wr=[...(ct.win[W0.id]||[]),outcome],lr=[...(ct.win[L0.id]||[]),'lost'];
+  const watt=!!ct.att[W0.id]||outcome==='met';
+  const wins=wr.filter(r=>r==='met'||r==='won').length,losses=wr.filter(r=>r==='lost').length,met=wr.includes('met');
+  let resolved=false,safe=false;
+  if(N<=1){resolved=true;safe=outcome==='met';}
+  else if(style==='suddenDeath'&&outcome==='met'){resolved=true;safe=true;}
+  else if(style==='fullWindow'){if(wr.length>=N){resolved=true;safe=met||(wins>losses&&(!cfg.requireAttempt||watt));}}
+  else{const maj=Math.ceil(N/2);if(wins>=maj||losses>=maj){resolved=true;safe=met||(wins>=maj&&(!cfg.requireAttempt||watt));}}
+  let W=W0,L=L0;
+  if(!resolved){ct.win[W.id]=wr;ct.win[L.id]=lr;ct.att[W.id]=watt;}
+  else{
+    ct.win[W.id]=[];ct.win[L.id]=[];ct.att[W.id]=false;ct.att[L.id]=false;
+    L=hmtFail(L,c,lPid,wPid,log);
+    if(!safe)W=hmtFail(W,c,wPid,lPid,log);
+    const rest=ct.q.filter(p=>p!==wPid&&p!==lPid);
+    ct.q=safe?(cfg.pairingMode==='rotate'?[lPid,...rest,wPid]:[wPid,...rest,lPid]):[...rest,wPid,lPid];
+  }
+  const tick=(t,r)=>{const x={...t,justFreed:false,appealReveal:null,conductFlash:false,recent:[...(t.recent||[]),r].slice(-6)};if(x.appealLostHigh)x.appealLostHigh=x.appealLostHigh==='shown'?false:'shown';return x;};
+  W=tick(W,'W');L=tick(L,'L');
+  /* earn it (v946): a win while on a step unlocks the appeal from that step; the player who won it calls it (coach, 19 Dec) */
+  if(W.steps===W0.steps&&!W.escapePending&&!W.eliminated&&W0.wonAt!==W0.steps)W={...W,wonAt:W0.steps,wonBy:{c,p:wPid}};
+  const teams=s.teams.map(t=>t.id===W.id?W:t.id===L.id?L:t);
+  return hmtFinish(s,teams,courts,log);
+}
+function hmtResolveStay(s,id,ok){
+  const t=hmtT(s,id);if(!t||!t.escapePending)return s;
+  const log=[...s.log];
+  const n=ok?{...t,steps:HANGMAN_ESCAPE_STEP-1,escapePending:false,escapeUsed:true,stay:null}
+    :(log.push(`${t.name} — eliminated (${t.stay?t.stay.p:'Governor’s Stay'} missed the Governor’s Stay)`),{...t,steps:HANGMAN_MAX_STEPS,eliminated:true,escapePending:false,stay:null});
+  return hmtFinish(s,s.teams.map(x=>x.id===id?n:x),hmtCopyCourts(s),log);
+}
+function hmtCanStartAppeal(t){return !!t&&!t.eliminated&&!t.escapePending&&!t.appealUsed&&!t.appeal&&(t.steps===4||t.steps===5)&&hmCanAppeal(t)&&!!t.wonBy;}
+function hmtStartAppeal(s,id,zone){
+  const t=hmtT(s,id);if(!hmtCanStartAppeal(t)||hmtWinner(s))return s;
+  const {c,p}=t.wonBy;if(!s.courts[c]||s.team[p]!==id)return s;
+  const courts=hmtCopyCourts(s);courts[c].q=[p,...courts[c].q.filter(x=>x!==p)];
+  return {...s,courts,teams:s.teams.map(x=>x.id===id?{...x,appeal:{zone,left:HANGMAN_APPEAL_RALLIES,at:x.steps,c,p}}:x)};
+}
+function hmtAppealOpp(s,t){const {c,p}=t.appeal;const pair=hmtPair(s,c);if(pair.length<2||!pair.includes(p))return null;return pair[0]===p?pair[1]:pair[0];}
+function hmtAppealResult(s,id,won,cfg){
+  const t=hmtT(s,id);if(!t||!t.appeal||hmtStayTeam(s))return s;
+  const opp=hmtAppealOpp(s,t);if(!opp)return s;
+  const {c,p,zone,at}=t.appeal;const log=[...s.log];const courts=hmtCopyCourts(s);
+  if(won){
+    const nt={...t,appeal:null,appealUsed:true,steps:at===5?0:Math.max(0,t.steps-2),appealReveal:{zone,won:true},justFreed:at===5?'start':'two',recent:[...(t.recent||[]),'W'].slice(-6)};
+    const O=hmtT(s,s.team[opp]);const nO=hmtFail(O,c,opp,p,log);
+    courts[c].win={...courts[c].win,[t.id]:[],[O.id]:[]};courts[c].att={...courts[c].att,[t.id]:false,[O.id]:false};
+    const rest=courts[c].q.filter(x=>x!==p&&x!==opp);courts[c].q=(cfg&&cfg.pairingMode==='rotate')?[opp,...rest,p]:[p,...rest,opp];
+    return hmtFinish(s,s.teams.map(x=>x.id===t.id?nt:x.id===O.id?nO:x),courts,log);
+  }
+  const left=t.appeal.left-1;
+  const nt=left>0?{...t,appeal:{...t.appeal,left}}:{...t,appeal:null,appealUsed:true,appealReveal:{zone,won:false},...(at===5?{escapeUsed:true,appealLostHigh:true}:{})};
+  return hmtFinish(s,s.teams.map(x=>x.id===t.id?nt:x),courts,log);
+}
+function hmtAppealOppError(s,id){
+  const t=hmtT(s,id);if(!t||!t.appeal||hmtStayTeam(s))return s;
+  const opp=hmtAppealOpp(s,t);if(!opp)return s;
+  const log=[...s.log];const O=hmtT(s,s.team[opp]);const nO=hmtFail(O,t.appeal.c,opp,t.appeal.p,log);
+  return hmtFinish(s,s.teams.map(x=>x.id===O.id?nO:x),hmtCopyCourts(s),log);
+}
+/* conduct (v944) is called on a player on court; it counts against the team */
+function hmtConduct(s,c,pid){
+  const t=hmtT(s,s.team[pid]);if(!t||t.eliminated)return s;
+  const n=(t.conduct||0)+1;const log=[...s.log];let nt;
+  if(n===1)nt={...t,conduct:n,conductFlash:'warn'};
+  else if(!t.appealUsed||t.appeal)nt={...t,conduct:n,appeal:null,appealUsed:true,conductFlash:'appeal'};
+  else{const pair=hmtPair(s,c);const opp=pair[0]===pid?pair[1]:pair[0];nt={...hmtFail({...t,appeal:null},c,pid,opp,log),conduct:n,conductFlash:'step'};}
+  return hmtFinish(s,s.teams.map(x=>x.id===t.id?nt:x),hmtCopyCourts(s),log);
+}
+/* a sitting-out player comes on for a player of the coach's choice and plays for that player's team */
+function hmtRotate(s,inPid,outPid){
+  if(hmtStayTeam(s)||!s.sit.includes(inPid)||!s.team[outPid])return s;
+  const id=s.team[outPid];const team={...s.team,[inPid]:id};delete team[outPid];
+  const swap=p=>p===outPid?inPid:p;
+  const courts=s.courts.map(x=>({...x,q:x.q.map(swap)}));
+  const teams=s.teams.map(t=>t.id!==id?t:{...t,members:t.members.map(swap),wonBy:t.wonBy?{...t.wonBy,p:swap(t.wonBy.p)}:t.wonBy,appeal:t.appeal?{...t.appeal,p:swap(t.appeal.p)}:t.appeal});
+  return {...s,team,courts,teams,sit:s.sit.map(p=>p===inPid?outPid:p),log:[...s.log,`${inPid} on for ${outPid} (Team ${id})`]};
+}
+/* wall display payload for court c: team tracks; the appeal and the Stay show as a banner on the courts where they are not being played */
+function hmtCourtPayload(s,c,o){
+  const pair=hmtPair(s,c);const w=hmtWinner(s);const ct=s.courts[c];
+  const nameOn=t=>{const p=ct.q.find(x=>s.team[x]===t.id);return p?`${t.name} · ${p}`:t.name;};
+  const st=hmtStayTeam(s);const banners=['Team game: a lost round on any court is a step for the team.'];
+  if(!w&&st&&st.stay&&st.stay.c!==c)banners.push(`🏛️ Stop and watch Court ${st.stay.c+1}: ${st.stay.p} plays the Governor’s Stay for ${st.name}.`);
+  if(!w)s.teams.forEach(t=>{if(t.appeal&&t.appeal.c!==c)banners.push(`⚖️ Court ${t.appeal.c+1}: ${t.appeal.p} is appealing for ${t.name}.`);});
+  return {type:'hangmansquash',teamAcross:true,standard:o.standard,appealBlind:o.appealBlind,challenge:o.challenge,seriesLength:o.seriesLength,requireAttempt:o.requireAttempt,resolutionStyle:o.resolutionStyle,pairingMode:o.pairingMode,
+    courtLabel:`Court ${c+1} · Team game`,queue:pair.map(p=>nameOn(hmtT(s,s.team[p]))),teamBanner:banners,
+    entities:s.teams.map(t=>{const here=(x)=>x&&x.c===c;return {name:nameOn(t),steps:t.steps,eliminated:t.eliminated,escapePending:t.escapePending&&here(t.stay),escapeUsed:!!t.escapeUsed,windowResults:ct.win[t.id]||[],attempted:!!ct.att[t.id],protect:0,appeal:here(t.appeal)?t.appeal:null,appealUsed:!!t.appealUsed,appealUnit:'rally',justFreed:t.justFreed||false,recent:t.recent||[],conduct:t.conduct||0,conductFlash:t.conductFlash||false,appealReveal:t.appealReveal||null,appealLostHigh:t.appealLostHigh||false,wonAt:t.wonAt};}),
+    winnerName:w?w.name:null,eliminationLog:s.log};
+}
+/* v949 (coach, 19 Dec 20:37: "It would not be possible to score 3 courts or even 2 courts with one device"): each court is scored on its own phone. Every court writes ONLY its own list of rally results (room __hmtevN), the coach device writes the setup (room __hmtcfg: teams, settings, rotations, game id), and every device rebuilds the shared team tracks by replaying all the courts' results in time order through the hmt* engine — so two courts scoring at once can never overwrite each other. A result that arrives after another court's Governor's Stay began (or after the game ended) does not count and that court is told. */
+/* one save at a time per room, newest last: two saves from one device can never arrive out of order */
+const HMT_WQ={};
+function hmtQueuedWrite(roomId,mode,payload){const q=HMT_WQ[roomId]||(HMT_WQ[roomId]={busy:false,next:null});q.next={mode,payload};if(q.busy)return;q.busy=true;(async()=>{while(q.next){const w=q.next;q.next=null;try{await writeLivePlayerRoom(roomId,w.mode,w.payload);}catch{}}q.busy=false;})();}
+function hmtCfgRoomId(base){return `${base}__hmtcfg`;}
+function hmtEvRoomId(base,c){return `${base}__hmtev${c+1}`;}
+function getHmtScoreFromUrl(){try{const p=new URLSearchParams(window.location.search||'');const c=p.get('hmtScore');const h=p.get('host');if(c&&h)return {court:Number(c),host:h};}catch{}return null;}
+function buildHmtScoreLink(n,base){const b=window.location.origin+window.location.pathname;return `${b}?hmtScore=${n}&host=${encodeURIComponent(base)}`;}
+function hmtApply(s,e){switch(e.k){
+  case 'rec':return hmtRecord(s,e.c,e.p,e.o,e.cfg||{});
+  case 'stay':return hmtResolveStay(s,e.id,e.ok);
+  case 'aps':return hmtStartAppeal(s,e.id,e.z);
+  case 'apr':return hmtAppealResult(s,e.id,e.won,e.cfg||{});
+  case 'ape':return hmtAppealOppError(s,e.id);
+  case 'cnd':return hmtConduct(s,e.c,e.p);
+  case 'rot':return hmtRotate(s,e.i,e.x);
+  default:return s;}}
+function hmtSortEvents(evs){return [...(evs||[])].sort((a,b)=>((a.t||0)-(b.t||0))||(((a.c==null)?-1:a.c)-((b.c==null)?-1:b.c))||((a.n||0)-(b.n||0)));}
+function hmtReplay(plan,evs){let s=hmtNewState(plan);const ignored=new Set();for(const e of hmtSortEvents(evs)){const n=hmtApply(s,e);if(n===s)ignored.add(e.id);s=n;}return {s,ignored};}
+function hmtMakeEvent(c,k,fields,list){return {id:makeLocalId(),t:Date.now(),c,n:(list||[]).length,k,...fields};}
+function hmtCfgObj(o){return {challenge:o.challenge||'',seriesLength:o.seriesLength||1,requireAttempt:!!o.requireAttempt,resolutionStyle:o.resolutionStyle||'bestOfN',pairingMode:o.pairingMode||'winnerStays'};}
+
+/* the board: team tracks + court panels. myCourts = the courts this device scores; the others are shown read-only. */
+function HmtBoard({st,ignored,myCourts,onEvent,onUndo,canUndo,cfg,appealBlind=false,onRotate=null,phoneCourt=null,remoteInfo={}}){
+  const hmStd=!String(cfg.challenge||'').trim();
+  const winner=hmtWinner(st);const stayT=hmtStayTeam(st);
+  const [rotIn,setRotIn]=useState(null);
+  const tName=pid=>{const t=hmtT(st,st.team[pid]);return t?t.name:'';};
+  const lbl=pid=>`${pid} (${tName(pid)})`;
+  const mine=c=>myCourts.has(c);
+  const courtOrder=phoneCourt!=null?[phoneCourt,...st.courts.map((_,i)=>i).filter(i=>i!==phoneCourt)]:st.courts.map((_,i)=>i);
+  return <>
+    {winner&&<div className="hsWinBanner">🏆 {winner.name} ({winner.members.join(', ')}) is the last team standing — wins!</div>}
+    {!winner&&stayT&&<div className="hsPairScorePanel hsLastChance"><div className="hsLabel">🏛️ Governor’s Stay — all courts stop and watch Court {stayT.stay.c+1}</div><p style={{margin:0,fontWeight:700}}>{stayT.stay.p} plays one rally for {stayT.name} against {lbl(stayT.stay.opp)}.</p></div>}
+    <div className="hsTracks">
+      {st.teams.map(t=>{const status=hangmanStatusLabel(t);
+        return <div key={t.id} className={`hsTrackCard${t.eliminated?' eliminated':''}${t.escapePending?' escapePending':''}`}>
+          <div className="hsFigureBox"><HangmanFigure steps={t.steps} danger={!t.eliminated&&(t.escapePending||t.steps>=HANGMAN_ESCAPE_STEP)}/></div>
+          <div className="hsTrackInfo">
+            <div className="hsTrackName">{t.name}</div>
+            <div className="mutedText" style={{fontSize:'0.8rem'}}>{t.members.map(p=>{const c=st.courts.findIndex(x=>x.q.includes(p));return `${p} (Court ${c+1})`;}).join(' · ')}</div>
+            <div className={`hsTrackStatus ${status.cls}`}>{status.text}{t.appeal?` · ${t.appeal.p}, Court ${t.appeal.c+1}`:''}{t.conduct?` · conduct ${t.conduct}`:''}</div>
+          </div>
+          {!winner&&!t.eliminated&&!t.escapePending&&!t.appealUsed&&!t.appeal&&(t.steps===4||t.steps===5)&&!hmCanAppeal(t)&&<div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>⚖️ Appeal locked — {t.name} must win a rally on this step, on any court. The player who wins it calls the appeal.</div>}
+          {!winner&&hmtCanStartAppeal(t)&&(mine(t.wonBy.c)?<div className="hsTrackBtns" style={{flexDirection:'column',alignItems:'stretch'}}>
+            <div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{t.steps===5?'⚖️⚖️ High-stakes appeal: win → back to the start; lose → no Governor’s Stay.':'⚖️ Appeal: win → back 2 steps. Or wait for step 5: bigger prize, bigger risk.'} {t.wonBy.p} won on this step, so {t.wonBy.p} calls the floor zone and plays the appeal on Court {t.wonBy.c+1}. Tap the zone.</div>
+            {appealBlind&&<div className="mutedText" style={{fontSize:'0.8rem'}}>🤫 Blind: {t.wonBy.p} tells you the zone quietly — tap it without saying it.</div>}
+            <HangmanZoneMap width={130} onPick={z=>onEvent(t.wonBy.c,'aps',{id:t.id,z})}/>
+          </div>:<div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>⚖️ {t.name} can appeal: {t.wonBy.p} calls it on Court {t.wonBy.c+1}’s scoring device.</div>)}
+        </div>;})}
+    </div>
+
+    {courtOrder.map(c=>{const ct=st.courts[c];
+      const pair=hmtPair(st,c);const [a,b]=pair;
+      const waiting=ct.q.filter(p=>hmtAlive(st,p)&&!pair.includes(p));
+      const apT=st.teams.find(t=>t.appeal&&t.appeal.c===c&&pair.includes(t.appeal.p));
+      const ta=a?hmtT(st,st.team[a]):null,tb=b?hmtT(st,st.team[b]):null;
+      const score=(seriesLength=>seriesLength>1&&ta&&tb?` · ${(ct.win[ta.id]||[]).filter(r=>r==='met'||r==='won').length}–${(ct.win[tb.id]||[]).filter(r=>r==='met'||r==='won').length}`:'')(cfg.seriesLength);
+      if(!mine(c))return <div key={c} className="hsPairBox" style={{marginTop:'8px',opacity:0.85}}>
+        <div className="hsCourtLabel">Court {c+1}</div>
+        <p style={{margin:0}}>{a&&b?<>{lbl(a)} v {lbl(b)}{score}</>:'—'}{apT?` · ⚖️ ${apT.appeal.p} appealing`:''}{stayT&&stayT.stay.c===c?' · 🏛️ Governor’s Stay':''}</p>
+        <p className="mutedText" style={{margin:0,fontSize:'0.78rem'}}>Scored on {phoneCourt!=null?'its own':'the court’s'} device{remoteInfo[c]?` · last update ${remoteInfo[c]}`:''}.</p>
+      </div>;
+      return <div key={c} className="hsPairBox" style={{marginTop:'10px'}}>
+        <div className="hsCourtLabel">Court {c+1}</div>
+        {a&&b&&<p style={{margin:'0 0 4px',fontWeight:700}}>{lbl(a)} v {lbl(b)}</p>}
+        {waiting.length>0&&<p className="mutedText" style={{margin:'0 0 6px'}}>Waiting: {waiting.map(lbl).join(' · ')}</p>}
+        {winner?null
+        :stayT&&stayT.stay.c===c?<div className="hsPairScorePanel hsLastChance">
+          <div className="hsLabel">🏛️ Governor’s Stay</div>
+          <p style={{margin:'0 0 6px',fontSize:'1.1rem',fontWeight:800}}>{stayT.stay.p} ({stayT.name}): one rally against {stayT.stay.opp}. {hmStd?'Win the rally: the team goes back 1 step. Lose: the team is out.':'Win with the constraint: the team goes back 1 step. If not: the team is out.'}</p>
+          <p className="mutedText" style={{margin:'0 0 8px'}}>The other courts stop and watch. {stayT.stay.opp} takes no step in this rally.</p>
+          <div className="hsTrackBtns">
+            <button type="button" className="hsBtnEscapeGood" onClick={()=>onEvent(c,'stay',{id:stayT.id,ok:true})}>{hmStd?'✓ Won the rally — back 1 step':'✓ Won with the constraint — back 1 step'}</button>
+            <button type="button" className="hsBtnEscapeBad" onClick={()=>onEvent(c,'stay',{id:stayT.id,ok:false})}>✗ Missed — {stayT.name} is out</button>
+          </div></div>
+        :stayT?<p style={{margin:0,fontWeight:800,color:'#f0c96a'}}>⏸ Stop and watch Court {stayT.stay.c+1}: the Governor’s Stay. Don’t score until it’s over.</p>
+        :apT?(()=>{const op=hmtAppealOpp(st,apT);const n=HANGMAN_APPEAL_RALLIES-apT.appeal.left+1;return <div className="hsPairScorePanel hsLastChance" style={{borderColor:'#f0c96a'}}>
+          <div className="hsLabel">⚖️ {apT.appeal.at===5?'Big appeal':'Appeal'} for {apT.name} — attempt {n} of {HANGMAN_APPEAL_RALLIES}</div>
+          <p style={{margin:'0 0 6px',fontSize:'1.1rem',fontWeight:800}}>{apT.appeal.p} must win a rally into zone {apT.appeal.zone} ({HANGMAN_ZONE_NAMES[apT.appeal.zone]}){appealBlind?' (secret: don’t say it out loud)':''} against {op}.</p>
+          <p className="mutedText" style={{margin:'0 0 8px'}}>{hmStd?'':'The constraint is off for the appeal: any winning shot into the zone counts. '}One rally per attempt; the round score on this court waits. A miss costs nothing. The other courts keep playing, and their results count. Win it: {apT.name} goes {apT.appeal.at===5?'back to the start':'back 2 steps'}, and {tName(op)} takes a step.{apT.appeal.at===5?' Use all 3: no Governor’s Stay.':''}</p>
+          <div className="hsTrackBtns" style={{flexWrap:'wrap'}}>
+            <button type="button" className="hsBtnEscapeGood" onClick={()=>onEvent(c,'apr',{id:apT.id,won:true,cfg:hmtCfgObj(cfg)})}>✓ Won into the zone — appeal won</button>
+            <button type="button" className="hsBtnEscapeBad" onClick={()=>onEvent(c,'apr',{id:apT.id,won:false,cfg:hmtCfgObj(cfg)})}>✗ Not this time — attempt used</button>
+            <button type="button" className="hsBtnNeutral" onClick={()=>onEvent(c,'ape',{id:apT.id})}>{op} made an error — {tName(op)} takes a step, same attempt again</button>
+          </div></div>;})()
+        :a&&b?<div className="hsPairScorePanel">
+          <div className="hsLabel">Record this rally</div>
+          {cfg.seriesLength>1&&<div className="hsPairScoreline"><span>{a}</span><strong>{(ct.win[ta.id]||[]).filter(r=>r==='met'||r==='won').length} – {(ct.win[tb.id]||[]).filter(r=>r==='met'||r==='won').length}</strong><span>{b}</span><em>({hangmanResolutionLabel(cfg.seriesLength,cfg.resolutionStyle)})</em></div>}
+          <div className="hsPairScoreCols">
+            {[a,b].map(p=><div key={p} className="hsPairScoreCol">
+              <div className="hsPairScoreColName">{lbl(p)}</div>
+              {hmStd?<button type="button" className="hsBtnSafe" onClick={()=>onEvent(c,'rec',{p,o:'met',cfg:hmtCfgObj(cfg)})}>Wins rally</button>:<>
+              <button type="button" className="hsBtnSafe" onClick={()=>onEvent(c,'rec',{p,o:'met',cfg:hmtCfgObj(cfg)})}>🎯 Won with the constraint</button>
+              <button type="button" className="hsBtnNeutral" onClick={()=>onEvent(c,'rec',{p,o:'won',cfg:hmtCfgObj(cfg)})}>Wins rally</button></>}
+              <button type="button" className="hsModeBtn" style={{padding:'4px 10px',minWidth:0,fontSize:'0.8rem',marginTop:4}} title="Obviously not trying (e.g. deliberate tins): 1st = warning, 2nd = the team loses its appeal (or takes a step if no appeal is left)" onClick={()=>onEvent(c,'cnd',{p})}>⚠️ Conduct: {p}</button>
+            </div>)}
+          </div>
+        </div>:null}
+        {ignored&&ignored.size>0&&ignored.has('court'+c)&&<p style={{margin:'6px 0 0',color:'#f87171',fontWeight:700}}>⚠️ The last result on this court didn’t count: another court’s Governor’s Stay (or the end of the game) came first. Tap Undo to remove it, then play on.</p>}
+        <div className="hsControls"><button type="button" className="secondaryBtn" onClick={()=>onUndo(c)} disabled={!canUndo(c)} style={{opacity:canUndo(c)?1:0.45}}>↶ Undo last result on Court {c+1}</button></div>
+      </div>;})}
+
+    {onRotate&&st.sit.length>0&&!winner&&<div className="hsPairBox" style={{marginTop:'10px'}}>
+      <div className="hsLabel">Sitting out: {st.sit.join(' · ')}</div>
+      <p className="mutedText" style={{margin:'0 0 6px'}}>The numbers don’t divide into equal teams. Rotate a sitting-out player in: they take the place of a player on court and play for that player’s team. Do it between rallies.</p>
+      <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>
+        {st.sit.map(p=><button type="button" key={p} className={rotIn===p?'hsModeBtn on':'hsModeBtn'} onClick={()=>setRotIn(rotIn===p?null:p)}>{p} comes on…</button>)}
+      </div>
+      {rotIn&&<div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>{st.courts.flatMap(x=>x.q).filter(p=>hmtAlive(st,p)).map(p=><button type="button" key={p} className="hsModeBtn" disabled={!!stayT} onClick={()=>{onRotate(rotIn,p);setRotIn(null);}}>…for {lbl(p)}</button>)}</div>}
+    </div>}
+    {st.log.length>0&&<div className="hsEliminationLog">{st.log.map((l,i)=><div key={i}>{l}</div>)}</div>}
+  </>;
+}
+/* which courts have their last result not counted (marks 'court'+c in the ignored set the board reads) */
+function hmtIgnoredMarks(evsByCourt,ignored){const out=new Set(ignored);Object.keys(evsByCourt).forEach(c=>{const l=evsByCourt[c]||[];const last=l[l.length-1];if(last&&ignored.has(last.id))out.add('court'+c);});return out;}
+function hmtAgo(iso){if(!iso)return '';const s=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/1000));return s<60?`${s}s ago`:`${Math.round(s/60)} min ago`;}
+
+/* coach device */
+function HangmanTeamCourts({plan,planKey,challenge='',seriesLength=1,requireAttempt=false,resolutionStyle='bestOfN',pairingMode='winnerStays',appealBlind=false,project=false,base='',handedOff=new Set()}){
+  const cfg={challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode};
+  const LS='cbHmtGame_'+base;
+  const [game,setGame]=useState(()=>{try{const g=JSON.parse(localStorage.getItem(LS));if(g&&g.planKey===planKey&&g.gameId)return g;}catch{}return {gameId:makeLocalId(),planKey,plan,hostEvents:[],courtEvents:{}};});
+  useEffect(()=>{try{localStorage.setItem(LS,JSON.stringify(game));}catch{}},[game]);
+  const [remote,setRemote]=useState({});const [remoteAt,setRemoteAt]=useState({});
+  const gPlan=game.plan||plan;
+  const live=project||handedOff.size>0;
+  const handedIdx=new Set([...handedOff].map(n=>n-1));
+  const myCourts=new Set(gPlan.teams.length?Array.from({length:gPlan.k},(_,i)=>i).filter(i=>!handedIdx.has(i)):[]);
+  const evsByCourt={};for(let c=0;c<gPlan.k;c++)evsByCourt[c]=myCourts.has(c)?(game.courtEvents[c]||[]):(remote[c]||game.courtEvents[c]||[]);
+  const all=[...game.hostEvents,...Object.values(evsByCourt).flat()];
+  const {s:st,ignored}=useMemo(()=>hmtReplay(gPlan,all),[JSON.stringify(all),game.gameId]);
+  /* taking a court back: carry on from what its phone recorded */
+  const prevHanded=useRef(new Set(handedIdx));
+  useEffect(()=>{const added=[...handedIdx].filter(c=>!prevHanded.current.has(c));added.forEach(c=>hmtQueuedWrite(hmtEvRoomId(base,c),'hmtev',{type:'hmtev',gameId:game.gameId,court:c,events:game.courtEvents[c]||[]}));
+    if(added.length)hmtQueuedWrite(hmtCfgRoomId(base),'hmtcfg',{type:'hmtcfg',gameId:game.gameId,plan:gPlan,planKey:game.planKey,cfg,appealBlind,hostEvents:game.hostEvents});
+    const back=[...prevHanded.current].filter(c=>!handedIdx.has(c));if(back.length)setGame(g=>{const ce={...g.courtEvents};back.forEach(c=>{if(remote[c])ce[c]=remote[c];});return {...g,courtEvents:ce};});prevHanded.current=new Set(handedIdx);},[[...handedOff].join(',')]);
+  /* write the setup + this device's courts; read the phones' courts */
+  useEffect(()=>{if(!live)return;hmtQueuedWrite(hmtCfgRoomId(base),'hmtcfg',{type:'hmtcfg',gameId:game.gameId,plan:gPlan,planKey:game.planKey,cfg,appealBlind,hostEvents:game.hostEvents});},[live,game.gameId,game.hostEvents,JSON.stringify(cfg),appealBlind,base]);
+  useEffect(()=>{if(!live)return;myCourts.forEach(c=>hmtQueuedWrite(hmtEvRoomId(base,c),'hmtev',{type:'hmtev',gameId:game.gameId,court:c,events:game.courtEvents[c]||[]}));},[live,game.gameId,JSON.stringify(game.courtEvents),[...myCourts].join(','),base]);
+  useEffect(()=>{if(!live)return;const o={standard:!String(challenge||'').trim(),appealBlind,...cfg};myCourts.forEach(c=>hmtQueuedWrite(courtRoomId(base,c+1),'hangmansquash',hmtCourtPayload(st,c,o)));},[live,st,appealBlind,JSON.stringify(cfg),base]);
+  useEffect(()=>{if(!handedIdx.size)return;let dead=false;
+    async function poll(){for(const c of handedIdx){const row=await readLivePlayerRoom(hmtEvRoomId(base,c));if(dead)return;const p=row&&row.payload;if(p&&p.type==='hmtev'&&p.gameId===game.gameId){setRemote(r=>JSON.stringify(r[c])===JSON.stringify(p.events)?r:{...r,[c]:p.events||[]});setRemoteAt(r=>({...r,[c]:p.updatedAt}));}}}
+    poll();const id=setInterval(poll,1500);return ()=>{dead=true;clearInterval(id);};},[[...handedOff].join(','),game.gameId,base]);
+  const [,tick]=useState(0);useEffect(()=>{const id=setInterval(()=>tick(x=>x+1),5000);return ()=>clearInterval(id);},[]);
+  function onEvent(c,k,f){setGame(g=>{const l=g.courtEvents[c]||[];return {...g,courtEvents:{...g.courtEvents,[c]:[...l,hmtMakeEvent(c,k,f,l)]}};});}
+  function onUndo(c){setGame(g=>({...g,courtEvents:{...g.courtEvents,[c]:(g.courtEvents[c]||[]).slice(0,-1)}}));}
+  function onRotate(i,x){setGame(g=>({...g,hostEvents:[...g.hostEvents,hmtMakeEvent(null,'rot',{i,x},g.hostEvents)]}));}
+  function newGame(){setGame({gameId:makeLocalId(),planKey,plan,hostEvents:[],courtEvents:{}});setRemote({});}
+  if(!gPlan.k)return <div className="hsCourt"><p className="mutedText">Not enough players for {plan.T} teams: each court needs one player from each team.</p></div>;
+  const remoteInfo={};handedIdx.forEach(c=>{remoteInfo[c]=remoteAt[c]?hmtAgo(remoteAt[c]):'waiting for the phone';});
+  return <div className="hsCourt">
+    {planKey!==game.planKey&&<div className="hsPairBox" style={{borderColor:'#f0c96a'}}><p style={{margin:0}}>The players or the number of teams have changed since this game started. The game carries on with the teams below until you start a new game.</p><button type="button" className="secondaryBtn" onClick={newGame}>New game with the new teams</button></div>}
+    <p className="mutedText" style={{margin:'0 0 6px'}}>Give each court its own <strong>Scoring link</strong> (Court links, below): that phone scores its court, and every device rebuilds the team tracks from all the courts. Courts without a phone can be scored here.</p>
+    <HmtBoard st={st} ignored={hmtIgnoredMarks(evsByCourt,ignored)} myCourts={myCourts} onEvent={onEvent} onUndo={onUndo} canUndo={c=>myCourts.has(c)&&(game.courtEvents[c]||[]).length>0} cfg={cfg} appealBlind={appealBlind} onRotate={onRotate} remoteInfo={remoteInfo}/>
+    <div className="hsControls">
+      <button type="button" className="secondaryBtn" onClick={()=>{if(window.confirm('Start a new team game? All steps go back to 0 on every court, including the court phones.'))newGame();}}>New Game (all courts)</button>
+    </div>
+  </div>;
+}
+
+/* court phone */
+function HmtCourtScorer({court,host}){
+  useWakeLock();
+  const c=court-1;
+  const [conf,setConf]=useState(null);const [status,setStatus]=useState('Connecting…');
+  const [mine,setMine]=useState(null);const [others,setOthers]=useState({});
+  const gidRef=useRef(null);
+  useEffect(()=>{let dead=false;
+    async function poll(){
+      const row=await readLivePlayerRoom(hmtCfgRoomId(host));if(dead)return;
+      const p=row&&row.payload&&row.payload.type==='hmtcfg'?row.payload:null;
+      if(!p){setStatus('Waiting for the coach device to set up the team game…');return;}
+      setConf(p);setStatus('Live');
+      if(gidRef.current!==p.gameId){gidRef.current=p.gameId;
+        const own=await readLivePlayerRoom(hmtEvRoomId(host,c));if(dead)return;
+        const op=own&&own.payload;setMine(op&&op.type==='hmtev'&&op.gameId===p.gameId?(op.events||[]):[]);setOthers({});}
+      const k=(p.plan&&p.plan.k)||0;const got={};
+      for(let i=0;i<k;i++){if(i===c)continue;const r=await readLivePlayerRoom(hmtEvRoomId(host,i));if(dead)return;const q=r&&r.payload;if(q&&q.type==='hmtev'&&q.gameId===p.gameId)got[i]=q.events||[];}
+      setOthers(o=>JSON.stringify(o)===JSON.stringify(got)?o:got);
+    }
+    poll();const id=setInterval(poll,1500);return ()=>{dead=true;clearInterval(id);};},[host,c]);
+  const conf2=conf||{};const plan=conf2.plan;
+  const evsByCourt={...others};if(mine)evsByCourt[c]=mine;
+  const all=[...(conf2.hostEvents||[]),...Object.values(evsByCourt).flat()];
+  const rep=useMemo(()=>plan?hmtReplay(plan,all):null,[JSON.stringify(all),conf2.gameId]);
+  const cfg=conf2.cfg||{};
+  useEffect(()=>{if(!conf||mine==null)return;hmtQueuedWrite(hmtEvRoomId(host,c),'hmtev',{type:'hmtev',gameId:conf.gameId,court:c,events:mine});},[JSON.stringify(mine),conf&&conf.gameId]);
+  useEffect(()=>{if(!conf||mine==null)return;const id=setInterval(()=>hmtQueuedWrite(hmtEvRoomId(host,c),'hmtev',{type:'hmtev',gameId:conf.gameId,court:c,events:mine}),6000);return ()=>clearInterval(id);},[JSON.stringify(mine),conf&&conf.gameId]);
+  useEffect(()=>{if(!rep||!plan||c>=plan.k)return;hmtQueuedWrite(courtRoomId(host,court),'hangmansquash',hmtCourtPayload(rep.s,c,{standard:!String(cfg.challenge||'').trim(),appealBlind:!!conf2.appealBlind,...cfg}));},[rep&&rep.s,JSON.stringify(cfg)]);
+  if(!conf||!plan||mine==null)return <div className="hsDisplayPage"><HangmanStyles/><div className="hsDisplayTop"><span>● {status==='Live'?'LIVE':'CONNECTING'}</span><h1>💀 Hangman Squash — Court {court}</h1><p style={{color:'#9fb0c2'}}>{status}</p></div></div>;
+  if(c>=plan.k)return <div className="hsDisplayPage"><HangmanStyles/><div className="hsDisplayTop"><h1>💀 Court {court}</h1><p style={{color:'#9fb0c2'}}>This team game uses {plan.k} court{plan.k===1?'':'s'}: there is no Court {court}.</p></div></div>;
+  return <div className="hsWrap">
+    <HangmanStyles/>
+    <div className="hsDisplayHint" style={{fontSize:'0.95rem'}}>● SCORING — Court {court} · Team game</div>
+    <h2>💀 Hangman Squash — Court {court}</h2>
+    <p className="mutedText">Record each rally on this court. The team tracks include every court’s results.</p>
+    <HmtBoard st={rep.s} ignored={hmtIgnoredMarks(evsByCourt,rep.ignored)} myCourts={new Set([c])} phoneCourt={c} onEvent={(cc,k,f)=>setMine(l=>[...(l||[]),hmtMakeEvent(cc,k,f,l)])} onUndo={()=>setMine(l=>(l||[]).slice(0,-1))} canUndo={()=>(mine||[]).length>0} cfg={cfg} appealBlind={!!conf2.appealBlind}/>
+  </div>;
+}
+
 function HangmanSquashGame({setSession,setScreen}={}){
 
   const HS_SETUP_KEY='cbHangmanSetupV1';
@@ -17937,6 +18368,8 @@ function HangmanSquashGame({setSession,setScreen}={}){
   const [manualNames,setManualNames]=useState(()=>savedSetup.manualNames||['Player 1','Player 2']);
   const [teamMode,setTeamMode]=useState(()=>savedSetup.teamMode||false);
   const [teamOf,setTeamOf]=useState(()=>savedSetup.teamOf||{}); 
+  const [teamAcross,setTeamAcross]=useState(()=>!!savedSetup.teamAcross); /* v948: teams across courts, one shared track per team */
+  const [hmtTeams,setHmtTeams]=useState(()=>savedSetup.hmtTeams===3?3:2);
   const [challenge,setChallenge]=useState(''); /* v940 (coach, 16 Dec): Hangman always opens in Standard; a constraint is only on when the coach picks one this session */
   const [seriesLength,setSeriesLength]=useState(()=>savedSetup.seriesLength||1);
   const [requireAttempt,setRequireAttempt]=useState(()=>savedSetup.requireAttempt||false);
@@ -17961,8 +18394,8 @@ function HangmanSquashGame({setSession,setScreen}={}){
   const base=useMemo(()=>{const cm=getCourtModeFromUrl();return cm?cm.host:getHangmanLiveRoomId();},[]);
 
   useEffect(()=>{
-    try{localStorage.setItem(HS_SETUP_KEY,JSON.stringify({appealBlind,courtCount,manualCount,manualNames,teamMode,teamOf,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign}));}catch{}
-  },[appealBlind,courtCount,manualCount,manualNames,teamMode,teamOf,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign]);
+    try{localStorage.setItem(HS_SETUP_KEY,JSON.stringify({appealBlind,courtCount,manualCount,manualNames,teamMode,teamOf,teamAcross,hmtTeams,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign}));}catch{}
+  },[appealBlind,courtCount,manualCount,manualNames,teamMode,teamOf,teamAcross,hmtTeams,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign]);
 
   function setTeam(name,t){setTeamOf(prev=>({...prev,[name]:t}));}
   function assignPlayerToCourt(name,ci){setManualAssign(prev=>({...prev,[name]:ci}));}
@@ -17999,7 +18432,14 @@ function HangmanSquashGame({setSession,setScreen}={}){
     return names.filter(n=>manualAssign[n]==null||manualAssign[n]>=courtCount);
   },[usingAttendance,allocMode,presentsObj,manualAssign,courtCount]);
   const allocationShown=useMemo(()=>usingAttendance?allocation.map(g=>g.filter(n=>!hsOut.includes(n)).map(hsName)):allocation,[allocation,usingAttendance,hsOut,hsRenames]);
-  const courts=allocation.length;
+  const hmtPlanObj=useMemo(()=>{
+    let names;
+    if(usingAttendance)names=presentsObj.filter(p=>!hsOut.includes(playerDisplayName(p))).sort((a,b)=>playerSeedValue(a)-playerSeedValue(b)||playerDisplayName(a).localeCompare(playerDisplayName(b))).map(p=>hsName(playerDisplayName(p)));
+    else names=manualNames.slice(0,manualCount);
+    return hmtPlan(names,hmtTeams);
+  },[usingAttendance,presentsObj,hsOut,hsRenames,manualNames,manualCount,hmtTeams]);
+  const hmtPlanKey=hmtPlanObj.T+'|'+hmtPlanObj.teams.map(m=>m.join(',')).join('/')+'|'+hmtPlanObj.sit.join(',');
+  const courts=teamAcross?Math.max(1,hmtPlanObj.k):allocation.length;
   const active=Math.min(activeCourt,courts-1);
   function setManualName(i,v){setManualNames(prev=>{const c=[...prev];c[i]=v;return c;});}
 
@@ -18035,6 +18475,12 @@ function HangmanSquashGame({setSession,setScreen}={}){
     }catch{}
     setHandedOff(prev=>new Set(prev).add(n));
     try{await clip;setCopiedScoreCourt(n);setTimeout(()=>setCopiedScoreCourt(null),1500);}catch{window.prompt('Court '+n+' SCORING link — open on the device standing at that court:',url);}
+  }
+  async function copyHmtScoreLink(n){
+    setProjecting(true);
+    const url=buildHmtScoreLink(n,base);
+    setHandedOff(prev=>new Set(prev).add(n));
+    try{await navigator.clipboard.writeText(url);setCopiedScoreCourt(n);setTimeout(()=>setCopiedScoreCourt(null),1500);}catch{window.prompt('Court '+n+' SCORING link — open on the phone at that court:',url);}
   }
   function takeBackControl(n){setHandedOff(prev=>{const s=new Set(prev);s.delete(n);return s;});}
   async function copyHsRaceLink(){
@@ -18078,7 +18524,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
       : `it ends as soon as one side reaches the majority of rally wins, not always all ${seriesLength}`;
     const seriesNote=seriesLength>1?` Each round is decided over ${seriesLength} rallies against the same opponent — ${styleNote}. Winning with the constraint on any rally played keeps that player safe outright; otherwise whoever wins more rallies stays safe and the other takes a step.${requireAttempt?' A player must attempt the constraint at least once for the rally-count fallback to count — score alone cannot save them if they never went for it.':''}`:'';
     setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Hangman Squash',category:'Hangman Squash',format:'Escalating Jeopardy',duration:10,
-      task:`Standard game: lose a rally and you take one step toward your hangman, drawn live on screen, one body part at a time. Or the coach sets a constraint (a shot, a zone, a tactical pattern): win with the constraint and you are safe; any other result adds one step.${seriesNote} Appeal: at step 4 or 5, call a floor zone; win a rally with a shot into that zone within your next 3 rallies. At step 4, win and you go back 2 steps. At step 5, win and you go back to the start; lose and you have no Governor’s Stay. Your 3 appeal rallies are 3 attempts: a miss adds no step. If your opponent makes an error during your appeal, they take a step and you keep your rally (once per game). Governor’s Stay: at step 6 you get one rally; win with the constraint and you drop back a step, miss it and you are out (once per game). Last player or team standing wins on each court.`,
+      task:`Standard game: lose a rally and you take one step toward your hangman, drawn live on screen, one body part at a time. Or the coach sets a constraint (a shot, a zone, a tactical pattern): win with the constraint and you are safe; any other result adds one step.${seriesNote} Appeal: at step 4 or 5, call a floor zone; win a rally with a shot into that zone within your next 3 rallies. At step 4, win and you go back 2 steps. At step 5, win and you go back to the start; lose and you have no Governor’s Stay. Your 3 appeal rallies are 3 attempts: a miss adds no step. If your opponent makes an error during your appeal, they take a step and you keep your rally (once per game). Governor’s Stay: at step 6 you get one rally; win with the constraint and you drop back a step, miss it and you are out (once per game). Last player or team standing wins on each court.${teamAcross?` Team game across courts: ${hmtPlanObj.T} teams, one player from each team on every court. Every court counts for the team: a lost round on any court is one step on the team’s track. Each court scores on its own phone. The player who wins a rally on step 4 or 5 earns the team’s appeal and plays it on their court. The player who takes the team to step 6 plays the Governor’s Stay; every other court stops and watches.`:''}`,
       scoring:'Elimination order determines placing on each court. Optional bonus for surviving with zero steps taken.',
       rationale:'Keeps the constraint itself squash-representative while wrapping it in escalating public jeopardy — same underlying engine as Tin War (execute under rising consequence), different affective payload (a visible figure being drawn rather than a rising number).',
       coach:'Set a real tactical challenge, not just "win the rally" — a specific shot or zone creates a genuine problem for the opponent. Watch composure at the Governor’s Stay moment.',
@@ -18100,6 +18546,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
       <p><strong>Governor’s Stay.</strong> At the second-to-last step a player gets one bonus rally, once only, sudden death, against the player they are facing. Win with the constraint and they drop back a step; miss it and they are eliminated immediately. The opponent takes no step in that rally. The scoring panel switches to the Governor’s Stay rally until you tap the result. This is the mechanical wrinkle that separates Hangman from a straight reskin of the escalating-consequence engine.</p>
       <p><strong>Earn it, and play fair (coach, 18 Dec).</strong> Reaching step 4 or 5 doesn’t give you the appeal: you must first win a rally while on that step (play for fear of the next step), then the appeal unlocks. So losing on purpose to reach step 5 gains nothing. ⚠️ Conduct (on each card) is squash’s “obviously not trying” rule: 1st call = a warning on the wall, 2nd = the player loses their appeal (or takes a step if it’s already used).</p>
       <p><strong>The Appeal (coach, Dec 2026).</strong> At step 4 or 5 a player calls a floor zone (1 front left · 2 front right · 3 back right · 4 back left). Win a rally with a shot into that zone within their next 3 rallies and they win the appeal; that rally counts as meeting the challenge, so their opponent takes a step. Once per game. Appeal at step 4: win → back 2 steps; lose → nothing extra. Or wait for step 5, the high-stakes appeal: win → back to the start; lose (all 3 attempts used) → no Governor’s Stay rally. During the appeal a miss adds no step: the 3 rallies are 3 attempts. During an appeal, an opponent error (tin, out, not up) costs the opponent a step and doesn't use up an appeal rally, so throwing a rally gains nothing. Tap the zone the player calls on the court map on their card (it pulses on the wall display). The scoring panel then becomes the appeal panel: each attempt is one rally, whatever the format (the round score waits) — tap “Won into zone — appeal won”, “Not this time — attempt used”, or the opponent-error button. The waiting players call whether the ball landed in the zone.</p>
+      <p><strong>Teams across courts (coach, 19 Dec).</strong> 2 or 3 equal teams; one player from each team on every court (seeded by level: 1-2-3 on Court 1, 4-5-6 on Court 2…, snaked into teams). One shared track per team: a lost round on any court is a step for the team. Appeal: the player who wins a rally on step 4 or 5 earns it and plays it on their own court, with no stoppage; misses there are free, and the other courts keep playing and their results count. Governor’s Stay: the player whose lost round took the team to step 6 plays it on that court straight away, and every other court stops and watches. Numbers that don’t divide: the lowest seeds sit out and you rotate them in. Each court is scored on its own phone (Scoring link); every device rebuilds the team tracks from all the courts’ results, so courts never overwrite each other.</p>
       <p><strong>Pairing.</strong> 2 players or Teams A/B pair automatically. 3+ individuals go into an app-randomised rotating queue with the front two shown as on court.</p>
       <ul>
         <li><strong>Winner stays on</strong> — the safe player stays, the next challenger comes up. Matches Snakes & Ladders.</li>
@@ -18123,7 +18570,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
       <button type="button" className="secondaryBtn" onClick={()=>{
         try{localStorage.removeItem(HS_SETUP_KEY);}catch{}
         setCourtCount(1);setManualCount(2);setManualNames(['Player 1','Player 2']);
-        setTeamMode(false);setTeamOf({});setChallenge('');
+        setTeamMode(false);setTeamOf({});setTeamAcross(false);setHmtTeams(2);setChallenge('');
         setSeriesLength(1);setRequireAttempt(false);setResolutionStyle('bestOfN');
         setPairingMode('winnerStays');setAllocMode('auto');setManualAssign({});
       }}>↺ Reset setup to defaults</button>
@@ -18144,9 +18591,20 @@ function HangmanSquashGame({setSession,setScreen}={}){
     <div className="hsSetup">
       <div className="hsLabel">Mode</div>
       <div className="hsModeRow">
-        <button type="button" className={teamMode?'hsModeBtn':'hsModeBtn on'} onClick={()=>setTeamMode(false)}>Individual</button>
-        <button type="button" className={teamMode?'hsModeBtn on':'hsModeBtn'} onClick={()=>setTeamMode(true)}>Teams (A/B) — shared track per court</button>
+        <button type="button" className={!teamMode&&!teamAcross?'hsModeBtn on':'hsModeBtn'} onClick={()=>{setTeamMode(false);setTeamAcross(false);}}>Individual</button>
+        <button type="button" className={teamMode&&!teamAcross?'hsModeBtn on':'hsModeBtn'} onClick={()=>{setTeamMode(true);setTeamAcross(false);}}>Teams (A/B) — shared track per court</button>
+        <button type="button" className={teamAcross?'hsModeBtn on':'hsModeBtn'} onClick={()=>{setTeamAcross(true);setTeamMode(false);}}>Teams across courts — one shared track per team</button>
       </div>
+      {teamAcross&&<div className="hsPairBox" style={{marginTop:'6px'}}>
+        <div className="hsLabel">Number of teams</div>
+        <div className="hsModeRow">{[2,3].map(n=><button type="button" key={n} className={hmtTeams===n?'hsModeBtn on':'hsModeBtn'} onClick={()=>setHmtTeams(n)}>{n} teams</button>)}</div>
+        <p className="mutedText" style={{margin:'4px 0'}}>Players are ranked by level: seeds {hmtTeams===3?'1-2-3':'1-2'} on Court 1, the next {hmtTeams} on Court 2, and so on, snaked into teams so each team gets a fair mix. Each court has one player from each team. One shared track per team: a lost round on any court is a step for the team.{hmtTeams===3?' With 3 teams each court plays a queue of three: the pairing setting below applies.':''} Each court is scored on its own phone (Scoring links, below); every device builds the team tracks from all the courts.</p>
+        {hmtPlanObj.k<1?<p style={{margin:0,color:'#f0c96a'}}>Not enough players: {hmtTeams} teams need at least {hmtTeams} players{usingAttendance?' present':''}.</p>:<>
+          {hmtPlanObj.teams.map((m,t)=><div key={t} className="hsAllocRow"><strong>Team {HMT_LETTERS[t]}</strong><span>{m.map((p,c)=>`${p} (Court ${c+1})`).join(' · ')}</span></div>)}
+          {hmtPlanObj.sit.length>0&&<p style={{margin:'4px 0 0',color:'#f0c96a'}}>{hmtPlanObj.n} players don’t divide into {hmtTeams} equal teams{hmtPlanObj.capped?' on up to 6 courts':''}: {hmtPlanObj.sit.join(', ')} {hmtPlanObj.sit.length===1?'sits':'sit'} out first. Rotate them in from the game below.</p>}
+        </>}
+        {!usingAttendance&&<p className="mutedText" style={{margin:'4px 0 0'}}>No attendance marked: the manual names below are used, seeded in the order typed.</p>}
+      </div>}
       <div className="hsLabel">Rally decision (pacing)</div>
       <div className="hsModeRow">{HANGMAN_SERIES_OPTIONS.map(o=><button type="button" key={o.n} className={seriesLength===o.n?'hsModeBtn on':'hsModeBtn'} onClick={()=>setSeriesLength(o.n)}>{o.label}</button>)}</div>
       {seriesLength>1&&<>
@@ -18183,8 +18641,8 @@ function HangmanSquashGame({setSession,setScreen}={}){
         ? 'Rotate: whoever just took a step stays on to face the next challenger — the safe player rotates to the back of the queue.'
         : 'Winner stays on: the safe player stays on court and the next challenger comes up automatically — same as Snakes & Ladders.'}</p>
 
-      <div className="hsLabel">Courts</div>
-      <div className="hsModeRow">{[1,2,3,4,5,6].map(c=><button type="button" key={c} className={courtCount===c?'hsModeBtn on':'hsModeBtn'} onClick={()=>setCourtCount(c)}>{c}</button>)}</div>
+      {!teamAcross&&<><div className="hsLabel">Courts</div>
+      <div className="hsModeRow">{[1,2,3,4,5,6].map(c=><button type="button" key={c} className={courtCount===c?'hsModeBtn on':'hsModeBtn'} onClick={()=>setCourtCount(c)}>{c}</button>)}</div></>}
 
       {!usingAttendance&&<div className="hsPlayerGrid">
         <div className="hsLabel">Manual players (this court)</div>
@@ -18196,11 +18654,11 @@ function HangmanSquashGame({setSession,setScreen}={}){
           </>}
         </div>)}
         <div className="hsModeRow">
-          <button type="button" className="hsAddPlayerBtn" onClick={()=>{setManualCount(c=>Math.min(8,c+1));}}>+ Add player</button>
+          <button type="button" className="hsAddPlayerBtn" onClick={()=>{setManualCount(c=>Math.min(teamAcross?18:8,c+1));}}>+ Add player</button>
         </div>
       </div>}
 
-      {usingAttendance&&<div style={{marginTop:'10px'}}>
+      {usingAttendance&&!teamAcross&&<div style={{marginTop:'10px'}}>
         <strong>Court allocation:</strong>
         <div className="hsModeRow" style={{marginTop:'8px'}}>
           <button type="button" className={allocMode==='auto'?'hsModeBtn on':'hsModeBtn'} onClick={()=>setAllocMode('auto')}>Auto — ranked by level</button>
@@ -18242,6 +18700,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
       </p>}
     </div>
 
+    {teamAcross?<HangmanTeamCourts plan={hmtPlanObj} planKey={hmtPlanKey} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} appealBlind={appealBlind} project={projecting} base={base} handedOff={handedOff}/>:<>
     {courts>1&&<div className="hsCourtTabs">{allocationShown.map((g,i)=><button type="button" key={i} className={i===active?'hsModeBtn on':'hsModeBtn'} onClick={()=>setActiveCourt(i)}>Court {i+1} <span>({g.length})</span></button>)}</div>}
     {usingAttendance&&<div className="hsAllocation">{allocationShown.map((g,i)=><div key={i} className={`hsAllocRow${i===active?' on':''}`}><strong>Court {i+1}</strong><span>{g.join(' · ')||'—'}</span></div>)}</div>}
 
@@ -18250,6 +18709,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
         ? <div className="hsAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>Rallies are scored on that device now, but constraint/pacing changes you make here still reach it.</span></div>
         : <HangmanSquashCourt key={`c-${i}-${teamMode}`} renamedFrom={hsRenamedFrom} players={g} teamMode={teamMode} teamOf={teamOf} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} appealBlind={appealBlind} project={projecting} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courtRoomId(base,i+1)}/>}
     </div>)}
+    </>}
 
     <UniversalModifierEngine title="Universal Modifiers"/>
 
@@ -18262,12 +18722,13 @@ function HangmanSquashGame({setSession,setScreen}={}){
       <strong>Court links:</strong>
       <p className="mutedText" style={{margin:0}}>Send a court its own <strong>Scoring link</strong> — that device becomes the scorer for that court. The <strong>View link</strong> is read-only, for a spectator screen or projector.</p>
       <div style={{display:'flex',flexDirection:'column',gap:'6px'}}>
-        {allocation.map((g,i)=><div key={i} style={{display:'flex',flexDirection:'column',gap:'5px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'8px 11px'}}>
+        {teamAcross&&<p className="mutedText" style={{margin:0}}>Team game: send each court its own <strong>Scoring link</strong>. Each phone scores its own court; the team tracks are built from every court’s results, on every device. The View link shows the team tracks and who is on that court.</p>}
+        {(teamAcross?Array.from({length:courts},(_,i)=>hmtPlanObj.teams.map(m=>m[i]).filter(Boolean)):allocation).map((g,i)=><div key={i} style={{display:'flex',flexDirection:'column',gap:'5px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'8px 11px'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px'}}>
             <span style={{fontSize:'0.85rem',color:'#cdd9e6'}}>{courts>1?`Court ${i+1}`:'This court'} ({g.length} players){handedOff.has(i+1)?' — scoring handed off':''}</span>
           </div>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
-            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copyHsScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>
+            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>teamAcross?copyHmtScoreLink(i+1):copyHsScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>
             <button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyHsCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button>
             {handedOff.has(i+1)&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>takeBackControl(i+1)}>Take back control</button>}
           </div>
@@ -18381,6 +18842,7 @@ function HangmanSquashPlayerDisplay({payload={}}){
     <HangmanStyles/>
     <div className="hsDisplayShell">
       <div className="hsDisplayTop"><span>LIVE{payload.courtLabel?(' · '+payload.courtLabel):''}</span><h1>💀 Hangman Squash</h1></div>
+      {!winner&&(payload.teamBanner||[]).map((t,i)=><div key={'tb'+i} className="hsDisplayChallenge" style={i?{borderColor:'#f0c96a',color:'#ffe9b8',fontSize:'1.5rem',fontWeight:900}:{fontSize:'1.15rem',fontWeight:800}}>{t}</div>)}
       {!winner&&<div className="hsDisplayChallenge"><div style={{fontSize:'0.95rem',opacity:0.8,fontWeight:700}}>{payload.challenge?'THE CONSTRAINT':'THE GAME'}</div><div style={{fontSize:'1.6rem',fontWeight:900}}>{payload.challenge?<>🎯 {payload.challenge}</>:'Lose a rally: one more step'}</div>{payload.seriesLength>1&&<div style={{fontSize:'1rem',opacity:0.85}}>{hangmanResolutionLabel(payload.seriesLength,payload.resolutionStyle)}{payload.resolutionStyle!=='fullWindow'&&payload.resolutionStyle!=='suddenDeath'?` · first to ${Math.floor(payload.seriesLength/2)+1}`:''}</div>}</div>}
       {!winner&&payload.seriesLength>1&&pairA&&pairB&&!pairA.appeal&&!pairB.appeal&&!pairA.escapePending&&!pairB.escapePending&&<div className="hsDisplayPairScore">
         <span style={{fontSize:'0.85rem',opacity:0.75,fontWeight:700,marginRight:8}}>THIS ROUND</span>
@@ -18459,6 +18921,7 @@ function HangmanSquashRaceDisplay({host,courtCount}){
           return <div key={i} className={`hsRaceCourt${c.winnerName?' winner':''}`}>
             <div className="hsRaceLabel">Court {i+1}{c.winnerName?` — 🏆 ${c.winnerName} wins`:''}</div>
             {c.challenge&&!c.winnerName&&<div className="hsRaceChallenge">🎯 {c.challenge}</div>}
+            {!c.winnerName&&(c.teamBanner||[]).slice(1).map((t,ti)=><div key={ti} className="hsRaceChallenge" style={{borderColor:'#f0c96a'}}>{t}</div>)}
             {!c.winnerName&&c.seriesLength>1&&pairA&&pairB&&<div className="hsRacePairScore">
               <span>{pairA.name}</span>
               <strong>{(pairA.windowResults||[]).filter(r=>r==='met'||r==='won').length} – {(pairB.windowResults||[]).filter(r=>r==='met'||r==='won').length}</strong>
@@ -18763,6 +19226,212 @@ const GAME_LIBRARY_GROUPS=[
   {id:'technique',title:'Technique, Phases & Movement',emoji:'🎾'},
   {id:'tools',title:'Coach Tools',emoji:'🛠️'}
 ];
+/* v950 (coach, 20 Dec 2026): DARTS SQUASH — three darts games, simple first ("Kids need a lot of explaining so we should have uncomplicated versions first and once established move to more complicated"). Countdown (from 501), Corner Cricket, Corner Killer, each a ladder with one new rule per level. Targets are the four corner boxes (sub-zones 1/1, 2/2, 3/3, 4/4, taped). A corner winner = first bounce in a corner box and not returned; the player who loses the rally calls the corner. Each court runs its own game on a phone at that court and drives its own court screen (type 'darts'). The full squash dartboard (numbers, doubles, trebles, bull) is pinned as the top level, not built. Pure functions dts* so the rules can be tested. */
+const DTS_CORNERS=[{k:'fl',label:'Front left',code:'1/1',back:false},{k:'fr',label:'Front right',code:'2/2',back:false},{k:'br',label:'Back right',code:'3/3',back:true},{k:'bl',label:'Back left',code:'4/4',back:true}];
+const DTS_GAMES={
+  countdown:{title:'Countdown',emoji:'🎯',levels:['Level 1 · Countdown','Level 2 · Finish on a corner','Level 3 · Back corners count 3'],from:'From darts 501: count down to exactly 0; going past is a bust.'},
+  cricket:{title:'Corner Cricket',emoji:'🏏',levels:['Level 1 · Close the corners (2 marks)','Level 2 · 3 marks to close','Level 3 · Score on your closed corners'],from:'From darts Cricket: close your targets before your opponent does.'},
+  killer:{title:'Corner Killer',emoji:'💀',levels:['Level 1 · Take lives','Level 2 · Become a Killer first'],from:'From darts Killer: own a target, protect it, take lives.'}
+};
+const DTS_NEXT_NAME=['Player A','Player B','Player C','Player D'];
+function dtsMarksNeeded(level){return level>=2?3:2;}
+function dtsNewState(cfg){
+  const n=Math.max(2,Math.min(4,(cfg.names||[]).length));
+  const players=(cfg.names||[]).slice(0,n).map((name,i)=>({name:String(name||DTS_NEXT_NAME[i]).trim()||DTS_NEXT_NAME[i],score:cfg.game==='countdown'?(Number(cfg.start)||11):0,marks:{fl:0,fr:0,br:0,bl:0},lives:Number(cfg.lives)||3,killer:false,corner:DTS_CORNERS[i].k,out:false}));
+  return {game:cfg.game,level:cfg.level,start:Number(cfg.start)||11,lives:Number(cfg.lives)||3,players,queue:players.map((_,i)=>i),winner:null,last:''};
+}
+function dtsPair(s){return s.queue.filter(i=>!s.players[i].out).slice(0,2);}
+function dtsCornerValue(s,corner){if(!corner)return 1;const c=DTS_CORNERS.find(x=>x.k===corner);return s.level>=3&&c&&c.back?3:2;}
+/* one rally: winner index w, corner = null (plain win) or a corner key (corner winner). Winner stays on; the loser goes to the back. */
+function dtsRally(s,w,corner){
+  if(s.winner!=null)return s;
+  const pair=dtsPair(s);if(pair.length<2||!pair.includes(w))return s;
+  const l=pair[0]===w?pair[1]:pair[0];
+  const P=s.players.map(p=>({...p,marks:{...p.marks}}));const W=P[w];let last='';let winner=null;
+  const cn=corner?DTS_CORNERS.find(x=>x.k===corner).label.toLowerCase()+' corner':'';
+  if(s.game==='countdown'){
+    const v=dtsCornerValue(s,corner);const next=W.score-v;
+    const bust=next<0||(s.level>=2&&next===1)||(s.level>=2&&next===0&&!corner);
+    if(bust)last=`${W.name}: bust! ${W.score} − ${v} doesn’t work. Stays on ${W.score}.`;
+    else{W.score=next;last=`${W.name} ${corner?'corner winner':'wins the rally'}: −${v} → ${next}`;if(next===0)winner=w;}
+  }else if(s.game==='cricket'){
+    if(!corner)last=`${W.name} wins the rally`;
+    else{
+      const need=dtsMarksNeeded(s.level);
+      if(W.marks[corner]<need){W.marks[corner]+=1;last=`${W.name}: mark on the ${cn} (${W.marks[corner]} of ${need})${W.marks[corner]===need?' — closed!':''}`;}
+      else if(s.level>=3&&P.some((p,i)=>i!==w&&!p.out&&p.marks[corner]<need)){W.score+=1;last=`${W.name} scores 1 on the closed ${cn}`;}
+      else last=`${W.name}: the ${cn} is closed for everyone — no score`;
+      const closedAll=DTS_CORNERS.every(c=>W.marks[c.k]>=need);
+      if(closedAll&&(s.level<3||P.every((p,i)=>i===w||p.score<=W.score)))winner=w;
+    }
+  }else if(s.game==='killer'){
+    if(!corner)last=`${W.name} wins the rally`;
+    else{
+      const owner=P.findIndex(p=>p.corner===corner&&!p.out);
+      if(owner===w){if(s.level>=2&&!W.killer){W.killer=true;last=`${W.name} hits their own corner — now a Killer!`;}else last=`${W.name} hits their own corner`;}
+      else if(owner<0)last=`${W.name}: nobody owns the ${cn}`;
+      else if(s.level>=2&&!W.killer)last=`${W.name} isn’t a Killer yet — no life taken`;
+      else{P[owner].lives-=1;last=`${W.name} takes a life from ${P[owner].name} (${P[owner].lives} left)`;if(P[owner].lives<=0){P[owner].out=true;last+=` — ${P[owner].name} is out`;}}
+      const alive=P.map((p,i)=>i).filter(i=>!P[i].out);if(alive.length===1)winner=alive[0];
+    }
+  }
+  const rest=s.queue.filter(i=>i!==w&&i!==l&&!P[i].out);
+  const queue=[w,...rest,...(P[l].out?[]:[l])];
+  return {...s,players:P,queue,winner,last};
+}
+function dtsRules(g,level,start,lives,nPlayers){
+  const L=[];
+  if(g==='countdown'){
+    L.push(`Every player starts on ${start}.`,'Win a rally: 1 comes off the score.');
+    L.push(level>=3?'Front corner winner: 2 off. Back corner winner: 3 off.':'Corner winner: 2 comes off the score.');
+    L.push('Land exactly on 0 to win.','Going past 0 is a bust: the score stays the same.');
+    if(level>=2)L.push('The last point must be a corner winner.','Leaving 1 is a bust too.');
+  }else if(g==='cricket'){
+    const need=dtsMarksNeeded(level);
+    L.push('Each corner winner puts a mark on that corner.',`${need} marks close a corner.`);
+    L.push(level>=3?'After that, a corner winner there scores 1 point.':'More winners into a closed corner don’t count.');
+    if(level>=3)L.push('Only while another player hasn’t closed it.');
+  }else{
+    L.push('Each player owns one corner.',`Each player has ${lives} li${lives===1?'fe':'ves'}.`);
+    if(level>=2)L.push('A corner winner into a player’s own corner makes a Killer.','Only a Killer can take lives.');
+    L.push('A corner winner into another player’s corner takes a life.','It counts even if that player is waiting.','No lives left: that player is out.');
+  }
+  L.push('A corner winner bounces first in a corner box and isn’t returned.','The player who loses the rally calls the corner.');
+  if(nPlayers>2)L.push('Winner stays on. The loser goes to the back of the line.');
+  return L.map((x,i)=>(i+1)+'. '+x);
+}
+function dtsWinLine(g,level){return g==='countdown'?'First player to land exactly on 0 wins.':g==='cricket'?(level>=3?'Close all four corners with the most points to win.':'First player to close all four corners wins.'):'The last player left wins.';}
+function dtsCoachNote(g,level){
+  const tape='Tape four corner boxes, each as wide as the service box, along the side walls (the Key zones corners 1/1, 2/2, 3/3, 4/4 in Checkerboard): back corners from the back of the service box to the back wall; front corners from the front wall to one service-box length in front of the short line.';
+  const nx={countdown:['Next: Level 2.','Next: Level 3.','Top level later: the full squash dartboard (numbers, doubles, trebles).'],cricket:['Next: Level 2.','Next: Level 3.','Top level later: full Cricket on the dartboard numbers.'],killer:['Next: Level 2.','Top level later: full Killer on the dartboard numbers.']}[g][level-1];
+  const why=g==='countdown'?'The score decides the shot: on 4 at Level 3, a back-corner winner leaves 1 and busts, so the player must go short. Players choose a target before they hit.':g==='cricket'?'Players chase the corners they still need and, at Level 3, attack the corners the opponent hasn’t closed. The board shows the opponent’s gaps.':'Every rally matters to everyone, including the players waiting. Players have to choose whose corner to attack.';
+  return `Coach design, Dec 2026 (darts games, simple first). ${why} ${tape} If a call is disputed, the coach settles it. ${nx}`;
+}
+function DartsStyles(){return <style>{`
+.dtsWrap{display:flex;flex-direction:column;gap:12px}
+.dtsTabs{display:flex;gap:8px;flex-wrap:wrap}
+.dtsTab{flex:1 1 160px;background:#0c1626;border:1px solid #2e4a63;color:#cfe0ee;border-radius:10px;padding:10px;font-weight:800;cursor:pointer;text-align:left}
+.dtsTab.on{border-color:#f0c96a;background:#1d1a0c;color:#ffe9b8}
+.dtsBox{background:#0c1626;border:1px solid #2e6e8e;border-radius:10px;padding:12px;color:#eaf4fb}
+.dtsBox .hsLabel{font-weight:800;color:#6eaac8;margin-bottom:4px}.dtsBox .mutedText,.dtsCard .mutedText{color:#9fb4c8}.dtsCard{color:#eaf4fb}
+.dtsRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.dtsBtn{background:#101d18;color:#bfe3cf;border:1px solid #2f5c46;border-radius:9px;padding:10px 12px;font-weight:800;cursor:pointer;font-size:1rem}
+.dtsBtn.on{background:#1f3a2c;border-color:#6fd39a;color:#fff}
+.dtsBtn.gold{background:#2a220c;border-color:#f0c96a;color:#ffe9b8}
+.dtsCols{display:flex;gap:10px;flex-wrap:wrap}
+.dtsCol{flex:1 1 220px;display:flex;flex-direction:column;gap:6px;background:#0a1320;border:1px solid #223044;border-radius:10px;padding:10px}
+.dtsName{font-weight:900;font-size:1.1rem;color:#fff}
+.dtsScore{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.dtsCard{background:#0a1320;border:1px solid #223044;border-radius:10px;padding:10px;text-align:center}
+.dtsCard.on{border-color:#6fd39a}.dtsCard.out{opacity:.4}.dtsCard.win{border-color:#f0c96a;background:#2a220c}
+.dtsBig{font-size:2.4rem;font-weight:900;color:#fff;line-height:1.1}
+.dtsMarks{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;font-size:.85rem}
+.dtsMark{background:#111c2b;border-radius:6px;padding:3px 4px;color:#cfe0ee}.dtsMark.closed{background:#1f3a2c;color:#bff2d4;font-weight:800}
+.dtsLast{color:#ffe9b8;font-weight:800}
+.dtsDisp{min-height:100vh;background:#060c14;color:#eaf4fb;padding:22px;font-family:-apple-system,Segoe UI,Helvetica,sans-serif;box-sizing:border-box}
+.dtsDisp h1{margin:0 0 6px;font-size:2.2rem}
+.dtsDispRules{font-size:1.45rem;line-height:1.45;font-weight:700;margin:10px 0}
+.dtsDisp .dtsBig{font-size:3.6rem}.dtsDisp .dtsName{font-size:1.5rem}.dtsDisp .dtsMarks{font-size:1.1rem}
+`}</style>;}
+function DtsScoreboard({st,need}){
+  const pair=dtsPair(st);
+  return <div className="dtsScore">{st.players.map((p,i)=><div key={i} className={`dtsCard${pair.includes(i)?' on':''}${p.out?' out':''}${st.winner===i?' win':''}`}>
+    <div className="dtsName">{st.winner===i?'🏆 ':''}{p.name}</div>
+    {st.game==='countdown'&&<div className="dtsBig">{p.score}</div>}
+    {st.game==='cricket'&&<><div className="dtsMarks">{DTS_CORNERS.map(c=><div key={c.k} className={`dtsMark${p.marks[c.k]>=need?' closed':''}`}>{c.label}: {p.marks[c.k]>=need?'✓ closed':`${p.marks[c.k]}/${need}`}</div>)}</div>{st.level>=3&&<div style={{marginTop:6,fontWeight:800}}>{p.score} pts</div>}</>}
+    {st.game==='killer'&&<><div style={{fontSize:'1.6rem'}}>{p.out?'out':'❤️'.repeat(Math.max(0,p.lives))}</div><div className="mutedText">{DTS_CORNERS.find(c=>c.k===p.corner).label} corner{st.level>=2?(p.killer?' · 💀 Killer':' · not a Killer yet'):''}</div></>}
+    <div className="mutedText" style={{fontSize:'0.8rem',marginTop:4}}>{p.out?'':pair.includes(i)?'on court':`waiting (${st.queue.indexOf(i)-1})`}</div>
+  </div>)}</div>;
+}
+function DartsSquash({setSession}={}){
+  const LS='cbDartsV1';
+  const saved=useMemo(()=>{try{return JSON.parse(localStorage.getItem(LS))||{};}catch{return {};}},[]);
+  const [game,setGame]=useState(saved.game||'countdown');
+  const [level,setLevel]=useState(saved.level||1);
+  const [start,setStart]=useState(saved.start||11);
+  const [lives,setLives]=useState(saved.lives||3);
+  const [names,setNames]=useState(saved.names||['Player A','Player B']);
+  const [st,setSt]=useState(saved.st||null);
+  const [hist,setHist]=useState([]);
+  const [pick,setPick]=useState(null);
+  const [projecting,setProjecting]=useState(!!saved.projecting);
+  const [court,setCourt]=useState(saved.court||'');
+  const maxLevel=DTS_GAMES[game].levels.length;
+  useEffect(()=>{if(level>maxLevel)setLevel(maxLevel);},[game]);
+  useEffect(()=>{try{localStorage.setItem(LS,JSON.stringify({game,level,start,lives,names,st,projecting,court}));}catch{}},[game,level,start,lives,names,st,projecting,court]);
+  const live=st||dtsNewState({game,level,start,lives,names});
+  const g=live.game,lv=live.level;
+  const rules=dtsRules(g,lv,live.start,live.lives,live.players.length);
+  const need=dtsMarksNeeded(lv);
+  const playing=!!st;
+  const setupChanged=playing&&(st.game!==game||st.level!==level||(game==='countdown'&&st.start!==Number(start))||(game==='killer'&&st.lives!==Number(lives))||st.players.map(p=>p.name).join('|')!==names.map((n,i)=>String(n||DTS_NEXT_NAME[i]).trim()||DTS_NEXT_NAME[i]).join('|'));
+  function startGame(){setSt(dtsNewState({game,level,start,lives,names}));setHist([]);setPick(null);}
+  function rally(w,corner){const n=dtsRally(live,w,corner);if(n!==live){setHist(h=>[...h.slice(-49),live]);setSt(n);}setPick(null);}
+  function undo(){setHist(h=>{if(!h.length)return h;setSt(h[h.length-1]);return h.slice(0,-1);});setPick(null);}
+  const title=`${DTS_GAMES[g].emoji} ${DTS_GAMES[g].title} — ${DTS_GAMES[g].levels[lv-1]}`;
+  useEffect(()=>{if(!projecting)return;
+    writeLivePlayerRoom(getPersistentLiveRoomId(),'darts',{type:'darts',title,court,rules,winLine:dtsWinLine(g,lv),need,st:live,playing});
+  },[projecting,JSON.stringify(live),title,court,playing]);
+  async function copyLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await navigator.clipboard.writeText(url);}catch{window.prompt('Court screen link for this game — open it on the court screen:',url);}}
+  const pair=dtsPair(live);
+  return <div className="gameCard dtsWrap">
+    <DartsStyles/>
+    <div><div className="categoryTag">Darts Squash</div><h2>🎯 Darts Squash</h2>
+      <p>Three games from darts, played into the four corner boxes. Start every game on Level 1 and move up one rule at a time.</p>
+      <p className="mutedText">Run one game per court on a phone at that court: set up, then score each rally there. “Copy court screen link” puts this court’s rules and scores on the court screen.</p></div>
+    <div className="dtsTabs">{Object.entries(DTS_GAMES).map(([k,v])=><button type="button" key={k} className={game===k?'dtsTab on':'dtsTab'} onClick={()=>setGame(k)}>{v.emoji} {v.title}<div className="mutedText" style={{fontWeight:600,fontSize:'0.8rem'}}>{v.from}</div></button>)}</div>
+    <div className="dtsBox">
+      <div className="hsLabel">Level</div>
+      <div className="dtsRow">{DTS_GAMES[game].levels.map((l,i)=><button type="button" key={i} className={level===i+1?'dtsBtn on':'dtsBtn'} onClick={()=>setLevel(i+1)}>{l}</button>)}</div>
+      {game==='countdown'&&<div className="dtsRow" style={{marginTop:8}}><strong>Start on</strong>{[7,11,15,21].map(n=><button type="button" key={n} className={Number(start)===n?'dtsBtn on':'dtsBtn'} onClick={()=>setStart(n)}>{n}</button>)}</div>}
+      {game==='killer'&&<div className="dtsRow" style={{marginTop:8}}><strong>Lives</strong>{[2,3,4,5].map(n=><button type="button" key={n} className={Number(lives)===n?'dtsBtn on':'dtsBtn'} onClick={()=>setLives(n)}>{n}</button>)}</div>}
+      <div className="hsLabel" style={{marginTop:10}}>Players on this court ({game==='killer'?'3 or 4 is best':'2 to 4'})</div>
+      <div className="dtsRow">{names.map((n,i)=><span key={i} style={{display:'flex',gap:4,alignItems:'center'}}><input type="text" value={n} maxLength={18} onChange={e=>setNames(a=>a.map((x,j)=>j===i?e.target.value:x))} style={{width:120}}/>{game==='killer'&&<span className="mutedText" style={{fontSize:'0.78rem'}}>{DTS_CORNERS[i].label}</span>}</span>)}
+        {names.length<4&&<button type="button" className="dtsBtn" onClick={()=>setNames(a=>[...a,DTS_NEXT_NAME[a.length]])}>+ Player</button>}
+        {names.length>2&&<button type="button" className="dtsBtn" onClick={()=>setNames(a=>a.slice(0,-1))}>− Player</button>}</div>
+      <div className="dtsRow" style={{marginTop:8}}><strong>Court</strong><input type="text" value={court} placeholder="e.g. 2" maxLength={6} onChange={e=>setCourt(e.target.value)} style={{width:60}}/><span className="mutedText" style={{fontSize:'0.8rem'}}>shown on the court screen</span></div>
+      <div className="dtsRow" style={{marginTop:10}}>
+        <button type="button" className="primaryBtn" onClick={()=>{if(!playing||window.confirm('Start a new game? The scores go back to the start.'))startGame();}}>{playing?'New game':'Start game'}</button>
+        <button type="button" className="secondaryBtn" onClick={copyLink}>{projecting?'Court screen live ✓ — copy link':'Copy court screen link'}</button>
+      </div>
+      {setupChanged&&<p style={{margin:'6px 0 0',color:'#f0c96a'}}>You changed the setup. Tap New game to play with it; the game below carries on until then.</p>}
+    </div>
+    <div className="dtsBox">
+      <h3 style={{margin:'0 0 6px'}}>{title}</h3>
+      <ol style={{margin:'0 0 6px',paddingLeft:0,listStyle:'none'}}>{rules.map((r,i)=><li key={i}>{r}</li>)}</ol>
+      <p style={{margin:0,fontWeight:800}}>{dtsWinLine(g,lv)}</p>
+    </div>
+    {playing&&<div className="dtsBox">
+      <DtsScoreboard st={live} need={need}/>
+      {live.last&&<p className="dtsLast" style={{margin:'8px 0 0'}}>{live.last}</p>}
+      {live.winner!=null?<div className="hsWinBanner" style={{marginTop:10}}>🏆 {live.players[live.winner].name} wins!</div>
+      :pair.length===2&&<div className="dtsCols" style={{marginTop:10}}>{pair.map(i=>{const p=live.players[i];return <div key={i} className="dtsCol">
+        <div className="dtsName">{p.name} wins the rally:</div>
+        {pick===i?<><div className="mutedText">Which corner? (the player who lost calls it)</div>
+          <div className="dtsRow">{DTS_CORNERS.map(c=><button type="button" key={c.k} className="dtsBtn gold" onClick={()=>rally(i,c.k)}>{c.label}{g==='countdown'?` (−${dtsCornerValue(live,c.k)})`:''}</button>)}</div>
+          <button type="button" className="dtsBtn" onClick={()=>setPick(null)}>Cancel</button></>
+        :<><button type="button" className="dtsBtn" onClick={()=>rally(i,null)}>Wins the rally{g==='countdown'?' (−1)':''}</button>
+          <button type="button" className="dtsBtn gold" onClick={()=>setPick(i)}>🎯 Corner winner…</button></>}
+      </div>;})}</div>}
+      <div className="dtsRow" style={{marginTop:10}}><button type="button" className="secondaryBtn" disabled={!hist.length} style={{opacity:hist.length?1:0.45}} onClick={undo}>↶ Undo last rally</button></div>
+    </div>}
+    <details className="dtsBox"><summary style={{fontWeight:800,cursor:'pointer'}}>Coach Help</summary><p>{dtsCoachNote(game,level)}</p><p className="mutedText">{DTS_GAMES[game].from} The full squash dartboard (numbers, doubles, trebles and the bull) is the planned top level once these are established.</p></details>
+    {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:`Darts Squash — ${DTS_GAMES[game].title}, ${DTS_GAMES[game].levels[level-1]}`,category:'Darts Squash',format:'Constrained game',duration:12,task:dtsRules(game,level,Number(start)||11,Number(lives)||3,names.length).join('\n'),scoring:dtsWinLine(game,level),rationale:dtsCoachNote(game,level),layers:['Shot Selection','Decision Making']}));}}>+ Add to Session</button>}
+  </div>;
+}
+function DartsPlayerDisplay({payload={}}){
+  const st=payload.st;
+  return <div className="dtsDisp"><DartsStyles/>
+    <h1>{payload.title||'Darts Squash'}{payload.court?` · Court ${payload.court}`:''}</h1>
+    <div className="dtsDispRules">{(payload.rules||[]).map((r,i)=><div key={i}>{r}</div>)}<div style={{color:'#ffe9b8',marginTop:6}}>{payload.winLine}</div></div>
+    {st&&payload.playing&&<>
+      {st.winner!=null&&<div className="hsWinBanner" style={{fontSize:'2rem'}}>🏆 {st.players[st.winner].name} wins!</div>}
+      <DtsScoreboard st={st} need={payload.need||2}/>
+      {st.last&&<p className="dtsLast" style={{fontSize:'1.5rem'}}>{st.last}</p>}
+    </>}
+  </div>;
+}
+
 const GAME_LIBRARY=[
   {id:'atb',label:'Around The Board',category:'Around The Board',groups:['board'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><AroundTheBoardBuilder key="atb-engine" onAddToSession={addAndGo}/>},
@@ -18792,6 +19461,8 @@ const GAME_LIBRARY=[
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><PatienceUrgencyGames setSession={setSession} setScreen={setScreen}/>},
   {id:'snakesladders',label:'Snakes & Ladders',category:'Snakes & Ladders',groups:['formats'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><SnakesLaddersGame key="snakesladders-engine" setSession={setSession} setScreen={setScreen}/>},
+  {id:'darts',label:'Darts Squash',category:'Darts Squash',groups:['formats'],
+    render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><DartsSquash key="darts-engine" setSession={setSession}/>},
   {id:'ludosquash',label:'Ludo Squash',category:'Ludo Squash',groups:['formats'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><LudoSquashGame key="ludosquash-engine" setSession={setSession} setScreen={setScreen}/>},
   {id:'noughtscrosses',label:'Noughts & Crosses Squash',category:'Noughts & Crosses Squash',groups:['formats'],
@@ -18836,6 +19507,8 @@ const GAME_LIBRARY=[
     render:({setSession})=><ReadTheConstraint setSession={setSession}/>},
   {id:'notbackgames',label:'Not Back Where It Came From',category:'Not Back Where It Came From',groups:['perception','fault'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><NotBackFamily onAdd={addAndGo} openFamily={setActiveClassId}/>},
+  {id:'teamrally',label:'Team Rally — Never the Same Zone',category:'Team Rally',groups:['perception','pressure'],
+    render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><TeamRallyFamily onAdd={addAndGo} openFamily={setActiveClassId}/>},
   {id:'tzonegames',label:'T Zone Games',category:'T Zone Games',groups:['perception','pressure'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><TZoneFamily onAdd={addAndGo} openFamily={setActiveClassId}/>},
   {id:'onsideoffside',label:'Onside Offside',category:'Onside Offside',groups:['technique','perception','fault'],
@@ -26868,6 +27541,7 @@ const SEARCH_DESTINATIONS=[
   {label:'Tactical Pressure',sub:'Games Library',kw:'tactical pressure',screen:'games',classId:'tacticalpressure'},
   {label:'Classic Games',sub:'Games Library',kw:'classic traditional',screen:'games',classId:'classic'},
   {label:'Snakes & Ladders',sub:'Games Library',kw:'snakes ladders climb',screen:'games',classId:'snakesladders'},
+  {label:'Darts Squash',sub:'Games Library · Countdown, Corner Cricket, Corner Killer',kw:'darts countdown 501 bust checkout cricket killer corners corner winner lives',screen:'games',classId:'darts'},
   {label:'Ludo Squash',sub:'Games Library',kw:'ludo race board pieces capture threat',screen:'games',classId:'ludosquash'},
   {label:'Noughts & Crosses Squash',sub:'Games Library',kw:'noughts crosses tic tac toe board team',screen:'games',classId:'noughtscrosses'},
   {label:'Custom Game Builder',sub:'Games Library',kw:'custom build your own game',screen:'games',classId:'custom'},
@@ -26876,6 +27550,7 @@ const SEARCH_DESTINATIONS=[
   {label:'Poached Egg Model',sub:'Tactical Pressure · court diagram',kw:'poached egg model yolk egg white toast t corridor central control diagram court map pressure point',screen:'games',classId:'tacticalpressure'},
   {label:'Corridor Games (NFC / NFL)',sub:'Games Library · non-functional crosscourt and length',kw:'corridor nfc nfl non functional crosscourt length cut off intercepted loose drive',screen:'games',classId:'corridorgames'},
   {label:'Not Back Where It Came From',sub:'Games Library · four progressions on rotating drives',kw:'not back where it came from quarter source hit back to the opponent rotating drives straight drives feed them came from',screen:'games',classId:'notbackgames'},
+  {label:'Team Rally — Never the Same Zone',sub:'Games Library · teams of two, a new zone every shot',kw:'team rally never the same zone change your depth teams of two pairs partners alternate locked zones count rally zones calling cooperative',screen:'games',classId:'teamrally'},
   {label:'T Zone Games',sub:'Games Library · five court-tested games',kw:'t zone recovery rotating drives crosscourt cut off short go call t corridor',screen:'games',classId:'tzonegames'},
   {label:'Tin War',sub:'Games Library',kw:'tin war height ladder climb',screen:'games',classId:'tinwar'},
   {label:'Disruption Rotations',sub:'Games Library · Rotations',kw:'disruption rotations chaos predator court battle',screen:'games',classId:'rotations'},
@@ -29168,6 +29843,8 @@ function normalizeCourtPayload(row){
     if(p.winnerName){pct=1;headline='Winner: '+p.winnerName;}
   }else if(t==='tinwar'){
     game='Tin War';headline=(p.game&&p.game.title)||'';pct=null;
+  }else if(t==='darts'){
+    game='Darts Squash';headline=p.title||'';pct=null;players=(p.st&&p.st.players||[]).map(x=>({name:x.name,score:p.st.game==='killer'?x.lives:x.score}));
   }else if(t==='pu'){
     game='Patience \u2192 Urgency';headline=p.title||'';players=(p.scores||[]).map(x=>({name:x.name,score:x.score}));leaderName=players.length&&players[0].score>0?players[0].name:'';pct=null;
   }else if(t==='disruption'&&p.battle){
@@ -30984,6 +31661,7 @@ const ncScoreParam=useMemo(()=>getNcScoreFromUrl(),[]);
 const ncRaceParam=useMemo(()=>getNcRaceFromUrl(),[]);
 const hsRaceParam=useMemo(()=>getHsRaceFromUrl(),[]);
 const hsScoreParam=useMemo(()=>getHsScoreFromUrl(),[]);
+const hmtScoreParam=useMemo(()=>getHmtScoreFromUrl(),[]);
 const[searchOpen,setSearchOpen]=useState(false);
 const[searchQ,setSearchQ]=useState('');
 const searchAll=useMemo(()=>buildSearchIndex(),[]);
@@ -31052,6 +31730,7 @@ if(ncScoreParam){return <NoughtsCrossesCourtScorer court={ncScoreParam.court} ho
 if(ncRaceParam){return <NoughtsCrossesRaceDisplay host={ncRaceParam.host} courtCount={ncRaceParam.courtCount}/>;}
 if(hsRaceParam){return <HangmanSquashRaceDisplay host={hsRaceParam.host} courtCount={hsRaceParam.courtCount}/>;}
 if(hsScoreParam){return <HangmanSquashCourtScorer court={hsScoreParam.court} host={hsScoreParam.host}/>;}
+if(hmtScoreParam){return <HmtCourtScorer court={hmtScoreParam.court} host={hmtScoreParam.host}/>;}
 if(screen==='playerDisplay'&&liveRoomParam&&!livePayload){
   let lastWrite=null,lastError=null;
   try{lastWrite=JSON.parse(localStorage.getItem('checkerboardLiveLastWrite')||'null');}catch{}
@@ -31068,6 +31747,7 @@ if(screen==='playerDisplay'&&liveRoomParam&&!livePayload){
   </div></div></div>;
 }
 if(screen==='playerDisplay'&&livePayload?.type==='snakesladders'){return <SnakesLaddersPlayerDisplay payload={livePayload}/>;}
+if(screen==='playerDisplay'&&livePayload?.type==='darts'){return <DartsPlayerDisplay payload={livePayload}/>;}
 if(screen==='playerDisplay'&&livePayload?.type==='ludosquash'){return <LudoSquashPlayerDisplay payload={livePayload}/>;}
 if(screen==='playerDisplay'&&livePayload?.type==='noughtscrosses'){return <NoughtsCrossesPlayerDisplay payload={livePayload}/>;}
 if(screen==='playerDisplay'&&livePayload?.type==='doublebounce'){return <DoubleBounceSuitePlayerDisplay payload={livePayload}/>;}
