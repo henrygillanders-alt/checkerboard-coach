@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v950 Darts Squash';
+const APP_VERSION='v952 Quick Add Players';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -2925,7 +2925,8 @@ function DoubleBounceAllocation(){
 
   const [state,setState]=useState(()=>{try{return JSON.parse(localStorage.getItem(DB_HANDICAP_KEY)||'{}');}catch{return {};}});
   const allocations=state.allocations||{};
-  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return [];}},[]);
+  const attV=useAttendanceVersion();
+  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return [];}},[attV]);
   function save(next){
     const merged={enabled:true,playersText:'',allocations:next,source:'presentPlayers'};
     try{localStorage.setItem(DB_HANDICAP_KEY,JSON.stringify(merged));}catch{}
@@ -5330,6 +5331,7 @@ function perceptionPlaceholderCards(section){
 const OCR_CUT_POINTS=['Clear (Baseline)','Contact','Contact + Early','Contact + Very Early'];
 const OCR_LOG_KEY='checkerboard_occlusion_read_log_v1';
 function OcclusionReadTool(){
+  const attV=useAttendanceVersion();
   const present=(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}})();
   const [player,setPlayer]=useState(present[0]||'');
   const [cutPoint,setCutPoint]=useState(OCR_CUT_POINTS[0]);
@@ -5701,7 +5703,8 @@ function GameSuggestions({setScreen,session,embedded=false}){
   const [worked,setWorked]=useState('');
   const [changed,setChanged]=useState('');
   const [verdict,setVerdict]=useState('worked');
-  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.name).map(p=>playerDisplayName(p));}catch{return [];}},[]);
+  const attV=useAttendanceVersion();
+  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.name).map(p=>playerDisplayName(p));}catch{return [];}},[attV]);
   const sessionGames=useMemo(()=>Array.from(new Set(((session||[]).map(g=>g&&g.title).filter(Boolean)))),[session]);
   function update(next){saveSuggestions(next);setItems(next);}
   function add(){
@@ -6189,7 +6192,8 @@ function PatienceUrgencyPanel({setScreen,onBack,follow,setSession}){
   const [activeCourt,setActiveCourt]=useState(0);
   const [addName,setAddName]=useState('');
   useEffect(()=>{try{localStorage.setItem('checkerboard_pu_squad_v1',JSON.stringify(roster));localStorage.setItem('checkerboard_pu_rot_v1',rot);localStorage.setItem('checkerboard_pu_courts_v1',String(courtCount));localStorage.setItem('checkerboard_pu_alloc_v1',allocMode);localStorage.setItem('checkerboard_pu_assign_v1',JSON.stringify(manualAssign));}catch(e){}},[roster,rot,courtCount,allocMode,manualAssign]);
-  const rosterObjs=useMemo(()=>{let reg=[];try{reg=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];}catch(e){}return roster.map(n=>reg.find(p=>p&&playerDisplayName(p)===n)||{name:n});},[roster]);
+  const attV=useAttendanceVersion();
+  const rosterObjs=useMemo(()=>{let reg=[];try{reg=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];}catch(e){}return roster.map(n=>reg.find(p=>p&&playerDisplayName(p)===n)||{name:n});},[roster,attV]);
   const allocation=useMemo(()=>{
     if(follow){const g=feed&&feed.allocation&&feed.allocation[follow.court-1];return [g?g.slice():[]];}
     if(courtCount<=1)return [roster.slice()];
@@ -6965,6 +6969,7 @@ function ShotBonusRally({setSession}){
   const [added,setAdded]=useState('');
   const [liveMode,setLiveMode]=useState(false);
   const [tally,setTally]=useState({}); 
+  const attV=useAttendanceVersion();
   const present=(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}})();
   useBackIntercept(liveMode,()=>{setLiveMode(false);return true;});
   function toggleShot(id){
@@ -8204,6 +8209,7 @@ function CommonGameErrors({setSession}){
   const [enfMode,setEnfMode]=useState('penalty');
   const [penaltyDefault,setPenaltyDefault]=useState(1);
   const [penaltyByPlayer,setPenaltyByPlayer]=useState({});
+  const attV=useAttendanceVersion();
   const present=(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}})();
   const e0=errors.find(x=>x.id===sel);
   const e=e0&&e0.id==='cge-length'?{...e0,...lengthThatPinsText(pinStage)}:e0&&e0.id==='cge-volleyall'?(()=>{const t=volleyEverythingText(veLine,veStage);return {...e0,...t,coach:(t.coachSetup||'')+e0.coach};})():e0&&e0.id==='cge-boast'?{...e0,...boastText(boastMode,boastBonus,boastPen)}:e0;
@@ -10935,7 +10941,8 @@ function ClassicConstraintBuilder({onAddToSession}){
   const THEMES=['Length & Width','Straight vs Cross-court','Short & Attacking Game','Shot-type Restriction','Court-Area / Spatial','Front & Back Roles','Serving','Novelty / Exploratory'];
   const [selected,setSelected]=useState(null);
   const [modifier,setModifier]=useState(emptyModifierConfig());
-  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[attV]);
   useBackIntercept(!!selected,()=>{setSelected(null);return true;});
   const games=CLASSIC_CONSTRAINT_GAMES;
   function pick(g){setSelected(g);setModifier(emptyModifierConfig());}
@@ -12455,7 +12462,8 @@ const PHYSICAL_PRESSURE_GAMES=[
 ];
 
 function PressureCycleRunner(){
-  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return [];}},[]);
+  const attV=useAttendanceVersion();
+  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return [];}},[attV]);
   const [shots,setShots]=useState(3);
   const [minutes,setMinutes]=useState(4);
   const [stage,setStage]=useState(2);
@@ -13827,7 +13835,8 @@ function UniversalDBHandicapPanel({onAddToSession,setScreen}){
   const dbOptions=UNIVERSAL_DB_OPTIONS;
   const [enabled,setEnabled]=useState(()=>{try{return JSON.parse(localStorage.getItem(DB_HANDICAP_KEY)||'{}').enabled||false;}catch{return false;}});
   const [allocations,setAllocations]=useState(()=>{try{return JSON.parse(localStorage.getItem(DB_HANDICAP_KEY)||'{}').allocations||{};}catch{return {};}});
-  const presentPlayers=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(player=>player&&player.present&&player.name).map(player=>player.name);}catch{return[];}},[enabled]);
+  const attV=useAttendanceVersion();
+  const presentPlayers=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(player=>player&&player.present&&player.name).map(player=>player.name);}catch{return[];}},[enabled,attV]);
 
   useEffect(()=>{
     const valid=new Set(presentPlayers);
@@ -13863,7 +13872,8 @@ function UniversalTinHeightPanel({setScreen}){
   const tinOptions=TIN_HEIGHT_OPTIONS;
   const [enabled,setEnabled]=useState(()=>{try{return JSON.parse(localStorage.getItem(TIN_HEIGHT_KEY)||'{}').enabled||false;}catch{return false;}});
   const [allocations,setAllocations]=useState(()=>{try{return JSON.parse(localStorage.getItem(TIN_HEIGHT_KEY)||'{}').allocations||{};}catch{return {};}});
-  const presentPlayers=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(player=>player&&player.present&&player.name).map(player=>player.name);}catch{return[];}},[enabled]);
+  const attV=useAttendanceVersion();
+  const presentPlayers=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(player=>player&&player.present&&player.name).map(player=>player.name);}catch{return[];}},[enabled,attV]);
 
   useEffect(()=>{
     const valid=new Set(presentPlayers);
@@ -15310,7 +15320,8 @@ function UniversalGameEditor({game,onSaveCard,onAddToSession,onCancel,saveLabel}
       spaceZones: Array.isArray(base.spaceZones)&&base.spaceZones.length?base.spaceZones:[...SHOT_BONUS_ZONES]};
   });
   const [status,setStatus]=useState('');
-  const presentPlayers=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const presentPlayers=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[attV]);
   const COURT_AREAS=['Full court','3/4 Court','Egyptian 3/4','Front 3/4','Back 3/4','Half court'];
   function update(key,value){setDraft(prev=>({...prev,[key]:value}));}
   function toggleSpaceZone(z){setDraft(prev=>({...prev,spaceZones:prev.spaceZones.includes(z)?prev.spaceZones.filter(x=>x!==z):[...prev.spaceZones,z]}));}
@@ -15819,7 +15830,7 @@ function SnakesLaddersGame({setSession,setScreen}={}){
     const rec={name:nm,present:true};
     try{
       const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));}
+      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
     }catch{}
     setPresentsObj(prev=>[...prev,rec]);
   }
@@ -16506,9 +16517,9 @@ function DoubleBounceSuiteModule({setScreen,players=[],embedded=false,setSession
 
     function refresh(){setPresents(readPresentNames());}
     const id=setInterval(refresh,4000);
-    window.addEventListener('focus',refresh);
+    window.addEventListener('focus',refresh);window.addEventListener(CB_ATT_EVENT,refresh);
     document.addEventListener('visibilitychange',refresh);
-    return ()=>{clearInterval(id);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh);};
+    return ()=>{clearInterval(id);window.removeEventListener('focus',refresh);window.removeEventListener(CB_ATT_EVENT,refresh);document.removeEventListener('visibilitychange',refresh);};
   },[]);
   const [names,setNames]=useState(()=>presents.length>=2?presents:['Player 1','Player 2']);
   useEffect(()=>{
@@ -17250,7 +17261,8 @@ const DISRUPTION_ROTATIONS=[
 ];
 
 function DisruptionRotations({setScreen,setSession,embedded=false}){
-  const presents=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const presents=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[attV]);
   const [names,setNames]=useState(()=>presents.length>=3?presents.slice(0,8):presents.length>=2?presents.slice(0,8):['Player 1','Player 2','Player 3']);
   const [rotId,setRotId]=useState('dr1');
   const rot=DISRUPTION_ROTATIONS.find(r=>r.id===rotId)||DISRUPTION_ROTATIONS[0];
@@ -18407,7 +18419,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
     const rec={name:nm,present:true};
     try{
       const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));}
+      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
     }catch{}
     setPresentsObj(prev=>[...prev,rec]);
   }
@@ -19226,6 +19238,59 @@ const GAME_LIBRARY_GROUPS=[
   {id:'technique',title:'Technique, Phases & Movement',emoji:'🎾'},
   {id:'tools',title:'Coach Tools',emoji:'🛠️'}
 ];
+/* v952 (coach, 21 Dec: "We also need on every game add players from attendance or a quick add player function"). One attendance list (PLAYER_KEY). quickAddToAttendance() adds a player (or marks an existing one present) and announces the change; the App re-reads its own copy (before v952 it never did, so a player quick-added inside a game was missing from the "present" count and was wiped by the next edit on the Players page); every game that reads attendance re-reads it through useAttendanceVersion(). The global "+ Add player" sits on the present pill on every screen. */
+const CB_ATT_EVENT='cb-attendance-changed';
+function cbAttendanceChanged(){try{window.dispatchEvent(new Event(CB_ATT_EVENT));}catch{}}
+function quickAddToAttendance(raw){
+  const nm=String(raw||'').trim().replace(/\s+/g,' ');if(!nm)return '';
+  try{
+    const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
+    const i=list.findIndex(p=>p&&playerDisplayName(p).toLowerCase()===nm.toLowerCase());
+    if(i>=0){if(!list[i].present)list[i]={...list[i],present:true};}
+    else list.push({name:nm,present:true});
+    localStorage.setItem(PLAYER_KEY,JSON.stringify(list));
+    cbAttendanceChanged();
+    return i>=0?playerDisplayName(list[i]):nm;
+  }catch{return nm;}
+}
+function cbPresentNames(){try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return [];}}
+function useAttendanceVersion(){
+  const [v,setV]=useState(0);
+  useEffect(()=>{const f=()=>setV(x=>x+1);window.addEventListener(CB_ATT_EVENT,f);window.addEventListener('storage',f);return ()=>{window.removeEventListener(CB_ATT_EVENT,f);window.removeEventListener('storage',f);};},[]);
+  return v;
+}
+const CB_QA_CSS=`.cbQA{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cbQA input{background:#0b1118;color:#eaf4fb;border:1px solid #2c3c4e;border-radius:9px;padding:8px 10px;font-size:1rem;font-weight:700;width:160px;color-scheme:dark;-webkit-appearance:none;appearance:none}
+.cbQA input::placeholder{color:#6c8196}.cbQA input:focus{outline:none;border-color:#6eaac8}
+.cbQABtn{background:#101d18;color:#bfe3cf;border:1px solid #2f5c46;border-radius:9px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:.95rem}
+.cbQABtn.ghost{background:#0c1626;color:#9fb4c8;border-color:#2e4a63}`;
+function AttendanceQuickAdd({onAdded,label='+ Add player',autoOpen=false}){
+  const [open,setOpen]=useState(autoOpen);const [nm,setNm]=useState('');const [msg,setMsg]=useState('');
+  function add(){const n=quickAddToAttendance(nm);if(!n)return;setNm('');setMsg(`${n} added to today’s attendance`);setTimeout(()=>setMsg(''),2500);if(onAdded)onAdded(n);}
+  return <span className="cbQA"><style>{CB_QA_CSS}</style>
+    {!open?<button type="button" className="cbQABtn" onClick={()=>setOpen(true)}>{label}</button>:<>
+      <input type="text" value={nm} placeholder="Player name" maxLength={24} autoFocus onChange={e=>setNm(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')add();if(e.key==='Escape')setOpen(false);}}/>
+      <button type="button" className="cbQABtn" onClick={add} disabled={!nm.trim()} style={{opacity:nm.trim()?1:0.5}}>Add</button>
+      <button type="button" className="cbQABtn ghost" onClick={()=>{setOpen(false);setNm('');}}>Done</button></>}
+    {msg&&<span style={{color:'#8fdcae',fontWeight:700,fontSize:'0.85rem'}}>✓ {msg}</span>}
+  </span>;
+}
+function GlobalPresentPill({presentCount,onOpenPlayers}){
+  const [open,setOpen]=useState(false);
+  return <>
+    <div style={{position:'fixed',right:'64px',bottom:'12px',zIndex:9000,display:'flex',borderRadius:'999px',overflow:'hidden',border:'1px solid #2f5c46',boxShadow:'0 2px 8px rgba(0,0,0,0.35)'}}>
+      <button type="button" title="Players marked present today — tap to open Players" onClick={onOpenPlayers} style={{background:'#101d18',border:'none',color:'#8fbfa4',padding:'6px 11px',fontSize:'0.8rem',fontWeight:800,cursor:'pointer'}}>{presentCount} present</button>
+      <button type="button" title="Quick add a player to today’s attendance" onClick={()=>setOpen(o=>!o)} style={{background:'#16301f',border:'none',borderLeft:'1px solid #2f5c46',color:'#cfeedd',padding:'6px 11px',fontSize:'0.8rem',fontWeight:900,cursor:'pointer'}}>+ Add player</button>
+    </div>
+    {open&&<div style={{position:'fixed',right:'64px',bottom:'52px',zIndex:9001,background:'#0c1626',border:'1px solid #2e6e8e',borderRadius:'12px',padding:'10px 12px',boxShadow:'0 6px 18px rgba(0,0,0,0.5)',color:'#eaf4fb',maxWidth:'min(92vw,420px)'}}>
+      <div style={{fontWeight:800,marginBottom:6}}>Quick add to today’s attendance</div>
+      <AttendanceQuickAdd autoOpen label="+ Add player"/>
+      <div className="mutedText" style={{fontSize:'0.78rem',marginTop:6,color:'#8aa0b6'}}>The player is marked present and appears in every game straight away.</div>
+      <button type="button" className="cbQABtn ghost" style={{marginTop:6}} onClick={()=>setOpen(false)}>Close</button>
+    </div>}
+  </>;
+}
+
 /* v950 (coach, 20 Dec 2026): DARTS SQUASH — three darts games, simple first ("Kids need a lot of explaining so we should have uncomplicated versions first and once established move to more complicated"). Countdown (from 501), Corner Cricket, Corner Killer, each a ladder with one new rule per level. Targets are the four corner boxes (sub-zones 1/1, 2/2, 3/3, 4/4, taped). A corner winner = first bounce in a corner box and not returned; the player who loses the rally calls the corner. Each court runs its own game on a phone at that court and drives its own court screen (type 'darts'). The full squash dartboard (numbers, doubles, trebles, bull) is pinned as the top level, not built. Pure functions dts* so the rules can be tested. */
 const DTS_CORNERS=[{k:'fl',label:'Front left',code:'1/1',back:false},{k:'fr',label:'Front right',code:'2/2',back:false},{k:'br',label:'Back right',code:'3/3',back:true},{k:'bl',label:'Back left',code:'4/4',back:true}];
 const DTS_GAMES={
@@ -19309,6 +19374,9 @@ function dtsCoachNote(g,level){
 }
 function DartsStyles(){return <style>{`
 .dtsWrap{display:flex;flex-direction:column;gap:12px}
+.dtsWrap input[type=text]{background:#0b1118;color:#eaf4fb;border:1px solid #2c3c4e;border-radius:9px;padding:9px 11px;font-size:1rem;font-weight:700;color-scheme:dark;-webkit-appearance:none;appearance:none}
+.dtsWrap input[type=text]::placeholder{color:#6c8196}
+.dtsWrap input[type=text]:focus{outline:none;border-color:#6eaac8}
 .dtsTabs{display:flex;gap:8px;flex-wrap:wrap}
 .dtsTab{flex:1 1 160px;background:#0c1626;border:1px solid #2e4a63;color:#cfe0ee;border-radius:10px;padding:10px;font-weight:800;cursor:pointer;text-align:left}
 .dtsTab.on{border-color:#f0c96a;background:#1d1a0c;color:#ffe9b8}
@@ -19356,6 +19424,10 @@ function DartsSquash({setSession}={}){
   const [pick,setPick]=useState(null);
   const [projecting,setProjecting]=useState(!!saved.projecting);
   const [court,setCourt]=useState(saved.court||'');
+  const attV=useAttendanceVersion();
+  const dtsPresent=useMemo(()=>cbPresentNames(),[attV]);
+  function dtsAdd(n){setNames(a=>{if(a.includes(n))return a;const ph=a.findIndex(x=>DTS_NEXT_NAME.includes(x));if(ph>=0)return a.map((x,i)=>i===ph?n:x);return a.length<4?[...a,n]:a;});}
+  function dtsRemove(i){setNames(a=>{const r=a.filter((_,j)=>j!==i);while(r.length<2)r.push(DTS_NEXT_NAME.find(x=>!r.includes(x)));return r;});}
   const maxLevel=DTS_GAMES[game].levels.length;
   useEffect(()=>{if(level>maxLevel)setLevel(maxLevel);},[game]);
   useEffect(()=>{try{localStorage.setItem(LS,JSON.stringify({game,level,start,lives,names,st,projecting,court}));}catch{}},[game,level,start,lives,names,st,projecting,court]);
@@ -19385,10 +19457,11 @@ function DartsSquash({setSession}={}){
       <div className="dtsRow">{DTS_GAMES[game].levels.map((l,i)=><button type="button" key={i} className={level===i+1?'dtsBtn on':'dtsBtn'} onClick={()=>setLevel(i+1)}>{l}</button>)}</div>
       {game==='countdown'&&<div className="dtsRow" style={{marginTop:8}}><strong>Start on</strong>{[7,11,15,21].map(n=><button type="button" key={n} className={Number(start)===n?'dtsBtn on':'dtsBtn'} onClick={()=>setStart(n)}>{n}</button>)}</div>}
       {game==='killer'&&<div className="dtsRow" style={{marginTop:8}}><strong>Lives</strong>{[2,3,4,5].map(n=><button type="button" key={n} className={Number(lives)===n?'dtsBtn on':'dtsBtn'} onClick={()=>setLives(n)}>{n}</button>)}</div>}
-      <div className="hsLabel" style={{marginTop:10}}>Players on this court ({game==='killer'?'3 or 4 is best':'2 to 4'})</div>
-      <div className="dtsRow">{names.map((n,i)=><span key={i} style={{display:'flex',gap:4,alignItems:'center'}}><input type="text" value={n} maxLength={18} onChange={e=>setNames(a=>a.map((x,j)=>j===i?e.target.value:x))} style={{width:120}}/>{game==='killer'&&<span className="mutedText" style={{fontSize:'0.78rem'}}>{DTS_CORNERS[i].label}</span>}</span>)}
-        {names.length<4&&<button type="button" className="dtsBtn" onClick={()=>setNames(a=>[...a,DTS_NEXT_NAME[a.length]])}>+ Player</button>}
-        {names.length>2&&<button type="button" className="dtsBtn" onClick={()=>setNames(a=>a.slice(0,-1))}>− Player</button>}</div>
+      <div className="hsLabel" style={{marginTop:10}}>Players on this court ({game==='killer'?'3 or 4 is best':'2 to 4'}; tap × to take one off)</div>
+      <div className="dtsRow">{names.map((n,i)=><span key={i} className={DTS_NEXT_NAME.includes(n)?'dtsBtn':'dtsBtn on'} style={{display:'inline-flex',gap:6,alignItems:'center',cursor:'default'}}>{n}{game==='killer'&&<span style={{fontWeight:600,fontSize:'0.78rem',opacity:0.8}}>· {DTS_CORNERS[i].label}</span>}<button type="button" aria-label={'Remove '+n} onClick={()=>dtsRemove(i)} style={{background:'none',border:'none',color:'#f3b0b0',fontWeight:900,cursor:'pointer',fontSize:'1rem',padding:0}}>×</button></span>)}</div>
+      <div className="mutedText" style={{margin:'8px 0 4px'}}>{dtsPresent.filter(n=>!names.includes(n)).length?'Tap a name from today’s attendance to put them on this court:':'No one else marked present today. Use + Add player for anyone new.'}</div>
+      <div className="dtsRow">{dtsPresent.filter(n=>!names.includes(n)).map(n=><button type="button" key={n} className="dtsBtn" disabled={names.filter(x=>!DTS_NEXT_NAME.includes(x)).length>=4} onClick={()=>dtsAdd(n)}>{n}</button>)}
+        <AttendanceQuickAdd onAdded={n=>dtsAdd(n)}/></div>
       <div className="dtsRow" style={{marginTop:8}}><strong>Court</strong><input type="text" value={court} placeholder="e.g. 2" maxLength={6} onChange={e=>setCourt(e.target.value)} style={{width:60}}/><span className="mutedText" style={{fontSize:'0.8rem'}}>shown on the court screen</span></div>
       <div className="dtsRow" style={{marginTop:10}}>
         <button type="button" className="primaryBtn" onClick={()=>{if(!playing||window.confirm('Start a new game? The scores go back to the start.'))startGame();}}>{playing?'New game':'Start game'}</button>
@@ -25035,7 +25108,8 @@ function BTSGameCard({game,mode,deckRange,mirrorBlock,attendancePlayers=[],mult=
   const[deal,setDeal]=useState(null);
   const[playerCount,setPlayerCount]=useState(4);
   const[courtCount,setCourtCount]=useState(3);
-  const rankedAttendance=useMemo(()=>{let reg=[];try{reg=(JSON.parse(localStorage.getItem(PLAYER_KEY))||[]);}catch{reg=[];}if(!reg.some(p=>p&&p.present&&p.name))reg=(attendancePlayers||[]);return reg.filter(p=>p&&p.name&&p.present).sort((a,b)=>playerSeedValue(a)-playerSeedValue(b)||String(a.name).localeCompare(String(b.name)));},[attendancePlayers,open]);
+  const attV=useAttendanceVersion();
+  const rankedAttendance=useMemo(()=>{let reg=[];try{reg=(JSON.parse(localStorage.getItem(PLAYER_KEY))||[]);}catch{reg=[];}if(!reg.some(p=>p&&p.present&&p.name))reg=(attendancePlayers||[]);return reg.filter(p=>p&&p.name&&p.present).sort((a,b)=>playerSeedValue(a)-playerSeedValue(b)||String(a.name).localeCompare(String(b.name)));},[attendancePlayers,open,attV]);
   const rankedAttendanceCourts=useMemo(()=>rankedAttendance.length?rankedBlockCourtAllocation(rankedAttendance,Math.max(1,Math.min(6,Number(courtCount)||3))):[],[rankedAttendance,courtCount]);
   function makeDeal(){
     if(game.format==='King of Court'){
@@ -25080,7 +25154,8 @@ function BTSGameCard({game,mode,deckRange,mirrorBlock,attendancePlayers=[],mult=
 function BlindTargetScoreModule({setScreen,players=[],setSession}){
   const[picked,setPicked]=useState(null);
   const[modifier,setModifier]=useState(emptyModifierConfig());
-  const btsPresent=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const btsPresent=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[attV]);
   const[tables,setTables]=useState(false);
   const[mode,setMode]=useState('assisted');
   const[deck,setDeck]=useState('4-9');
@@ -25098,7 +25173,7 @@ function BlindTargetScoreModule({setScreen,players=[],setSession}){
   const[winner,setWinner]=useState(null);
   const[undoStack,setUndoStack]=useState([]);
   const[projecting,setProjecting]=useState(()=>!!getCourtModeFromUrl());
-  const competitors=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[started,players]);
+  const competitors=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[started,players,attV]);
   function drawTarget(){const lo=deckRange[0],hi=deckRange[1];const card=lo+Math.floor(Math.random()*(hi-lo+1));return Math.max(4,card*mult);}
   function startGame(){const s={};competitors.forEach(n=>s[n]=0);setScores(s);setTarget(drawTarget());setWinner(null);setStarted(true);setUndoStack([]);}
   function winRally(n){if(winner)return;setUndoStack(p=>[...p.slice(-29),{scores:{...scores},winner}]);setScores(prev=>{const v=(prev[n]||0)+1;if(v>=target)setWinner(n);return {...prev,[n]:v};});}
@@ -25562,7 +25637,8 @@ function PatternDetailPage({game,meta,onBack,onAdd,viewSession,setScreen,initial
   const [firstShotType,setFirstShotType]=useState(()=>initialConfig?initialConfig.firstShotType:'choice');
   const crossableShots=(game.shots||[]).map((s,i)=>({...s,i})).filter(s=>s.crossable);
   const [crossPer,setCrossPer]=useState(()=>{const o={};crossableShots.forEach(s=>{o[s.i]=true;});return o;});
-  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[attV]);
   const [dbAll,setDbAll]=useState(0);
   const [dbBy,setDbBy]=useState({});
   const [heightAll,setHeightAll]=useState(false);
@@ -26560,7 +26636,8 @@ function BreakthroughStyles(){return <style>{`
 `}</style>;}
 
 function BreakthroughLog({setScreen}){
-  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.name).map(p=>p.name);}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.name).map(p=>p.name);}catch{return[];}},[attV]);
   const [list,setList]=useState(bkLoad);
   const [player,setPlayer]=useState(roster[0]||'');
   const [pick,setPick]=useState('');
@@ -27234,7 +27311,8 @@ function PokerTablesDisplay({host,courtCount}){
 
 function PokerTablesControl({deckRange,mult}){
   const base=useMemo(()=>getPersistentLiveRoomId(),[]);
-  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[attV]);
   const [courtCount,setCourtCount]=useState(2);
   const [move,setMove]=useState(1);
   const [evenUp,setEvenUp]=useState('targets');
@@ -27364,7 +27442,8 @@ const PF_EVENT_GAMES={hold:1,gambler:1};
 function pokerIsPlayable(g){return g.id!=='court-blind-target';}
 
 function PokerGameRunner({game,deck,setDeck,deckRange,mult,setMult,mirror,setMirror,revealFirst,setRevealFirst,onBack,setSession,modifier}){
-  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[attV]);
   const [picked,setPicked]=useState(roster);
   const [started,setStarted]=useState(false);
   const [scores,setScores]=useState({});
@@ -28352,7 +28431,7 @@ function LudoSquashGame({setSession,setScreen}={}){
     const rec={name:nm,present:true};
     try{
       const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));}
+      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
     }catch{}
     setPresentsObj(prev=>[...prev,rec]);
   }
@@ -29312,7 +29391,7 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
     const rec={name:nm,present:true};
     try{
       const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));}
+      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
     }catch{}
     setPresentsObj(prev=>[...prev,rec]);
   }
@@ -30991,7 +31070,8 @@ function SeasonLadder({setScreen}){
   const [recCourtCount,setRecCourtCount]=useState(3);
   const [recRound,setRecRound]=useState(0);
   const [recFlash,setRecFlash]=useState(false);
-  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const roster=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.name).map(p=>playerDisplayName(p));}catch{return[];}},[attV]);
   function update(mut){const next=mut(ladderLoadStore());ladderSaveStore(next);setStore(next);}
   const board=useMemo(()=>ladderScoreSeason(store.events,store.aliases,{minSessions:store.minSessions}),[store]);
   const seenNames=useMemo(()=>{
@@ -31289,7 +31369,8 @@ function SeasonLadder({setScreen}){
 }
 
 function RotationEngine({setScreen,setSession}){
-  const presents=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const presents=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[attV]);
   const [names,setNames]=useState(()=>presents.length>=3?presents:['Player 1','Player 2','Player 3','Player 4','Player 5','Player 6']);
   const [nameInput,setNameInput]=useState('');
   const [formatId,setFormatId]=useState('winnerStays');
@@ -31496,7 +31577,8 @@ function TacticalFinishStyles(){return <style>{`
 
 function TacticalFinishGames({setSession}){
   const [modifier,setModifier]=useState(emptyModifierConfig());
-  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[]);
+  const attV=useAttendanceVersion();
+  const present=useMemo(()=>{try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>p.name);}catch{return[];}},[attV]);
   const [floorZ,setFloorZ]=useState(['4']);
   const [wallZ,setWallZ]=useState([]);
   const [combos,setCombos]=useState(['[8-1]']);
@@ -31699,6 +31781,7 @@ const[lastInvasionFormat,setLastInvasionFormat]=useState(()=>{
   return 'lives';
 });
 useEffect(()=>{localStorage.setItem(PLAYER_KEY,JSON.stringify(players));},[players]);
+useEffect(()=>{const f=()=>{try{const l=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];setPlayers(prev=>JSON.stringify(prev)===JSON.stringify(l)?prev:l);}catch{}};window.addEventListener(CB_ATT_EVENT,f);return ()=>window.removeEventListener(CB_ATT_EVENT,f);},[]);
 useEffect(()=>{
 
   let stopped=false;
@@ -31845,7 +31928,7 @@ body .sessionActionButtons .secondaryBtn,body .sessionActionButtons .primaryBtn~
 `}</style>
 <SessionAddToast/>
 <div className="versionStamp" title="Deployed build">{APP_VERSION.split(' ')[0]}</div>
-{presentCount>0&&<button type="button" title="Players marked present today — tap to open Players" onClick={()=>go('players')} style={{position:'fixed',right:'12px',bottom:'46px',zIndex:9000,background:'#101d18',border:'1px solid #2f5c46',color:'#8fbfa4',borderRadius:'999px',padding:'5px 11px',fontSize:'0.78rem',fontWeight:800,cursor:'pointer',boxShadow:'0 2px 8px rgba(0,0,0,0.35)'}}>{presentCount} present</button>}
+{screen!=='playerDisplay'&&<GlobalPresentPill presentCount={presentCount} onOpenPlayers={()=>go('players')}/>}
 {searchOpen&&<div onClick={()=>setSearchOpen(false)} style={{position:'fixed',inset:0,zIndex:10000,background:'rgba(2,6,12,0.6)',backdropFilter:'blur(2px)'}}>
   <div onClick={e=>e.stopPropagation()} style={{maxWidth:'620px',margin:'60px auto 0',width:'92%',background:'#0d1722',border:'1px solid #243140',borderRadius:'16px',padding:'14px',boxShadow:'0 20px 60px rgba(0,0,0,0.6)',maxHeight:'82vh',display:'flex',flexDirection:'column'}}>
     <div style={{display:'flex',gap:'8px',alignItems:'center'}}>
