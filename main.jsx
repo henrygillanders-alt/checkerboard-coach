@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v952 Quick Add Players';
+const APP_VERSION='v954 Quick Add Delete';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -6378,8 +6378,7 @@ function PatienceUrgencyPanel({setScreen,onBack,follow,setSession}){
         {!follow&&<div style={{color:'#cfe0ee',marginBottom:'4px'}}>Players <span className="mutedText" style={{fontSize:'.8rem'}}>· tap a name to remove</span></div>}
         {!follow&&<div style={{display:'flex',flexWrap:'wrap',gap:'6px',alignItems:'center'}}>
           {roster.map((n,i)=><button key={n+i} type="button" className="secondaryBtn" style={{padding:'6px 10px',fontSize:'.85rem'}} onClick={()=>setSquadSafe(roster.filter((_,j)=>j!==i))}>{n} ×</button>)}
-          <input value={addName} placeholder="Add name" onChange={e=>setAddName(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&addName.trim()){setSquadSafe([...roster,addName.trim()]);setAddName('');}}} style={{width:'110px'}}/>
-          <button type="button" className="secondaryBtn" onClick={()=>{if(addName.trim()){setSquadSafe([...roster,addName.trim()]);setAddName('');}}}>Add</button>
+          <AttendanceQuickAdd onAdded={n=>setSquadSafe(roster.includes(n)?roster:[...roster,n])} onRemoved={n=>setSquadSafe(roster.filter(x=>x!==n))}/>
           <button type="button" className="secondaryBtn" onClick={()=>{const pr=cbReadPresents();if(pr.length>=2)setSquadSafe(pr);}}>Use present players</button>
         </div>}
         {!follow&&<div style={{marginTop:'10px',color:'#cfe0ee'}}>Courts</div>}
@@ -15823,17 +15822,9 @@ function SnakesLaddersGame({setSession,setScreen}={}){
     try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}
   }
 
-  function quickAddPlayer(){
-    const nm=(window.prompt('New player name:')||'').trim();
-    if(!nm)return;
-    if(presentsObj.some(p=>playerDisplayName(p)===nm)){return;}
-    const rec={name:nm,present:true};
-    try{
-      const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
-    }catch{}
-    setPresentsObj(prev=>[...prev,rec]);
-  }
+  /* v953: the shared quick add (AttendanceQuickAdd) writes attendance; this game re-reads it, and follows any quick add made elsewhere */
+  function quickAddPlayer(){try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}}
+  useEffect(()=>{window.addEventListener(CB_ATT_EVENT,quickAddPlayer);return ()=>window.removeEventListener(CB_ATT_EVENT,quickAddPlayer);},[]);
   const usingAttendance=presentsObj.length>=2;
   const [courtCount,setCourtCount]=useState(()=>savedSetup.courtCount||1);
   const [activeCourt,setActiveCourt]=useState(0);
@@ -16009,7 +16000,7 @@ function SnakesLaddersGame({setSession,setScreen}={}){
     <h2>Snakes &amp; Ladders</h2>
     <p className="mutedText">King-of-court board race. Win a rally to climb a ladder (or move up one); lose while on a snake and you slide. First token to {settings.size} wins.</p>
     <div style={{display:'flex',alignItems:'center',gap:'10px',flexWrap:'wrap'}}>
-      <button type="button" className="secondaryBtn" onClick={quickAddPlayer}>⚡ Quick Add Player</button>
+      <AttendanceQuickAdd onAdded={quickAddPlayer}/>
       <button type="button" className="secondaryBtn" onClick={refreshPlayers}>🔄 Refresh players</button>
       <button type="button" className="secondaryBtn" onClick={resetSlSetup}>↺ Reset setup to defaults</button>
       {courts>1&&<span className="mutedText" style={{fontSize:'0.78rem'}}>Auto allocation re-shuffles all courts on add — switch to Manual allocation first if courts are already mid-game.</span>}
@@ -18412,17 +18403,9 @@ function HangmanSquashGame({setSession,setScreen}={}){
   function setTeam(name,t){setTeamOf(prev=>({...prev,[name]:t}));}
   function assignPlayerToCourt(name,ci){setManualAssign(prev=>({...prev,[name]:ci}));}
 
-  function quickAddPlayer(){
-    const nm=(window.prompt('New player name:')||'').trim();
-    if(!nm)return;
-    if(presentsObj.some(p=>playerDisplayName(p)===nm)){return;}
-    const rec={name:nm,present:true};
-    try{
-      const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
-    }catch{}
-    setPresentsObj(prev=>[...prev,rec]);
-  }
+  /* v953: the shared quick add (AttendanceQuickAdd) writes attendance; this game re-reads it, and follows any quick add made elsewhere */
+  function quickAddPlayer(){try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}}
+  useEffect(()=>{window.addEventListener(CB_ATT_EVENT,quickAddPlayer);return ()=>window.removeEventListener(CB_ATT_EVENT,quickAddPlayer);},[]);
 
   const allocation=useMemo(()=>{
     if(usingAttendance){
@@ -18577,7 +18560,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
     </CoachRationale>
 
     <div style={{display:'flex',alignItems:'center',gap:'10px',flexWrap:'wrap'}}>
-      <button type="button" className="secondaryBtn" onClick={quickAddPlayer}>⚡ Quick Add Player</button>
+      <AttendanceQuickAdd onAdded={quickAddPlayer}/>
       <button type="button" className="secondaryBtn" onClick={refreshPlayers}>🔄 Refresh players</button>
       <button type="button" className="secondaryBtn" onClick={()=>{
         try{localStorage.removeItem(HS_SETUP_KEY);}catch{}
@@ -19247,11 +19230,20 @@ function quickAddToAttendance(raw){
     const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
     const i=list.findIndex(p=>p&&playerDisplayName(p).toLowerCase()===nm.toLowerCase());
     if(i>=0){if(!list[i].present)list[i]={...list[i],present:true};}
-    else list.push({name:nm,present:true});
+    else list.push({name:nm,present:true,quickAdded:true});
     localStorage.setItem(PLAYER_KEY,JSON.stringify(list));
     cbAttendanceChanged();
     return i>=0?playerDisplayName(list[i]):nm;
   }catch{return nm;}
+}
+/* v954 (coach, 21 Dec: "There should be a delete in the immediate game"): players made with Quick Add can be deleted from inside any game. A Quick Add record is flagged quickAdded (v954+) or has nothing but a name and present (made by an older quick add); full Players-page records are never offered for deletion here. */
+function cbIsQuickAdded(p){return !!p&&!!p.name&&(p.quickAdded===true||Object.keys(p).every(k=>k==='name'||k==='present'||k==='quickAdded'));}
+function cbQuickAddedNames(){try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(cbIsQuickAdded).map(p=>playerDisplayName(p));}catch{return [];}}
+function removeQuickAddedPlayer(name){
+  try{const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
+    const next=list.filter(p=>!(cbIsQuickAdded(p)&&playerDisplayName(p)===name));
+    if(next.length===list.length)return false;
+    localStorage.setItem(PLAYER_KEY,JSON.stringify(next));cbAttendanceChanged();return true;}catch{return false;}
 }
 function cbPresentNames(){try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name).map(p=>playerDisplayName(p));}catch{return [];}}
 function useAttendanceVersion(){
@@ -19260,18 +19252,23 @@ function useAttendanceVersion(){
   return v;
 }
 const CB_QA_CSS=`.cbQA{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.cbQA input{background:#0b1118;color:#eaf4fb;border:1px solid #2c3c4e;border-radius:9px;padding:8px 10px;font-size:1rem;font-weight:700;width:160px;color-scheme:dark;-webkit-appearance:none;appearance:none}
-.cbQA input::placeholder{color:#6c8196}.cbQA input:focus{outline:none;border-color:#6eaac8}
+.cbQA input.cbQAIn,.cbQA input.cbQAIn:focus{background:#0b1118 !important;color:#eaf4fb !important;border:1px solid #2c3c4e !important;border-radius:9px !important;padding:8px 10px !important;font-size:1rem !important;font-weight:700 !important;width:160px !important;color-scheme:dark;-webkit-appearance:none !important;appearance:none !important;box-shadow:none !important}
+.cbQA input.cbQAIn::placeholder{color:#6c8196 !important}.cbQA input.cbQAIn:focus{outline:none !important;border-color:#6eaac8 !important}
 .cbQABtn{background:#101d18;color:#bfe3cf;border:1px solid #2f5c46;border-radius:9px;padding:8px 12px;font-weight:800;cursor:pointer;font-size:.95rem}
 .cbQABtn.ghost{background:#0c1626;color:#9fb4c8;border-color:#2e4a63}`;
-function AttendanceQuickAdd({onAdded,label='+ Add player',autoOpen=false}){
+function AttendanceQuickAdd({onAdded,onRemoved,label='⚡ Quick Add Player',autoOpen=false}){
   const [open,setOpen]=useState(autoOpen);const [nm,setNm]=useState('');const [msg,setMsg]=useState('');
+  const attV=useAttendanceVersion();
+  const added=useMemo(()=>cbQuickAddedNames(),[attV,open]);
+  function del(n){if(!window.confirm(`Delete ${n} from your player list?`))return;if(removeQuickAddedPlayer(n)){setMsg(`${n} deleted`);setTimeout(()=>setMsg(''),2500);if(onRemoved)onRemoved(n);}}
   function add(){const n=quickAddToAttendance(nm);if(!n)return;setNm('');setMsg(`${n} added to today’s attendance`);setTimeout(()=>setMsg(''),2500);if(onAdded)onAdded(n);}
   return <span className="cbQA"><style>{CB_QA_CSS}</style>
     {!open?<button type="button" className="cbQABtn" onClick={()=>setOpen(true)}>{label}</button>:<>
-      <input type="text" value={nm} placeholder="Player name" maxLength={24} autoFocus onChange={e=>setNm(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')add();if(e.key==='Escape')setOpen(false);}}/>
+      <input type="text" className="cbQAIn" value={nm} placeholder="Player name" maxLength={24} autoFocus onChange={e=>setNm(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')add();if(e.key==='Escape')setOpen(false);}}/>
       <button type="button" className="cbQABtn" onClick={add} disabled={!nm.trim()} style={{opacity:nm.trim()?1:0.5}}>Add</button>
-      <button type="button" className="cbQABtn ghost" onClick={()=>{setOpen(false);setNm('');}}>Done</button></>}
+      <button type="button" className="cbQABtn ghost" onClick={()=>{setOpen(false);setNm('');}}>Done</button>
+      {added.length>0&&<span style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center',flexBasis:'100%'}}><span style={{color:'#9fb4c8',fontSize:'0.82rem',fontWeight:700}}>Added with Quick Add (tap × to delete):</span>
+        {added.map(n=><span key={n} className="cbQABtn ghost" style={{display:'inline-flex',gap:6,alignItems:'center',cursor:'default',padding:'5px 10px'}}>{n}<button type="button" aria-label={'Delete '+n} title={'Delete '+n+' from your player list'} onClick={()=>del(n)} style={{background:'none',border:'none',color:'#f3b0b0',fontWeight:900,cursor:'pointer',fontSize:'1rem',padding:0}}>×</button></span>)}</span>}</>}
     {msg&&<span style={{color:'#8fdcae',fontWeight:700,fontSize:'0.85rem'}}>✓ {msg}</span>}
   </span>;
 }
@@ -19280,11 +19277,11 @@ function GlobalPresentPill({presentCount,onOpenPlayers}){
   return <>
     <div style={{position:'fixed',right:'64px',bottom:'12px',zIndex:9000,display:'flex',borderRadius:'999px',overflow:'hidden',border:'1px solid #2f5c46',boxShadow:'0 2px 8px rgba(0,0,0,0.35)'}}>
       <button type="button" title="Players marked present today — tap to open Players" onClick={onOpenPlayers} style={{background:'#101d18',border:'none',color:'#8fbfa4',padding:'6px 11px',fontSize:'0.8rem',fontWeight:800,cursor:'pointer'}}>{presentCount} present</button>
-      <button type="button" title="Quick add a player to today’s attendance" onClick={()=>setOpen(o=>!o)} style={{background:'#16301f',border:'none',borderLeft:'1px solid #2f5c46',color:'#cfeedd',padding:'6px 11px',fontSize:'0.8rem',fontWeight:900,cursor:'pointer'}}>+ Add player</button>
+      <button type="button" title="Quick add a player to today’s attendance" onClick={()=>setOpen(o=>!o)} style={{background:'#16301f',border:'none',borderLeft:'1px solid #2f5c46',color:'#cfeedd',padding:'6px 11px',fontSize:'0.8rem',fontWeight:900,cursor:'pointer'}}>⚡ Quick Add Player</button>
     </div>
     {open&&<div style={{position:'fixed',right:'64px',bottom:'52px',zIndex:9001,background:'#0c1626',border:'1px solid #2e6e8e',borderRadius:'12px',padding:'10px 12px',boxShadow:'0 6px 18px rgba(0,0,0,0.5)',color:'#eaf4fb',maxWidth:'min(92vw,420px)'}}>
       <div style={{fontWeight:800,marginBottom:6}}>Quick add to today’s attendance</div>
-      <AttendanceQuickAdd autoOpen label="+ Add player"/>
+      <AttendanceQuickAdd autoOpen/>
       <div className="mutedText" style={{fontSize:'0.78rem',marginTop:6,color:'#8aa0b6'}}>The player is marked present and appears in every game straight away.</div>
       <button type="button" className="cbQABtn ghost" style={{marginTop:6}} onClick={()=>setOpen(false)}>Close</button>
     </div>}
@@ -19459,9 +19456,9 @@ function DartsSquash({setSession}={}){
       {game==='killer'&&<div className="dtsRow" style={{marginTop:8}}><strong>Lives</strong>{[2,3,4,5].map(n=><button type="button" key={n} className={Number(lives)===n?'dtsBtn on':'dtsBtn'} onClick={()=>setLives(n)}>{n}</button>)}</div>}
       <div className="hsLabel" style={{marginTop:10}}>Players on this court ({game==='killer'?'3 or 4 is best':'2 to 4'}; tap × to take one off)</div>
       <div className="dtsRow">{names.map((n,i)=><span key={i} className={DTS_NEXT_NAME.includes(n)?'dtsBtn':'dtsBtn on'} style={{display:'inline-flex',gap:6,alignItems:'center',cursor:'default'}}>{n}{game==='killer'&&<span style={{fontWeight:600,fontSize:'0.78rem',opacity:0.8}}>· {DTS_CORNERS[i].label}</span>}<button type="button" aria-label={'Remove '+n} onClick={()=>dtsRemove(i)} style={{background:'none',border:'none',color:'#f3b0b0',fontWeight:900,cursor:'pointer',fontSize:'1rem',padding:0}}>×</button></span>)}</div>
-      <div className="mutedText" style={{margin:'8px 0 4px'}}>{dtsPresent.filter(n=>!names.includes(n)).length?'Tap a name from today’s attendance to put them on this court:':'No one else marked present today. Use + Add player for anyone new.'}</div>
+      <div className="mutedText" style={{margin:'8px 0 4px'}}>{dtsPresent.filter(n=>!names.includes(n)).length?'Tap a name from today’s attendance to put them on this court:':'No one else marked present today. Use ⚡ Quick Add Player for anyone new.'}</div>
       <div className="dtsRow">{dtsPresent.filter(n=>!names.includes(n)).map(n=><button type="button" key={n} className="dtsBtn" disabled={names.filter(x=>!DTS_NEXT_NAME.includes(x)).length>=4} onClick={()=>dtsAdd(n)}>{n}</button>)}
-        <AttendanceQuickAdd onAdded={n=>dtsAdd(n)}/></div>
+        <AttendanceQuickAdd onAdded={n=>dtsAdd(n)} onRemoved={n=>{const i=names.indexOf(n);if(i>=0)dtsRemove(i);}}/></div>
       <div className="dtsRow" style={{marginTop:8}}><strong>Court</strong><input type="text" value={court} placeholder="e.g. 2" maxLength={6} onChange={e=>setCourt(e.target.value)} style={{width:60}}/><span className="mutedText" style={{fontSize:'0.8rem'}}>shown on the court screen</span></div>
       <div className="dtsRow" style={{marginTop:10}}>
         <button type="button" className="primaryBtn" onClick={()=>{if(!playing||window.confirm('Start a new game? The scores go back to the start.'))startGame();}}>{playing?'New game':'Start game'}</button>
@@ -28424,17 +28421,9 @@ function LudoSquashGame({setSession,setScreen}={}){
     try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}
   }
 
-  function quickAddPlayer(){
-    const nm=(window.prompt('New player name:')||'').trim();
-    if(!nm)return;
-    if(presentsObj.some(p=>playerDisplayName(p)===nm)){return;}
-    const rec={name:nm,present:true};
-    try{
-      const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
-    }catch{}
-    setPresentsObj(prev=>[...prev,rec]);
-  }
+  /* v953: the shared quick add (AttendanceQuickAdd) writes attendance; this game re-reads it, and follows any quick add made elsewhere */
+  function quickAddPlayer(){try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}}
+  useEffect(()=>{window.addEventListener(CB_ATT_EVENT,quickAddPlayer);return ()=>window.removeEventListener(CB_ATT_EVENT,quickAddPlayer);},[]);
   const usingAttendance=presentsObj.length>=2;
   const [courtCount,setCourtCount]=useState(()=>savedSetup.courtCount||1);
   const [activeCourt,setActiveCourt]=useState(0);
@@ -28559,7 +28548,7 @@ function LudoSquashGame({setSession,setScreen}={}){
     <h2>Ludo Squash</h2>
     <p className="mutedText">Race game — movement is earned, not automatic. First to get all 4 pieces Home wins.</p>
     <div style={{display:'flex',alignItems:'center',gap:'10px',flexWrap:'wrap'}}>
-      <button type="button" className="secondaryBtn" onClick={quickAddPlayer}>⚡ Quick Add Player</button>
+      <AttendanceQuickAdd onAdded={quickAddPlayer}/>
       <button type="button" className="secondaryBtn" onClick={refreshPlayers}>🔄 Refresh players</button>
       <button type="button" className="secondaryBtn" onClick={resetLudoSetup}>↺ Reset setup to defaults</button>
       {courts>1&&<span className="mutedText" style={{fontSize:'0.78rem'}}>Auto allocation re-shuffles all courts on add — switch to Manual allocation first if courts are already mid-game.</span>}
@@ -29384,17 +29373,9 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
     try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}
   }
 
-  function quickAddPlayer(){
-    const nm=(window.prompt('New player name:')||'').trim();
-    if(!nm)return;
-    if(presentsObj.some(p=>playerDisplayName(p)===nm)){return;}
-    const rec={name:nm,present:true};
-    try{
-      const list=JSON.parse(localStorage.getItem(PLAYER_KEY))||[];
-      if(!list.some(p=>p&&playerDisplayName(p)===nm)){list.push(rec);localStorage.setItem(PLAYER_KEY,JSON.stringify(list));cbAttendanceChanged();}
-    }catch{}
-    setPresentsObj(prev=>[...prev,rec]);
-  }
+  /* v953: the shared quick add (AttendanceQuickAdd) writes attendance; this game re-reads it, and follows any quick add made elsewhere */
+  function quickAddPlayer(){try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}}
+  useEffect(()=>{window.addEventListener(CB_ATT_EVENT,quickAddPlayer);return ()=>window.removeEventListener(CB_ATT_EVENT,quickAddPlayer);},[]);
   const usingAttendance=presentsObj.length>=2;
   const [courtCount,setCourtCount]=useState(()=>savedSetup.courtCount||1);
   const [activeCourt,setActiveCourt]=useState(0);
@@ -29519,7 +29500,7 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
     <h2>Noughts & Crosses Squash</h2>
     <p className="mutedText">Claim squares by winning rallies and completing challenges. First to three in a row wins the board.</p>
     <div style={{display:'flex',alignItems:'center',gap:'10px',flexWrap:'wrap'}}>
-      <button type="button" className="secondaryBtn" onClick={quickAddPlayer}>⚡ Quick Add Player</button>
+      <AttendanceQuickAdd onAdded={quickAddPlayer}/>
       <button type="button" className="secondaryBtn" onClick={refreshPlayers}>🔄 Refresh players</button>
       <button type="button" className="secondaryBtn" onClick={resetNcSetup}>↺ Reset setup to defaults</button>
       {courts>1&&<span className="mutedText" style={{fontSize:'0.78rem'}}>Auto allocation re-shuffles all courts on add — switch to Manual allocation first if courts are already mid-game.</span>}
@@ -31470,8 +31451,7 @@ function RotationEngine({setScreen,setSession}){
       <h4>Players ({names.length})</h4>
       <div className="rotChipRow">{names.map(n=><button type="button" key={n} className="rotChip" onClick={()=>removeName(n)}>{n} ×</button>)}</div>
       <div style={{display:'flex',gap:'8px',marginTop:'10px',flexWrap:'wrap'}}>
-        <input value={nameInput} onChange={e=>setNameInput(e.target.value)} placeholder="Add a player" style={{flex:'1 1 160px',background:'#0b1118',border:'1px solid #2c3c4e',borderRadius:'9px',color:'#eaf4fb',fontSize:'.9rem',padding:'10px 12px',outline:'none'}}/>
-        <button type="button" className="secondaryBtn" onClick={addName}>Add</button>
+        <AttendanceQuickAdd onAdded={n=>setNames(p=>p.includes(n)?p:[...p,n])} onRemoved={n=>setNames(p=>p.filter(x=>x!==n))}/>
       </div>
       {!enough&&<p className="mutedText" style={{color:'#fca5a5',marginTop:'8px',fontSize:'.83rem'}}>{fmt.title} needs at least {fmt.minPlayers} players.</p>}
     </div>
