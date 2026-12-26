@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v955 Coach Lines';
+const APP_VERSION='v957 Clue Invite Question';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -12975,7 +12975,7 @@ function ToolsArchitecture({setScreen}){
         <h3>How to ask your players questions</h3>
         <p><strong>During play — ask what they noticed, not what they should do.</strong> &ldquo;What told you it was coming short?&rdquo; &middot; &ldquo;Where was their racket when you decided?&rdquo; Questions like these make the player hunt for the clue, and hunting for clues is what trains the eyes.</p>
         <p><strong>After the game — ask them to review.</strong> The debrief question on each game card: what worked, what it cost, what would you change?</p>
-        <p><strong>Clue, challenge, question.</strong> Many games now carry three coach lines in their Coach Help: a clue (where to look), a challenge (an invitation that starts &ldquo;Can you&hellip;?&rdquo; and never names the shot) and a question (what did you notice?). The idea comes from Jones, Stone, Rothwell, Otte &amp; Davids (2026), <em>Perceptual and Motor Skills</em>: a position paper, not a trial.</p>
+        <p><strong>Clue, invite, question.</strong> Many games now carry three coach lines in their Coach Help: a clue (where to look), an invite (an invitation that starts &ldquo;Can you&hellip;?&rdquo; and never names the shot) and a question (what did you notice?). The idea comes from Jones, Stone, Rothwell, Otte &amp; Davids (2026), <em>Perceptual and Motor Skills</em>: a position paper, not a trial.</p>
         <p><strong>The trap — a question that&rsquo;s really an instruction.</strong> &ldquo;Should you maybe volley that?&rdquo; isn&rsquo;t a question; it&rsquo;s &ldquo;volley it&rdquo; with a question mark, and it teaches nothing about spotting the moment. If the question contains the answer, don&rsquo;t ask it.</p>
         <p className="mutedText">Companion pieces: The Gaming Audit (attacking your rules before players do) · Habit by Rule (writing the rules) · the Modifier Engine (stacking them). The games in Time &amp; Space Lab and Patience → Urgency were built by this page&rsquo;s method.</p>
       </div>
@@ -15465,6 +15465,40 @@ function slInitialsMap(names){
   list.forEach(n=>{map[n]=counts[first(n)]>1?both(n):first(n);});
   return map;
 }
+
+/* v956 (coach, 26 Dec 14:28–14:31: "How do you mark player who are playing and those who are not?" / "how do you mark player not playing or allocating to different courts?" / "Yes"):
+   one way, in every board game with a court queue (P6), to show who is ON COURT, who is waiting and in what order,
+   and to let a player SIT OUT without touching attendance. In Ludo and Snakes & Ladders a player who is not in the
+   court queue is sitting out (nothing new is stored, so it carries through undo and to court phones);
+   Hangman marks the player (sitOut) and leaves their track alone. */
+const CB_COURT_CSS=`.cbPRow.cbOn{border-left:6px solid #4fd1a5 !important;background:#13283b !important}
+.cbPRow.cbWait{opacity:0.85}
+.cbPRow.cbOut{opacity:0.55}
+.cbPTag{display:inline-block;font-size:0.72rem;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;border-radius:6px;padding:2px 8px;margin-left:8px;vertical-align:middle;white-space:nowrap}
+.cbPTag.on{background:#1f6f54;color:#eafff6}
+.cbPTag.wait{background:#1b2c40;color:#9fc3e6;border:1px solid #2c4560}
+.cbPTag.out{background:#232a33;color:#c4ccd6;border:1px dashed #5a6676}
+.cbSitBtn{background:#0f1822;border:1px solid #2c3c4e;color:#cdd9e6;border-radius:8px;padding:5px 11px;font-size:0.8rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.cbSitBtn.back{border-color:#4fd1a5;color:#bff5e0}
+.cbSitBtn:disabled{opacity:0.4;cursor:default}`;
+function cbOrdinal(n){const v=n%100;if(v>=11&&v<=13)return n+'th';return n+(['th','st','nd','rd'][n%10]||'th');}
+/* Where player i is: on court (first two in the queue), waiting (place in line from 1), or sitting out (not in the queue). */
+function cbQueueState(i,queue){const pos=(queue||[]).indexOf(i);if(pos===0||pos===1)return {k:'on'};if(pos>1)return {k:'wait',n:pos-1};return {k:'out'};}
+/* Rows in playing order: the two on court, then the line in order, then anyone sitting out. */
+function cbCourtOrder(count,queue){const q=(queue||[]).filter(i=>i>=0&&i<count);const rest=[];for(let i=0;i<count;i++)if(!q.includes(i))rest.push(i);return [...q,...rest];}
+function cbRowClass(st){return ' cbPRow '+(st.k==='on'?'cbOn':st.k==='wait'?'cbWait':'cbOut');}
+function CourtPlayerTag({st}){
+  if(!st)return null;
+  return <><style>{CB_COURT_CSS}</style>
+    {st.k==='on'&&<span className="cbPTag on">On court</span>}
+    {st.k==='wait'&&<span className="cbPTag wait">{cbOrdinal(st.n)} up</span>}
+    {st.k==='out'&&<span className="cbPTag out">Sitting out</span>}
+  </>;
+}
+function SitOutButton({out,disabled,onClick,name}){
+  return <button type="button" className={out?'cbSitBtn back':'cbSitBtn'} disabled={!!disabled} onClick={onClick} aria-label={(out?'Bring back ':'Sit out ')+(name||'player')}>{out?'↩ Back in':'Sit out'}</button>;
+}
+
 function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId=null,seed=null,fixedBoard=null,alsoRoomId=null,scoring=false,setupChallenge='',onSetSetupChallenge=null,gameKey='',onState=null}){
   const tokShape=slCourtShapeStyle(courtLabel);
   const initialsMap=useMemo(()=>slInitialsMap((players||[]).map(n=>String(n))),[players]);
@@ -15536,6 +15570,9 @@ function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId
   const [undoStack,setUndoStack]=useState([]);
   const [rallyWins,setRallyWins]=useState({});   
 
+  /* v956: sit out = leave the court queue (one undo step); back in = join the end of the line. */
+  function slSitOut(i){if(winner!=null||awaitingConfirm||!queue.includes(i))return;setUndoStack(prev=>[...prev.slice(-29),slSnapshot()]);setQueue(q=>q.filter(x=>x!==i));}
+  function slBackIn(i){if(winner!=null||awaitingConfirm||queue.includes(i))return;setUndoStack(prev=>[...prev.slice(-29),slSnapshot()]);setQueue(q=>[...q,i]);}
   function slSnapshot(){return {rallyWins:{...rallyWins},roster:roster.map(p=>({...p})),queue:[...queue],winner,revealed:new Set(revealed),events:[...events],streak:{...streak},activeBonuses:new Set(activeBonuses),pending:{...pending},pendingChallenge:{...pendingChallenge},forfeited:{...forfeited},unshown:{...unshown}};}
   function undoMove(){if(winner!=null&&autoKeyRef.current){ladderUndoAutoRecord(autoKeyRef.current);autoKeyRef.current=null;}setUndoStack(prev=>{if(!prev.length)return prev;const s=prev[prev.length-1];if(s.rallyWins)setRallyWins(s.rallyWins);setRoster(s.roster);setQueue(s.queue);setWinner(s.winner);setRevealed(s.revealed);setEvents(s.events);setStreak(s.streak);setActiveBonuses(s.activeBonuses);setPending(s.pending||{});setPendingChallenge(s.pendingChallenge||{});setForfeited(s.forfeited||{});setUnshown(s.unshown||{});setAwaitingConfirm(null);return prev.slice(0,-1);});}
 
@@ -15789,7 +15826,7 @@ function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId
       </div>}
     </div>}
 
-    <div className="slLeaderboard">{[...roster].map((p,i)=>i).sort((a,b)=>roster[b].pos-roster[a].pos).map(i=>{const p=roster[i];return <div key={i} className={`slLbRow${(i===onA||i===onB)&&winner==null?' slLbOn':''}`}><SlToken name={p.name} color={SL_COLORS[i%SL_COLORS.length]} shapeMap={shapeMap} initials={initialsMap[p.name]}/><span className="slLbName">{p.name}{pending[i]!=null?<span style={{color:'#2e6e8e',fontWeight:700}}> ⏳ {pendingChallenge[i]?<>armed — climbs to {pending[i]} once they win and show: "{pendingChallenge[i]}"</>:<>climbs to {pending[i]} if they win next{pendingChallenge[i]?<> · must also demonstrate: "{pendingChallenge[i]}"</>:null}</>}</span>:null}</span><span className="slLbPos">Sq {p.pos}</span></div>;})}</div>
+    <div className="slLeaderboard">{(winner==null?cbCourtOrder(roster.length,queue):[...roster].map((p,i)=>i).sort((a,b)=>roster[b].pos-roster[a].pos)).map(i=>{const p=roster[i];const st=winner==null?cbQueueState(i,queue):null;return <div key={i} className={`slLbRow${st&&st.k==='on'?' slLbOn':''}${st?cbRowClass(st):''}`}><SlToken name={p.name} color={SL_COLORS[i%SL_COLORS.length]} shapeMap={shapeMap} initials={initialsMap[p.name]}/><span className="slLbName">{p.name}<CourtPlayerTag st={st}/>{pending[i]!=null?<span style={{color:'#2e6e8e',fontWeight:700}}> ⏳ {pendingChallenge[i]?<>armed — climbs to {pending[i]} once they win and show: "{pendingChallenge[i]}"</>:<>climbs to {pending[i]} if they win next{pendingChallenge[i]?<> · must also demonstrate: "{pendingChallenge[i]}"</>:null}</>}</span>:null}</span><span className="slLbPos">Sq {p.pos}</span>{st&&<SitOutButton out={st.k==='out'} name={p.name} disabled={!!awaitingConfirm} onClick={()=>st.k==='out'?slBackIn(i):slSitOut(i)}/>}</div>;})}</div>
 
     {!scoring&&<div className="slBoard" style={{gridTemplateColumns:`repeat(${cols},1fr)`}}>
       {grid.flat().map((n,idx)=>{
@@ -17769,7 +17806,8 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
   const activeCount=entities.filter(e=>!e.eliminated).length;
   const winner=entities.length>1&&activeCount===1?entities.find(e=>!e.eliminated):null;
 
-  const activeIds=entities.filter(e=>!e.eliminated).map(e=>e.id);
+  /* v956: a player sitting out keeps their track but leaves the court queue; only between rallies, never during their appeal or Governor's Stay. */
+  const activeIds=entities.filter(e=>!e.eliminated&&!e.sitOut).map(e=>e.id);
 
   const [queue,setQueue]=useState(()=>seed?(seed.queue||hangmanShuffle(activeIds)):hangmanShuffle(activeIds));
   useEffect(()=>{
@@ -17794,6 +17832,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
     ladderAutoRecordGame(key,'Hangman Squash'+(courtLabel?' \u2014 '+courtLabel:''),names.map(n=>({player:n,wins:ladderWins[n]||0})));
   },[entities]);
 
+  function hmSitOut(id,out){const e=entities.find(x=>x.id===id);if(!e||e.eliminated||e.appeal||e.escapePending)return;pushUndo();setEntities(prev=>prev.map(x=>x.id===id?{...x,sitOut:out}:x));}
   function nextPairing(){setQueue(prev=>[...prev.slice(2),...prev.slice(0,2)]);}
   const pairA=pairing[0]?entities.find(e=>e.id===pairing[0]):null;
   const pairB=pairing[1]?entities.find(e=>e.id===pairing[1]):null;
@@ -17928,7 +17967,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
   useEffect(()=>{
     if(!project)return;
     const payload={type:'hangmansquash',standard:hmStd,appealBlind,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,courtLabel,queue,
-      entities:entities.map(e=>({name:e.name,steps:e.steps,eliminated:e.eliminated,escapePending:e.escapePending,escapeUsed:!!e.escapeUsed,windowResults:e.windowResults,attempted:e.attempted,protect:e.protect||0,appeal:e.appeal||null,appealUsed:!!e.appealUsed,appealUnit:e.appealUnit||'rally',justFreed:e.justFreed||false,recent:e.recent||[],conduct:e.conduct||0,conductFlash:e.conductFlash||false,appealReveal:e.appealReveal||null,appealLostHigh:e.appealLostHigh||false})),
+      entities:entities.map(e=>({name:e.name,steps:e.steps,eliminated:e.eliminated,escapePending:e.escapePending,escapeUsed:!!e.escapeUsed,windowResults:e.windowResults,attempted:e.attempted,protect:e.protect||0,appeal:e.appeal||null,appealUsed:!!e.appealUsed,appealUnit:e.appealUnit||'rally',justFreed:e.justFreed||false,recent:e.recent||[],conduct:e.conduct||0,conductFlash:e.conductFlash||false,appealReveal:e.appealReveal||null,appealLostHigh:e.appealLostHigh||false,sitOut:!!e.sitOut})),
       winnerName:winner?winner.name:null,eliminationLog};
     writeLivePlayerRoom(roomId||getHangmanLiveRoomId(),'hangmansquash',payload);
   },[appealBlind,project,entities,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,eliminationLog,roomId,courtLabel,winner,queue]);
@@ -17994,22 +18033,24 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
     </div>}
 
     <div className="hsTracks">
-      {entities.map(e=>{
+      {(winner?entities:[...entities].sort((x,y)=>{const r=e=>e.eliminated?3000:e.sitOut?2000:(queue.indexOf(e.id)<0?1000:queue.indexOf(e.id));return r(x)-r(y);})).map(e=>{
         const status=hangmanStatusLabel(e);
         const wins=(e.windowResults||[]).filter(r=>r==='met'||r==='won').length;
         const losses=(e.windowResults||[]).filter(r=>r==='lost').length;
         const windowNote=(!e.eliminated&&!e.escapePending&&seriesLength>1)?` · ${e.windowResults.length}/${seriesLength} played (${wins}W–${losses}L)${e.attempted?' · attempted ✓':''}`:'';
         const inPairing=pairing.includes(e.id);
         const waiting=!e.eliminated&&!e.escapePending&&!inPairing;
-        return <div key={e.id} className={`hsTrackCard${e.eliminated?' eliminated':''}${e.escapePending?' escapePending':''}`}>
+        const st=(!teamMode&&!winner&&!e.eliminated)?(e.sitOut?{k:'out'}:cbQueueState(e.id,queue)):null;
+        return <div key={e.id} className={`hsTrackCard${e.eliminated?' eliminated':''}${e.escapePending?' escapePending':''}${st?cbRowClass(st):''}`}>
           <div className="hsFigureBox"><HangmanFigure steps={e.steps} danger={!e.eliminated&&(e.escapePending||e.steps>=HANGMAN_ESCAPE_STEP)}/></div>
           <div className="hsTrackInfo">
-            <div className="hsTrackName">{e.name}{waiting?' · waiting':''}</div>
+            <div className="hsTrackName">{e.name}{teamMode&&waiting?' · waiting':''}{!teamMode&&!winner&&!e.eliminated&&<CourtPlayerTag st={e.sitOut?{k:'out'}:cbQueueState(e.id,queue)}/>}</div>
             <div className={`hsTrackStatus ${status.cls}`}>{status.text}{windowNote}</div>
           </div>
           {e.escapePending&&!inPairing&&<div className="mutedText" style={{fontSize:'0.85rem'}}>Governor’s Stay rally when next on court.</div>}
           {!winner&&!e.eliminated&&!e.escapePending&&!e.appealUsed&&!e.appeal&&(e.steps===4||e.steps===5)&&!hmCanAppeal(e)&&<div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>⚖️ Appeal locked — {e.name} must win a rally on this step to unlock it.</div>}
           {!winner&&!e.eliminated&&<button type="button" className="hsModeBtn" style={{padding:'4px 10px',minWidth:0,fontSize:'0.8rem'}} title="Obviously not trying (e.g. deliberate tins): 1st = warning, 2nd = loses the appeal (or a step if no appeal is left)" onClick={()=>conductCall(e.id)}>⚠️ Conduct{e.conduct?` (${e.conduct})`:''}</button>}
+          {st&&<SitOutButton out={!!e.sitOut} name={e.name} disabled={!!(e.appeal||e.escapePending)} onClick={()=>hmSitOut(e.id,!e.sitOut)}/>}
           {!winner&&!e.eliminated&&!e.escapePending&&!e.appealUsed&&!e.appeal&&!(e.protect>0)&&(e.steps===4||e.steps===5)&&hmCanAppeal(e)&&<div className="hsTrackBtns" style={{flexDirection:'column',alignItems:'stretch'}}>
             <div className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{e.steps===5?'⚖️⚖️ High-stakes appeal: win → back to the start; lose → no Governor’s Stay.':'⚖️ Appeal: win → back 2 steps. Or wait for step 5: bigger prize, bigger risk.'} {e.name} calls a floor zone — tap it on the court.</div>
             {appealBlind&&<div className="mutedText" style={{fontSize:'0.8rem'}}>🤫 Blind: {e.name} tells you the zone quietly — tap it without saying it.</div>}
@@ -18999,7 +19040,7 @@ const LIGHT_CONSTRAINTS=[
   {title:'Don’t Boast Good Length — play on',rule:'Every boast counts: you lose 1 point and your opponent gets +1. Play on.',home:'Common Game Errors',cls:'errors',card:()=>seriesCgeCard('cge-boast',{boastMode:'playon',boastBonus:1,boastPen:1})},
   {title:'Move Them, Don’t Feed Them — coach call',rule:'The coach calls a ball played straight at the opponent: +1 to the opponent, play on.',home:'Common Game Errors',cls:'errors',card:()=>seriesCgeCard('cge-space',{score:2})}
 ];
-/* v955 (coach, 25–26 Dec): Clue · Challenge · Question lines in each game's Coach Help.
+/* v955 (coach, 25–26 Dec): Clue · Invite · Question lines in each game's Coach Help (v957, coach 26 Dec 14:53: the middle line is labelled "Invite" so that "challenge" only ever means a scored bonus target; the data field is still called challenge).
    Source idea: Jones, Stone, Rothwell, Otte & Davids (2026), Perceptual and Motor Skills — a position paper.
    Coach-spoken, never on the player display. One shared block (P6): every Coach Help that knows its game id
    shows that game's set. Rules agreed with the coach: no blame for a position the player was forced into
@@ -19079,17 +19120,17 @@ function CoachCCQ({id,title,box}){
   if(!e)return null;
   const body=<div className="ccq">
     <style>{CCQ_CSS}</style>
-    {!box&&<div className="ccqHead">Clue · Challenge · Question</div>}
+    {!box&&<div className="ccqHead">Clue · Invite · Question</div>}
     <div className="ccqSub">For the coach to say to the players. Not shown on the player screen.</div>
     {e.note&&<p className="ccqNote">{e.note}</p>}
     {e.sets.map((x,i)=><div key={i}>
       {x.role&&<div className="ccqRole">{x.role}</div>}
       {x.clue&&<p><strong>Clue:</strong> {x.clue}</p>}
-      {x.challenge&&<p><strong>Challenge:</strong> {x.challenge}</p>}
+      {x.challenge&&<p><strong>Invite:</strong> {x.challenge}</p>}
       {x.question&&<p><strong>Question:</strong> {x.question}</p>}
     </div>)}
   </div>;
-  return box?<details className="ccqBox"><summary>Coach Help: Clue · Challenge · Question</summary>{body}</details>:body;
+  return box?<details className="ccqBox"><summary>Coach Help: Clue · Invite · Question</summary>{body}</details>:body;
 }
 
 function SeriesPage({title,intro,items,related,numbered,onAdd,openFamily,ccq}){
@@ -28370,6 +28411,9 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
     ladderAutoRecordGame(key,'Ludo Squash'+(courtLabel?' \u2014 '+courtLabel:''),names.map(n=>({player:n,wins:ladderWins[n]||0})));
   },[winner]);
 
+  /* v956: sit out = leave the court queue (one undo step); back in = join the end of the line. */
+  function sitOut(i){if(winner!=null||pendingRally||!queue.includes(i))return;setUndoStack(prev=>[...prev.slice(-29),snapshot()]);setQueue(q=>q.filter(x=>x!==i));}
+  function backIn(i){if(winner!=null||pendingRally||queue.includes(i))return;setUndoStack(prev=>[...prev.slice(-29),snapshot()]);setQueue(q=>[...q,i]);}
   function resetGame(){setRoster(ludoDefaultRoster(players));setQueue(players.map((_,i)=>i));setWinner(null);setPending({});setEvents([]);setPendingRally(null);setUndoStack([]);}
 
   function startRally(slot){
@@ -28511,16 +28555,18 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
     {winner!=null&&<div className="ludoWinBanner">🏆 {roster[winner].name} gets all 4 pieces Home and wins!</div>}
 
     <div className="ludoLeaderboard">
-      {[...roster].map((p,i)=>i).sort((a,b)=>{
+      {(winner==null?cbCourtOrder(roster.length,queue):[...roster].map((p,i)=>i).sort((a,b)=>{
         const score=idx=>roster[idx].pieces.reduce((s,pc)=>s+Math.max(0,pc.d)+1,0);
         return score(b)-score(a);
-      }).map(i=>{
+      })).map(i=>{
         const p=roster[i];
         const threats=pending[i]?pending[i].length:0;
-        return <div key={i} className={`ludoLbRow${(i===onA||i===onB)&&winner==null?' ludoLbOn':''}`}>
+        const st=winner==null?cbQueueState(i,queue):null;
+        return <div key={i} className={`ludoLbRow${st&&st.k==='on'?' ludoLbOn':''}${st?cbRowClass(st):''}`}>
           <b className="ludoTok" style={{background:LUDO_COLORS[i%LUDO_COLORS.length]}}>{(p.name||'P')[0].toUpperCase()}</b>
-          <span className="ludoLbName">{p.name}{threats>0?<span className="ludoLbThreat"> ⚠ {threats} piece{threats===1?'':'s'} threatened</span>:null}</span>
+          <span className="ludoLbName">{p.name}<CourtPlayerTag st={st}/>{threats>0?<span className="ludoLbThreat"> ⚠ {threats} piece{threats===1?'':'s'} threatened</span>:null}</span>
           <div className="ludoPieces">{p.pieces.map((pc,pi)=><span key={pi} className={`ludoPieceChip${pc.d>=LUDO_FINISH?' home':pc.d>=LUDO_LOOP_LEN?' stretch':''}`}>{ludoPieceLabel(pc.d)}</span>)}</div>
+          {st&&<SitOutButton out={st.k==='out'} name={p.name} disabled={!!pendingRally} onClick={()=>st.k==='out'?backIn(i):sitOut(i)}/>}
         </div>;
       })}
     </div>
@@ -28574,6 +28620,8 @@ function LudoSquashGame({setSession,setScreen}={}){
   const [copiedRaceLink,setCopiedRaceLink]=useState(false);
   const [allocMode,setAllocMode]=useState(()=>savedSetup.allocMode||'auto');
   const [manualAssign,setManualAssign]=useState(()=>savedSetup.manualAssign||{});
+  /* v956: the fewest courts (up to 6) that keep every court at 4 players or fewer */
+  const ludoSplitTo=Math.min(6,Math.max(1,Math.ceil(presentsObj.length/4)));
   function assignPlayerToCourt(name,ci){setManualAssign(prev=>({...prev,[name]:ci}));}
   const base=useMemo(()=>{const cm=getCourtModeFromUrl();return cm?cm.host:getLudoLiveRoomId();},[]);
   useEffect(()=>{
@@ -28757,7 +28805,11 @@ function LudoSquashGame({setSession,setScreen}={}){
         </div>
         <p className="mutedText" style={{marginTop:'6px'}}>{competitionMode==='separate'?'Each court runs its own independent race — unrelated games.':'Every court plays the identical board and constraint; whoever gets all 4 pieces Home first on ANY court wins the whole race.'}</p>
       </div>
-      {usingAttendance&&<div style={{marginTop:'4px'}}>
+    </div>}
+
+    {/* v956: court allocation shows with any number of courts (manual: anyone left unassigned sits out) */}
+    {usingAttendance&&<div className="ludoSettings" style={{alignItems:'flex-start',flexDirection:'column'}}>
+      <div>
         <strong>Court allocation:</strong>
         <div className="ludoModeStrip" style={{marginTop:'8px'}}>
           <button type="button" className={allocMode==='auto'?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} onClick={()=>setAllocMode('auto')}>Auto — ranked by level</button>
@@ -28770,12 +28822,12 @@ function LudoSquashGame({setSession,setScreen}={}){
             <div style={{display:'flex',gap:'4px'}}>{Array.from({length:courtCount}).map((_,ci)=><button type="button" key={ci} className={manualAssign[name]===ci?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} style={{minWidth:'0',flex:'none',padding:'6px 10px',fontSize:'0.8rem'}} onClick={()=>assignPlayerToCourt(name,ci)}>C{ci+1}</button>)}</div>
           </div>)}
         </div>}
-      </div>}
+      </div>
     </div>}
 
     {courts>1&&<div className="ludoCourtTabs">{allocation.map((g,i)=><button type="button" key={i} className={i===active?'ludoCourtTab ludoCourtTabOn':'ludoCourtTab'} onClick={()=>setActiveCourt(i)}>Court {i+1} <span>({g.length})</span></button>)}</div>}
 
-    {usingAttendance&&<div className="ludoAllocation">{allocation.map((g,i)=><div key={i} className={i===active?'ludoAllocRow ludoAllocRowOn':'ludoAllocRow'}><strong>Court {i+1}</strong><span>{g.join(' · ')||'—'}{g.length>4?' — ⚠ max 4 players/colours per court, add more courts to split further':''}</span></div>)}</div>}
+    {usingAttendance&&<div className="ludoAllocation">{allocation.map((g,i)=><div key={i} className={i===active?'ludoAllocRow ludoAllocRowOn':'ludoAllocRow'}><strong>Court {i+1}</strong><span>{g.join(' · ')||'—'}{g.length>4?<> — ⚠ max 4 players per court (4 piece colours).{ludoSplitTo>courtCount?<> <button type="button" className="ludoModeBtn ludoModeBtnOn" style={{minWidth:0,flex:'none',padding:'5px 11px',marginLeft:'6px'}} onClick={()=>{setAllocMode('auto');setCourtCount(ludoSplitTo);setActiveCourt(0);}}>Split into {ludoSplitTo} courts (by level)</button></>:' Add more courts to split further.'}</>:''}</span></div>)}</div>}
 
     {allocation.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {courts>1&&handedOff.has(i+1)
