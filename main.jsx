@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v957 Clue Invite Question';
+const APP_VERSION='v958 Who Plays Where';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -6387,10 +6387,7 @@ function PatienceUrgencyPanel({setScreen,onBack,follow,setSession}){
           {courtCount>1&&<Seg value={allocMode} onChange={setAllocMode} options={[{v:'auto',l:'By level'},{v:'manual',l:'By hand'}]}/>}
         </div>}
         {courtCount>1&&allocMode==='auto'&&<div className="mutedText" style={{marginTop:'4px'}}>Top group to Court 1, next to Court 2, using the levels in the player list.</div>}
-        {courtCount>1&&allocMode==='manual'&&<div style={{marginTop:'6px'}}>
-          {roster.map(n=><div key={n} style={{display:'flex',alignItems:'center',gap:'8px',padding:'3px 0'}}><span style={{color:'#eaf4fb',minWidth:'110px'}}>{n}</span><div style={{display:'flex',gap:'4px'}}>{Array.from({length:courtCount}).map((_,ci)=><button key={ci} type="button" className={manualAssign[n]===ci?'primaryBtn':'secondaryBtn'} style={{padding:'4px 9px',fontSize:'.8rem'}} onClick={()=>setManualAssign(m=>({...m,[n]:ci}))}>C{ci+1}</button>)}</div></div>)}
-          {unassigned.length>0&&<div className="mutedText">Unassigned: {unassigned.join(', ')}</div>}
-        </div>}
+        {courtCount>1&&allocMode==='manual'&&<ManualCourtPicker names={roster} courtCount={courtCount} assign={manualAssign} onAssign={(n,ci)=>setManualAssign(m=>cbSetAssign(m,n,ci))}/>}
         {!follow&&<div style={{marginTop:'8px'}}>{allocation.map((g,ci)=><div key={ci} className="mutedText" style={{color:playable(ci)?'#cfe0ee':'#a35b5b'}}>{allocation.length>1?'Court '+(ci+1)+': ':''}{g.length?g.join(', '):'nobody'}{!playable(ci)?' · needs two players':g.length>2?' · rotating':''}</div>)}</div>}
         {!follow&&courtCount>1&&<div style={{marginTop:'10px',padding:'10px',borderRadius:'12px',background:'#0d1620',border:'1px solid #2c3c4e'}}>
           <div style={{color:'#eaf4fb',fontWeight:800}}>Court devices</div>
@@ -15499,6 +15496,47 @@ function SitOutButton({out,disabled,onClick,name}){
   return <button type="button" className={out?'cbSitBtn back':'cbSitBtn'} disabled={!!disabled} onClick={onClick} aria-label={(out?'Bring back ':'Sit out ')+(name||'player')}>{out?'↩ Back in':'Sit out'}</button>;
 }
 
+
+/* v958 (coach, 26 Dec 14:59, Ludo screenshot: "Still can't undo a player selection"): one shared "who plays where"
+   control for every game with manual court allocation (P6). One court: Playing / Not playing (everyone starts as
+   playing). Two or more courts: C1, C2… and Not playing; tapping the lit court again also takes the player off.
+   Never changes attendance. `extra(name)` adds per-row buttons a game needs (Hangman's team A/B). */
+const CB_MC_CSS=`.cbMc{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.cbMc .cbMcSum{margin:0;color:#eaf4fb;font-weight:700}
+.cbMc .cbMcOut{margin:0;color:#9fb6cf}
+.cbMc .cbMcHint{margin:0;color:#8aa0b6;font-size:0.82rem}
+.cbMcRow{display:flex;align-items:center;gap:8px;background:#0b1118;border:1px solid #223044;border-radius:8px;padding:6px 10px;flex-wrap:wrap}
+.cbMcRow .cbMcName{font-size:0.9rem;color:#cdd9e6;flex:1 1 auto}
+.cbMcRow.cbMcOff .cbMcName{color:#7d8ea1}
+.cbMcBtns{display:flex;gap:4px;flex-wrap:wrap}
+.cbMcBtn{background:#0f1822;border:1px solid #2c3c4e;color:#cdd9e6;border-radius:8px;padding:6px 11px;font-size:0.82rem;font-weight:700;cursor:pointer;min-width:0}
+.cbMcBtn.on{background:#1f4f6e;border-color:#4fa3d1;color:#eaf4fb}
+.cbMcBtn.off.on{background:#2a2f37;border-color:#7d8ea1;color:#eaf4fb}`;
+function cbManualAllIn(names,prev){const next={...(prev||{})};(names||[]).forEach(n=>{if(next[n]==null)next[n]=0;});return next;}
+function cbSetAssign(prev,name,ci){const next={...(prev||{})};if(ci==null)delete next[name];else next[name]=ci;return next;}
+function ManualCourtPicker({names=[],courtCount=1,assign={},onAssign,extra}){
+  const one=courtCount<=1;
+  const on=n=>assign[n]!=null&&assign[n]<courtCount;
+  const groups=Array.from({length:Math.max(1,courtCount)},(_,ci)=>names.filter(n=>assign[n]===ci));
+  const out=names.filter(n=>!on(n));
+  return <div className="cbMc"><style>{CB_MC_CSS}</style>
+    {one?<p className="cbMcSum">Playing ({groups[0].length}): {groups[0].join(', ')||'nobody yet'}</p>
+      :groups.map((g,ci)=><p key={ci} className="cbMcSum">Court {ci+1} ({g.length}): {g.join(', ')||'nobody yet'}</p>)}
+    {out.length>0&&<p className="cbMcOut">Not playing: {out.join(', ')}</p>}
+    <p className="cbMcHint">{one?'Tap Not playing to leave someone out, Playing to bring them back.':'Tap a court to put a player on it. Tap it again, or Not playing, to take them off.'} This doesn't change attendance.</p>
+    {names.map(n=><div key={n} className={on(n)?'cbMcRow':'cbMcRow cbMcOff'}>
+      <span className="cbMcName">{n}</span>
+      {extra&&extra(n)}
+      <div className="cbMcBtns">
+        {one
+          ?<button type="button" className={on(n)?'cbMcBtn on':'cbMcBtn'} onClick={()=>onAssign(n,0)}>Playing</button>
+          :Array.from({length:courtCount}).map((_,ci)=><button type="button" key={ci} className={assign[n]===ci?'cbMcBtn on':'cbMcBtn'} onClick={()=>onAssign(n,assign[n]===ci?null:ci)}>C{ci+1}</button>)}
+        <button type="button" className={on(n)?'cbMcBtn off':'cbMcBtn off on'} onClick={()=>onAssign(n,null)}>Not playing</button>
+      </div>
+    </div>)}
+  </div>;
+}
+
 function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId=null,seed=null,fixedBoard=null,alsoRoomId=null,scoring=false,setupChallenge='',onSetSetupChallenge=null,gameKey='',onState=null}){
   const tokShape=slCourtShapeStyle(courtLabel);
   const initialsMap=useMemo(()=>slInitialsMap((players||[]).map(n=>String(n))),[players]);
@@ -16134,20 +16172,7 @@ function SnakesLaddersGame({setSession,setScreen}={}){
           <button type="button" className={allocMode==='auto'?'slModeBtn slModeBtnOn':'slModeBtn'} onClick={()=>setAllocMode('auto')}>{courtCount===1?'Everyone present plays':'Auto — ranked by level (top group → Court 1, next → Court 2…)'}</button>
           <button type="button" className={allocMode==='manual'?'slModeBtn slModeBtnOn':'slModeBtn'} onClick={()=>{if(courtCount===1&&allocMode!=='manual'){setManualAssign(prev=>{const next={...prev};presentsObj.map(p=>playerDisplayName(p)).forEach(n=>{if(next[n]==null)next[n]=0;});return next;});}setAllocMode('manual');}}>{courtCount===1?'Pick who plays':'Manual — I’ll allocate'}</button>
         </div>
-        {allocMode==='manual'&&<div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'6px'}}>
-          {courtCount===1&&<p style={{margin:0,color:'#eaf4fb',fontWeight:700}}>Playing ({(allocation[0]||[]).length}): {(allocation[0]||[]).join(', ')||'nobody yet'}</p>}
-          {unassigned.length>0&&<p className="mutedText" style={{margin:0}}>{courtCount===1?'Sitting out: ':'Unassigned: '}{unassigned.join(', ')}</p>}
-          {courtCount===1&&<p className="mutedText" style={{fontSize:'0.82rem'}}>Everyone starts as playing — tap Not playing to leave someone out. This doesn't touch the attendance register.</p>}
-          {presentsObj.map(p=>playerDisplayName(p)).map(name=><div key={name} style={{display:'flex',alignItems:'center',gap:'8px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'6px 10px'}}>
-            <span style={{fontSize:'0.85rem',color:'#cdd9e6',flex:'1 1 auto'}}>{name}</span>
-            <div style={{display:'flex',gap:'4px'}}>{courtCount===1
-              ?<>
-                <button type="button" className={manualAssign[name]===0?'slModeBtn slModeBtnOn':'slModeBtn'} style={{minWidth:'0',flex:'none',padding:'6px 10px',fontSize:'0.8rem'}} onClick={()=>assignPlayerToCourt(name,0)}>Playing</button>
-                <button type="button" className={manualAssign[name]==null?'slModeBtn slModeBtnOn':'slModeBtn'} style={{minWidth:'0',flex:'none',padding:'6px 10px',fontSize:'0.8rem'}} onClick={()=>assignPlayerToCourt(name,null)}>Not playing</button>
-              </>
-              :Array.from({length:courtCount}).map((_,ci)=><button type="button" key={ci} className={manualAssign[name]===ci?'slModeBtn slModeBtnOn':'slModeBtn'} style={{minWidth:'0',flex:'none',padding:'6px 10px',fontSize:'0.8rem'}} onClick={()=>assignPlayerToCourt(name,ci)}>C{ci+1}</button>)}</div>
-          </div>)}
-        </div>}
+        {allocMode==='manual'&&<ManualCourtPicker names={presentsObj.map(p=>playerDisplayName(p))} courtCount={courtCount} assign={manualAssign} onAssign={assignPlayerToCourt}/>}
       </div>}
     {!usingAttendance&&<div className="slManualNames">
       <p className="mutedText">Mark players present in the Players screen to auto-split them across courts. For now, name them here:</p>
@@ -18448,7 +18473,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
   },[appealBlind,courtCount,manualCount,manualNames,teamMode,teamOf,teamAcross,hmtTeams,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,allocMode,manualAssign]);
 
   function setTeam(name,t){setTeamOf(prev=>({...prev,[name]:t}));}
-  function assignPlayerToCourt(name,ci){setManualAssign(prev=>({...prev,[name]:ci}));}
+  function assignPlayerToCourt(name,ci){setManualAssign(prev=>cbSetAssign(prev,name,ci));}
 
   /* v953: the shared quick add (AttendanceQuickAdd) writes attendance; this game re-reads it, and follows any quick add made elsewhere */
   function quickAddPlayer(){try{setPresentsObj((JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name));}catch{}}
@@ -18704,20 +18729,10 @@ function HangmanSquashGame({setSession,setScreen}={}){
       {usingAttendance&&!teamAcross&&<div style={{marginTop:'10px'}}>
         <strong>Court allocation:</strong>
         <div className="hsModeRow" style={{marginTop:'8px'}}>
-          <button type="button" className={allocMode==='auto'?'hsModeBtn on':'hsModeBtn'} onClick={()=>setAllocMode('auto')}>Auto — ranked by level</button>
-          <button type="button" className={allocMode==='manual'?'hsModeBtn on':'hsModeBtn'} onClick={()=>setAllocMode('manual')}>Manual — I'll allocate</button>
+          <button type="button" className={allocMode==='auto'?'hsModeBtn on':'hsModeBtn'} onClick={()=>setAllocMode('auto')}>{courtCount===1?'Everyone present plays':'Auto — ranked by level'}</button>
+          <button type="button" className={allocMode==='manual'?'hsModeBtn on':'hsModeBtn'} onClick={()=>{if(courtCount===1&&allocMode!=='manual')setManualAssign(prev=>cbManualAllIn(presentsObj.map(p=>playerDisplayName(p)),prev));setAllocMode('manual');}}>{courtCount===1?'Pick who plays':'Manual — I\'ll allocate'}</button>
         </div>
-        {allocMode==='manual'&&<div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'6px'}}>
-          {unassigned.length>0&&<p className="mutedText" style={{color:'#2e6e8e'}}>Unassigned: {unassigned.join(', ')}</p>}
-          {presentsObj.map(p=>playerDisplayName(p)).map(name=><div key={name} className="hsPlayerRow">
-            <span style={{fontSize:'0.85rem',color:'#cdd9e6',flex:'1 1 auto'}}>{name}</span>
-            {teamMode&&<>
-              <button type="button" className={(teamOf[name]||'A')==='A'?'hsTeamBtn on':'hsTeamBtn'} onClick={()=>setTeam(name,'A')}>A</button>
-              <button type="button" className={teamOf[name]==='B'?'hsTeamBtn on':'hsTeamBtn'} onClick={()=>setTeam(name,'B')}>B</button>
-            </>}
-            <div style={{display:'flex',gap:'4px'}}>{Array.from({length:courtCount}).map((_,ci)=><button type="button" key={ci} className={manualAssign[name]===ci?'hsTeamBtn on':'hsTeamBtn'} onClick={()=>assignPlayerToCourt(name,ci)}>C{ci+1}</button>)}</div>
-          </div>)}
-        </div>}
+        {allocMode==='manual'&&<ManualCourtPicker names={presentsObj.map(p=>playerDisplayName(p))} courtCount={courtCount} assign={manualAssign} onAssign={assignPlayerToCourt} extra={n=>teamMode?<div className="cbMcBtns"><button type="button" className={(teamOf[n]||'A')==='A'?'hsTeamBtn on':'hsTeamBtn'} onClick={()=>setTeam(n,'A')}>A</button><button type="button" className={teamOf[n]==='B'?'hsTeamBtn on':'hsTeamBtn'} onClick={()=>setTeam(n,'B')}>B</button></div>:null}/>}
         {allocMode==='auto'&&teamMode&&<div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'6px'}}>
           <p className="mutedText" style={{margin:0}}>Assign each present player to Team A or B — teams apply within whichever court they land on.</p>
           {presentsObj.map(p=>playerDisplayName(p)).map(name=><div key={name} className="hsPlayerRow">
@@ -28622,7 +28637,7 @@ function LudoSquashGame({setSession,setScreen}={}){
   const [manualAssign,setManualAssign]=useState(()=>savedSetup.manualAssign||{});
   /* v956: the fewest courts (up to 6) that keep every court at 4 players or fewer */
   const ludoSplitTo=Math.min(6,Math.max(1,Math.ceil(presentsObj.length/4)));
-  function assignPlayerToCourt(name,ci){setManualAssign(prev=>({...prev,[name]:ci}));}
+  function assignPlayerToCourt(name,ci){setManualAssign(prev=>cbSetAssign(prev,name,ci));}
   const base=useMemo(()=>{const cm=getCourtModeFromUrl();return cm?cm.host:getLudoLiveRoomId();},[]);
   useEffect(()=>{
     try{localStorage.setItem(LUDO_SETUP_KEY,JSON.stringify({courtCount,manualCount,manualNames,objectiveGroup,objective,difficulty,captureOn,mode,competitionMode,allocMode,manualAssign}));}catch{}
@@ -28812,16 +28827,10 @@ function LudoSquashGame({setSession,setScreen}={}){
       <div>
         <strong>Court allocation:</strong>
         <div className="ludoModeStrip" style={{marginTop:'8px'}}>
-          <button type="button" className={allocMode==='auto'?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} onClick={()=>setAllocMode('auto')}>Auto — ranked by level</button>
-          <button type="button" className={allocMode==='manual'?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} onClick={()=>setAllocMode('manual')}>Manual — I'll allocate</button>
+          <button type="button" className={allocMode==='auto'?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} onClick={()=>setAllocMode('auto')}>{courtCount===1?'Everyone present plays':'Auto — ranked by level'}</button>
+          <button type="button" className={allocMode==='manual'?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} onClick={()=>{if(courtCount===1&&allocMode!=='manual')setManualAssign(prev=>cbManualAllIn(presentsObj.map(p=>playerDisplayName(p)),prev));setAllocMode('manual');}}>{courtCount===1?'Pick who plays':'Manual — I\'ll allocate'}</button>
         </div>
-        {allocMode==='manual'&&<div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'6px'}}>
-          {unassigned.length>0&&<p className="mutedText" style={{color:'#2e6e8e'}}>Unassigned: {unassigned.join(', ')}</p>}
-          {presentsObj.map(p=>playerDisplayName(p)).map(name=><div key={name} style={{display:'flex',alignItems:'center',gap:'8px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'6px 10px'}}>
-            <span style={{fontSize:'0.85rem',color:'#cdd9e6',flex:'1 1 auto'}}>{name}</span>
-            <div style={{display:'flex',gap:'4px'}}>{Array.from({length:courtCount}).map((_,ci)=><button type="button" key={ci} className={manualAssign[name]===ci?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} style={{minWidth:'0',flex:'none',padding:'6px 10px',fontSize:'0.8rem'}} onClick={()=>assignPlayerToCourt(name,ci)}>C{ci+1}</button>)}</div>
-          </div>)}
-        </div>}
+        {allocMode==='manual'&&<ManualCourtPicker names={presentsObj.map(p=>playerDisplayName(p))} courtCount={courtCount} assign={manualAssign} onAssign={assignPlayerToCourt}/>}
       </div>
     </div>}
 
@@ -29581,7 +29590,7 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
   const [manualAssign,setManualAssign]=useState(()=>savedSetup.manualAssign||{});
   const [teamAssignOverrides,setTeamAssignOverrides]=useState(()=>savedSetup.teamAssignOverrides||{});
   const [fixedChallenges,setFixedChallenges]=useState(()=>ncBoardPicks('Technical',false));
-  function assignPlayerToCourt(name,ci){setManualAssign(prev=>({...prev,[name]:ci}));}
+  function assignPlayerToCourt(name,ci){setManualAssign(prev=>cbSetAssign(prev,name,ci));}
   const base=useMemo(()=>{const cm=getCourtModeFromUrl();return cm?cm.host:getNcLiveRoomId();},[]);
 
   useEffect(()=>{setFixedChallenges(ncBoardPicks(mode,requireChallenge));},[mode,requireChallenge]);
@@ -29783,16 +29792,10 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
       {usingAttendance&&<div style={{marginTop:'4px'}}>
         <strong>Court allocation:</strong>
         <div className="ncModeStrip" style={{marginTop:'8px'}}>
-          <button type="button" className={allocMode==='auto'?'ncModeBtn ncModeBtnOn':'ncModeBtn'} onClick={()=>setAllocMode('auto')}>Auto — ranked by level</button>
-          <button type="button" className={allocMode==='manual'?'ncModeBtn ncModeBtnOn':'ncModeBtn'} onClick={()=>setAllocMode('manual')}>Manual — I'll allocate</button>
+          <button type="button" className={allocMode==='auto'?'ncModeBtn ncModeBtnOn':'ncModeBtn'} onClick={()=>setAllocMode('auto')}>{courtCount===1?'Everyone present plays':'Auto — ranked by level'}</button>
+          <button type="button" className={allocMode==='manual'?'ncModeBtn ncModeBtnOn':'ncModeBtn'} onClick={()=>{if(courtCount===1&&allocMode!=='manual')setManualAssign(prev=>cbManualAllIn(presentsObj.map(p=>playerDisplayName(p)),prev));setAllocMode('manual');}}>{courtCount===1?'Pick who plays':'Manual — I\'ll allocate'}</button>
         </div>
-        {allocMode==='manual'&&<div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'6px'}}>
-          {unassigned.length>0&&<p className="mutedText" style={{color:'#2e6e8e'}}>Unassigned: {unassigned.join(', ')}</p>}
-          {presentsObj.map(p=>playerDisplayName(p)).map(name=><div key={name} style={{display:'flex',alignItems:'center',gap:'8px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'6px 10px'}}>
-            <span style={{fontSize:'0.85rem',color:'#cdd9e6',flex:'1 1 auto'}}>{name}</span>
-            <div style={{display:'flex',gap:'4px'}}>{Array.from({length:courtCount}).map((_,ci)=><button type="button" key={ci} className={manualAssign[name]===ci?'ncModeBtn ncModeBtnOn':'ncModeBtn'} style={{minWidth:'0',flex:'none',padding:'6px 10px',fontSize:'0.8rem'}} onClick={()=>assignPlayerToCourt(name,ci)}>C{ci+1}</button>)}</div>
-          </div>)}
-        </div>}
+        {allocMode==='manual'&&<ManualCourtPicker names={presentsObj.map(p=>playerDisplayName(p))} courtCount={courtCount} assign={manualAssign} onAssign={assignPlayerToCourt}/>}
       </div>}
     </div>}
 
