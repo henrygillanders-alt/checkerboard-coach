@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v961 Ludo To Home';
+const APP_VERSION='v962 Ludo Game Settings';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -28306,6 +28306,18 @@ function ludoRules(settings){
     captureOn?'Every landing on another piece \u2014 jumps and escapes too \u2014 starts a capture rally. Then the normal rotation carries on.':null,
     `First player to get ${n===1?'their piece':'all their pieces'} Home wins.`
   ].filter(Boolean);
+  const turn=[
+    'Two players play a rally; the coach taps the winner.',
+    inter?`Intermediate: the win only counts if the constraint was met (${settings.objective}).`:null,
+    dice?'The coach taps Roll \u2014 everyone watches the dice land.':'The winner moves one square.',
+    'The winner picks which piece moves (any roll brings a piece out of Start).'
+  ].filter(Boolean);
+  const captureIntro='Land on another player\u2019s piece \u2192 capture rally between the two. The attacker sees a secret constraint card (the defender never does), then chooses:';
+  const finish=[
+    n>1?'A piece that gets Home with squares to spare passes them to another piece (the player chooses).':null,
+    dice?'The last piece needs the exact number. Too big = no move; after two misses the next win gets it Home.':null,
+    `First to get ${n===1?'their piece':'every piece'} Home wins.`
+  ].filter(Boolean);
   const scoring=`No points \u2014 progress is pieces on the board. Get ${n===1?'the piece':'every piece'} Home to win.`;
   const example=captureOn
     ?'Leo wins a rally and rolls 4. His piece lands on Ali\u2019s piece: capture rally. Leo sees his secret card \u2014 \u201cwin it with a volley\u201d \u2014 and goes All in. Ali wins the first rally; Leo wins the second with a volley: Ali\u2019s piece goes back to Start and Leo jumps 6. Then play carries on with the normal rotation.'
@@ -28320,7 +28332,7 @@ function ludoRules(settings){
     ],
     note:captureOn?'Captures are decided on court, not automatically: one rally (Safe) or up to three (All in), and the attacker only captures by meeting the secret card.':'Capturing is switched off for this session \u2014 pieces pass each other freely.'
   };
-  return {principle,setup,player,steps,scoring,example,rationale};
+  return {principle,setup,player,steps,scoring,example,rationale,turn,captureIntro,finish};
 }
 
 const LUDO_RING_COORDS=[[1,4],[1,5],[2,4],[2,5],[3,4],[3,5],[4,6],[4,7],[4,8],[5,6],[5,7],[5,8],[8,5],[8,4],[7,5],[7,4],[6,5],[6,4],[5,3],[5,2],[5,1],[4,3],[4,2],[4,1]];
@@ -28667,7 +28679,27 @@ function ludoDieValue(){try{const a=new Uint32Array(1);crypto.getRandomValues(a)
 
 /* v959: the dice — tumbles ~1.5 s when `seq` changes, then lands on `value`. In the roller's piece colour with light pips (no white boxes). */
 const LUDO_PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const LUDO_DICE_CSS=`.ludoDie{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));padding:0.5em;box-sizing:border-box;border-radius:20%;border:3px solid rgba(234,244,251,0.35);box-shadow:0 8px 22px rgba(0,0,0,0.45);place-items:center}
+const LUDO_DICE_CSS=`.ludoSettingsBig{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;box-sizing:border-box;background:#12263a;border:2px solid #4fa3d1;color:#eaf4fb;border-radius:14px;padding:16px 20px;cursor:pointer;text-align:left}
+.ludoSettingsBig:hover{background:#163049}
+.ludoSettingsBigTitle{font-size:1.35rem;font-weight:900}
+.ludoSettingsBigSum{font-size:0.95rem;color:#9fc3e6;font-weight:700}
+.ludoRulesBox{background:#0b1118;border:1px solid #2c4560;border-radius:12px;padding:12px 16px;color:#dbe7f3}
+.ludoRulesBox>summary{cursor:pointer;display:flex;flex-direction:column;gap:3px;list-style:none}
+.ludoRulesBox>summary::-webkit-details-marker{display:none}
+.ludoRulesTitle{font-size:1.15rem;font-weight:900;color:#eaf4fb}
+.ludoRulesSub{font-size:0.88rem;color:#9fb6cf}
+.ludoRulesBody{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.ludoRulesSec h4{margin:0 0 4px;color:#9fd3f0;text-transform:uppercase;font-size:0.8rem;letter-spacing:0.05em}
+.ludoRulesSec ol,.ludoRulesSec ul{margin:0;padding-left:1.3em;line-height:1.45}
+.ludoRulesSec p{margin:0 0 6px}
+.ludoRulesTable{width:100%;border-collapse:collapse;font-size:0.9rem}
+.ludoRulesTable th,.ludoRulesTable td{border:1px solid #2c4560;padding:6px 8px;text-align:left;vertical-align:top}
+.ludoRulesTable thead th{background:#12263a;color:#9fd3f0}
+.ludoRulesTable tbody th{background:#12263a;white-space:nowrap}
+.ludoRulesTable tbody th span{font-weight:600;color:#9fb6cf;font-size:0.8rem}
+.ludoRulesNote{font-size:0.85rem;color:#9fb6cf;margin-top:6px !important}
+.ludoRulesMore>summary{cursor:pointer;color:#9fd3f0;font-weight:700}
+.ludoDie{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));padding:0.5em;box-sizing:border-box;border-radius:20%;border:3px solid rgba(234,244,251,0.35);box-shadow:0 8px 22px rgba(0,0,0,0.45);place-items:center}
 .ludoDie.rolling{animation:ludoTumble 0.32s linear infinite}
 .ludoDie>span{display:block}
 .ludoDie .pip{display:block;width:0.66em;height:0.66em;border-radius:50%;background:#f4f8fb;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.18)}
@@ -28852,7 +28884,8 @@ function LudoSquashGame({setSession,setScreen}={}){
     const pool=LUDO_OBJECTIVES[grp]||LUDO_OBJECTIVES.Tactical;
     return (savedSetup.objective&&pool.includes(savedSetup.objective))?savedSetup.objective:pool[0];
   });
-  const [difficulty,setDifficulty]=useState(()=>savedSetup.difficulty||'beginner');
+  /* v962: a setup saved before v959 has no "pieces"; its Intermediate was the old default, so open it in Standard (coach, 27 Dec 14:52). */
+  const [difficulty,setDifficulty]=useState(()=>savedSetup.pieces===undefined?'beginner':(savedSetup.difficulty||'beginner'));
   const [pieces,setPieces]=useState(()=>[1,2,4].includes(savedSetup.pieces)?savedSetup.pieces:2);
   const [dice,setDice]=useState(()=>savedSetup.dice!==undefined?!!savedSetup.dice:true);
   const [captureOn,setCaptureOn]=useState(()=>savedSetup.captureOn!==undefined?savedSetup.captureOn:true);
@@ -28976,22 +29009,30 @@ function LudoSquashGame({setSession,setScreen}={}){
     </div>
     <p className="mutedText" style={{margin:0,fontSize:'0.78rem'}}>Setup is remembered across visits (courts, players, constraint, difficulty, rotation) — showing {presentsObj.length} present player{presentsObj.length===1?'':'s'} from attendance. If this looks out of date (e.g. from an earlier session today), tap Refresh players.</p>
 
-    <div className="ludoGameInfo">
-      <p className="ludoPrinciple">{rules.principle}</p>
-      <div className="ludoInfoGrid">
-        <div><h4>Setup</h4><p>{rules.setup}</p></div>
-        <div><h4>Player rule</h4><p>{rules.player}</p></div>
-        <div><h4>Step by step</h4><ol>{rules.steps.map((s,i)=><li key={i}>{s}</li>)}</ol></div>
-        <div><h4>Scoring</h4><p>{rules.scoring}</p></div>
+    <details className="ludoRulesBox">
+      <summary><span className="ludoRulesTitle">📖 How Ludo works</span><span className="ludoRulesSub">{rules.principle}</span></summary>
+      <div className="ludoRulesBody">
+        <div className="ludoRulesSec"><h4>A turn</h4><ol>{rules.turn.map((t,i)=><li key={i}>{t}</li>)}</ol></div>
+        {captureOn&&<div className="ludoRulesSec"><h4>Capture rally</h4>
+          <p>{rules.captureIntro}</p>
+          <table className="ludoRulesTable"><thead><tr><th></th><th>Win with the card</th><th>Win, card not met</th><th>Defender wins</th></tr></thead>
+            <tbody>
+              <tr><th>Safe attack<br/><span>1 rally</span></th><td>Defender's piece → Start</td><td>Nothing</td><td>Defender escapes 1</td></tr>
+              <tr><th>All in<br/><span>up to 3 rallies</span></th><td>Defender's piece → Start, attacker jumps 6 (first win with the card)</td><td>Win all 3 → step 1; otherwise nothing</td><td>Defender wins 2 → attacker's piece → Start, defender escapes 1</td></tr>
+            </tbody></table>
+          <p className="ludoRulesNote">Every landing on another piece starts a capture rally (not on ★). Then the normal rotation carries on.</p>
+        </div>}
+        <div className="ludoRulesSec"><h4>Finishing</h4><ul>{rules.finish.map((t,i)=><li key={i}>{t}</li>)}</ul></div>
+        <details className="ludoRulesMore"><summary>Worked example and why this game</summary>
+          <div className="ludoExample"><p>{rules.example}</p></div>
+          <div className="ludoRationaleBox">
+            <p>{rules.rationale.lead}</p>
+            <ul>{rules.rationale.bullets.map(([t,d],i)=><li key={i}><strong>{t}</strong> — {d}</li>)}</ul>
+            <p style={{marginBottom:0}}>{rules.rationale.note}</p>
+          </div>
+        </details>
       </div>
-      <div className="ludoExample"><h4>Worked example</h4><p>{rules.example}</p></div>
-      <div className="ludoRationaleBox">
-        <p>{rules.rationale.lead}</p>
-        <p style={{margin:'0 0 4px'}}><strong>What it trains:</strong></p>
-        <ul>{rules.rationale.bullets.map(([t,d],i)=><li key={i}><strong>{t}</strong> — {d}</li>)}</ul>
-        <p style={{marginBottom:0}}>{rules.rationale.note}</p>
-      </div>
-    </div>
+    </details>
 
     <div className="ludoSessionBar" style={{flexDirection:'column',alignItems:'stretch',gap:'8px'}}>
       <div>{usingAttendance?`${presentsObj.length} players present`:'No attendance set'}</div>
@@ -29005,20 +29046,12 @@ function LudoSquashGame({setSession,setScreen}={}){
       <div className="ludoNameGrid">{Array.from({length:manualCount}).map((_,i)=><label key={i} className="ludoNameField"><span>P{i+1}</span><input value={manualNames[i]||''} onChange={e=>setManualName(i,e.target.value)}/></label>)}</div>
     </div>}
 
-    <button type="button" className="meAddOwnBtn" onClick={()=>setShowSettings(!showSettings)}>{showSettings?'− Hide game settings':'⚙ Constraint & difficulty settings'}</button>
+    <style>{LUDO_DICE_CSS}</style>
+    <button type="button" className="ludoSettingsBig" aria-expanded={showSettings} onClick={()=>setShowSettings(!showSettings)}>
+      <span className="ludoSettingsBigTitle">{showSettings?'▾ Game settings':'⚙ Game settings'}</span>
+      <span className="ludoSettingsBigSum">{difficulty==='intermediate'?'Intermediate':'Standard'} · {pieces} piece{pieces===1?'':'s'} · {dice?'Dice on':'1 square a win'} · {captureOn?'Captures on':'Captures off'}</span>
+    </button>
     {showSettings&&<div className="ludoSettings">
-      <div className="hsChipBlock">
-        <div className="hsLabel">Constraint group</div>
-        <div className="hsModeRow">
-          {Object.keys(LUDO_OBJECTIVES).map(g=><button type="button" key={g} className={objectiveGroup===g?'hsModeBtn on':'hsModeBtn'} onClick={()=>{setObjectiveGroup(g);setObjective(LUDO_OBJECTIVES[g][0]);}}>{g}</button>)}
-        </div>
-      </div>
-      <div className="hsChipBlock">
-        <div className="hsLabel">Constraint</div>
-        <div className="hsModeRow hsModeRowAuto">
-          {LUDO_OBJECTIVES[objectiveGroup].map(o=><button type="button" key={o} className={objective===o?'hsModeBtn on':'hsModeBtn'} onClick={()=>setObjective(o)}>{o}</button>)}
-        </div>
-      </div>
       <div className="hsChipBlock">
         <div className="hsLabel">Difficulty</div>
         <div className="hsModeRow">
@@ -29026,7 +29059,7 @@ function LudoSquashGame({setSession,setScreen}={}){
             <button type="button" key={o.v} className={difficulty===o.v?'hsModeBtn on':'hsModeBtn'} onClick={()=>setDifficulty(o.v)}>{o.label}</button>)}
         </div>
         <p className="mutedText" style={{margin:0,fontSize:'0.78rem'}}>{difficulty==='beginner'
-          ?'Every rally win rolls the dice. The constraint group above supplies the secret capture cards.'
+          ?'Every rally win rolls the dice. The secret capture cards come from the group chosen below.'
           :'A rally win rolls the dice only when the constraint above is met.'}</p>
       </div>
       <div className="hsChipBlock">
@@ -29042,6 +29075,20 @@ function LudoSquashGame({setSession,setScreen}={}){
           {[{v:true,label:'🎲 Dice on a win'},{v:false,label:'1 square a win'}].map(o=><button type="button" key={String(o.v)} className={dice===o.v?'hsModeBtn on':'hsModeBtn'} onClick={()=>setDice(o.v)}>{o.label}</button>)}
         </div>
       </div>
+      <label className="ludoCheck"><input type="checkbox" checked={captureOn} onChange={e=>setCaptureOn(e.target.checked)}/> Capturing on (landing on another player's piece starts a capture rally)</label>
+      <div className="hsChipBlock">
+        <div className="hsLabel">{difficulty==='intermediate'?'Constraint group':'Secret capture cards come from'}</div>
+        <div className="hsModeRow">
+          {Object.keys(LUDO_OBJECTIVES).map(g=><button type="button" key={g} className={objectiveGroup===g?'hsModeBtn on':'hsModeBtn'} onClick={()=>{setObjectiveGroup(g);setObjective(LUDO_OBJECTIVES[g][0]);}}>{g}</button>)}
+        </div>
+      </div>
+
+      {difficulty==='intermediate'&&<div className="hsChipBlock">
+        <div className="hsLabel">Constraint</div>
+        <div className="hsModeRow hsModeRowAuto">
+          {LUDO_OBJECTIVES[objectiveGroup].map(o=><button type="button" key={o} className={objective===o?'hsModeBtn on':'hsModeBtn'} onClick={()=>setObjective(o)}>{o}</button>)}
+        </div>
+      </div>}
       <div className="hsChipBlock">
         <div className="hsLabel">Rotation</div>
         <div className="hsModeRow">
@@ -29054,7 +29101,6 @@ function LudoSquashGame({setSession,setScreen}={}){
             ?'The loser stays on to face a fresh challenger — the winner rotates off.'
             :'Both players rotate off after each rally, giving even rally counts.'}</p>
       </div>
-      <label className="ludoCheck"><input type="checkbox" checked={captureOn} onChange={e=>setCaptureOn(e.target.checked)}/> Capturing on (landing on another player's piece starts a capture rally)</label>
     </div>}
 
     {courts>1&&<div className="ludoSettings" style={{alignItems:'flex-start',flexDirection:'column'}}>
