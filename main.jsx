@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v958 Who Plays Where';
+const APP_VERSION='v961 Ludo To Home';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -19095,8 +19095,8 @@ const CCQ={
   'breakout-4':{sets:[{clue:"After the breakout, the rally moves into new space. Notice which part of it your opponent can't cover.",challenge:"Can you use your shots to set up the win, rather than going for it straight away?",question:"When you ran out of shots, what would you change about your first shot after the breakout?"}]},
   'noughtscrosses':{note:"The plain game is played under pressure: when a line is one square away, every rally is a big point, as in a match. Add a constraint to claim each square to practise a specific skill under that pressure.",
     sets:[{clue:"Before the rally, look at the board: where could you, or your opponents, make three in a row?",challenge:"Can you choose a square that builds your line and blocks theirs at the same time?",question:"Why did you choose that square: to build your line, or to block theirs?"}]},
-  'ludosquash':{note:"On Beginner every rally win moves a piece, so the race creates the big points, as in a match. Use Intermediate, where a piece only moves when the constraint is met, to practise a specific skill under that pressure.",
-    sets:[{role:'Intermediate (a piece moves only when the constraint is met)',clue:"Remind yourself of the constraint before each rally, then watch for the ball that lets you meet it.",challenge:"Can you set up the chance to meet the constraint, rather than wait for it to come?",question:"When you met the constraint, what happened just before that made it possible?"}]},
+  'ludosquash':{note:"On Standard every rally win rolls the dice, so the race and the capture rallies create the big points, as in a match. Use Intermediate, where a win only rolls when the constraint is met, to practise a specific skill under that pressure.",
+    sets:[{role:'Intermediate (a win only rolls when the constraint is met)',clue:"Remind yourself of the constraint before each rally, then watch for the ball that lets you meet it.",challenge:"Can you set up the chance to meet the constraint, rather than wait for it to come?",question:"When you met the constraint, what happened just before that made it possible?"}]},
   'ml-overrun':{sets:[{clue:"Read how far the ball will travel before you set off.",challenge:"Can you finish every shot this rally outside the line?",question:"What would have let you stop a step sooner?"}]},
   'ml-pinned':{sets:[{clue:"A ball that hugs the side wall keeps your opponent in the corner.",challenge:"Can you pin your opponent in the corner, then beat them there?",question:"Which shot did the pinning: the last one, or the one before?"}]},
   'ml-tram':{sets:[
@@ -28232,11 +28232,11 @@ function ludoPieceSquare(playerIdx,d){
   if(d==null||d<0||d>=LUDO_LOOP_LEN)return null;
   return ((ludoEntry(playerIdx)-1+d)%LUDO_LOOP_LEN)+1;
 }
+/* v961 (coach, 26 Dec 18:16–18:17): no square numbers anywhere — a piece shows how far it is from Home. */
 function ludoPieceLabel(d){
-  if(d==null||d<0)return 'Start';
-  if(d>=LUDO_FINISH)return 'Home';
-  if(d>=LUDO_LOOP_LEN)return `Stretch ${d-LUDO_LOOP_LEN+1}/${LUDO_HOME_STRETCH}`;
-  return `Step ${d+1}/${LUDO_LOOP_LEN}`; 
+  if(d==null||d<0)return 'in Start';
+  if(d>=LUDO_FINISH)return 'Home ✓';
+  return `${LUDO_FINISH-d} to Home`;
 }
 function ludoDefaultRoster(names){return names.map(n=>({name:n,pieces:[{d:-1},{d:-1},{d:-1},{d:-1}]}));}
 
@@ -28246,43 +28246,88 @@ const LUDO_OBJECTIVES={
   Checkerboard:['Complete assigned Checkerboard challenge','Complete Blind Checkerboard challenge','Complete Double Bounce objective']
 };
 
+/* v960 (coach, 26 Dec 18:08 "How does a player identify which piece to move?"): every piece has a label —
+   the player's short code + piece number (L1, L2; Al1 and An1 when initials clash) — used on the board, the rows,
+   the choice buttons and the player screen; each choice says where it lands and what happens there. */
+function ludoCodes(roster){
+  const names=roster.map(p=>(p.name||'P').replace(/\s+/g,''));
+  const pick=len=>names.map(n=>(n.slice(0,len)||'P').replace(/^./,c=>c.toUpperCase()));
+  let codes=pick(1);
+  const dup=c=>codes.filter(x=>x===c).length>1;
+  if(codes.some(dup)){const two=pick(2);codes=codes.map((c,i)=>dup(c)?two[i]:c);}
+  codes=codes.map((c,i)=>codes.filter(x=>x===c).length>1?(names[i][0]||'P').toUpperCase()+names[i].slice(-1):c);
+  return codes;
+}
+function ludoPieceTagFrom(code,many,i){return many?code+(/\d$/.test(code)?'-':'')+(i+1):code;}
+function ludoTag(roster,pi,i){const c=ludoCodes(roster)[pi]||'P';return ludoPieceTagFrom(c,roster[pi]&&roster[pi].pieces.length>1,i);}
+/* What a move of `value` by piece i would do — for the choice buttons and the player screen. */
+function ludoPreview(g,pi,i,value,kind){
+  const pc=g.roster[pi].pieces[i];const left=ludoUnfinished(g.roster[pi]);const dist=ludoDistance(pc);
+  if(left.length===1&&kind==='roll'&&(g.misses[pi]||0)>=2)return {sq:null,text:'gets Home (third try)'};
+  if(value>=dist){const lo=value-dist;return {sq:null,text:lo&&left.length>1?`gets Home, ${lo} left over`:'gets Home'};}
+  const to=pc.d+value;const sq=ludoSquareOf(pi,to);
+  if(sq==null)return {sq:null,text:`home stretch — ${LUDO_FINISH-to} to Home`};
+  if(LUDO_SAFE_SQUARES.includes(sq))return {sq,text:'safe ★ square'};
+  const hit=g.roster.map((p,oi)=>oi!==pi&&p.pieces.some(q=>ludoSquareOf(oi,q.d)===sq)?p.name:null).filter(Boolean);
+  if(hit.length)return {sq,text:`lands on ${hit.join(' and ')} — capture rally!`,hit:true};
+  const own=g.roster[pi].pieces.map((q,qi)=>qi!==i&&ludoSquareOf(pi,q.d)===sq?ludoTag(g.roster,pi,qi):null).filter(Boolean);
+  if(own.length)return {sq,text:`joins ${own.join(' and ')}`};
+  return {sq,text:'empty square'};
+}
+function ludoChoiceList(g){
+  const f=g.flow;if(!f||f.k!=='choose')return [];
+  const opts=ludoOptions(g,f.p,f.value,f.why);
+  return opts.map(i=>({i,tag:ludoTag(g.roster,f.p,i),...ludoPreview(g,f.p,i,f.value,f.why)}));
+}
 function ludoRules(settings){
-  const beginner=settings.difficulty==='beginner';
+  const inter=settings.difficulty==='intermediate';
   const captureOn=settings.captureOn!==false;
-  const principle='Winning the rally isn\u2019t enough on its own \u2014 you only earn a move when you also play the way we\u2019re training. First to get all 4 pieces Home wins.';
-  const setup='Each player starts with 4 pieces waiting in Start. Before you begin, the coach sets the constraint and difficulty below \u2014 that\u2019s what earns movement, not just winning the point.';
-  const player=beginner
-    ? 'Win the rally \u2192 move one piece forward one square. Every rally win earns a move.'
-    : `Win the rally AND meet the constraint (${settings.objective}) \u2192 move one piece forward one square. Win the rally but don\u2019t meet the constraint \u2192 no movement, next pair plays.`;
+  const dice=settings.dice!==false;
+  const n=[1,2,4].includes(settings.pieces)?settings.pieces:2;
+  const pieceWord=n===1?'1 piece':`${n} pieces`;
+  const principle=inter
+    ?'Winning the rally isn\u2019t enough on its own \u2014 a win only rolls the dice when the constraint is met. Captures add a big decision under pressure.'
+    :'The plain game is played under pressure: every rally win moves a piece, and the race and the capture rallies create the big points, as in a match.';
+  const setup=`Each player starts with ${pieceWord} in Start. The coach picks Standard or Intermediate, the number of pieces, dice on or off, and the constraint group the secret capture cards come from.`;
+  const player=inter
+    ?`Win the rally AND meet the constraint (${settings.objective}) \u2192 ${dice?'roll the dice and move one piece that many squares':'move one piece one square'}. Win without the constraint \u2192 no move.`
+    :`Win the rally \u2192 ${dice?'the coach rolls the dice and you move one piece that many squares':'move one piece one square'}.`;
   const steps=[
-    'Two players play a normal rally.',
-    'Coach calls the winner.',
-    beginner?'Every rally winner earns a move \u2014 no extra check needed.':`Coach checks: did the winner also meet the constraint \u2014 ${settings.objective}?`,
-    beginner?'The winner picks which of their 4 pieces to move forward one square.':'If yes, the winner picks which of their 4 pieces to move forward one square. If no, no movement \u2014 next pair plays.',
-    captureOn?'If that piece lands on an opponent\u2019s piece (not on a \u2605 safe square), the opponent\u2019s piece is threatened \u2014 not captured yet.':null,
-    captureOn?'The threatened player can move that exact piece to safety on their own next earned move. If the threatening player earns another move first, the capture is confirmed and the opponent\u2019s piece is sent back to Start.':null,
-    'First player to get all 4 pieces Home wins.'
+    'Two players play a normal rally; the coach taps the winner.',
+    inter?`Coach checks: did the winner meet the constraint \u2014 ${settings.objective}? No \u2192 no move.`:null,
+    dice?'The coach taps \u201cRoll\u201d \u2014 everyone watches the dice land on the player screen.':null,
+    `The winner chooses which piece moves. Any roll brings a piece out of Start.`,
+    n>1?'A piece that gets Home with squares left over passes them to another piece (the player chooses).':null,
+    dice?'The last piece needs the exact number to get Home. Too big = no move. After two misses, the next win gets it Home.':null,
+    captureOn?'Land on another player\u2019s piece (not a \u2605 safe square) \u2192 capture rally between the two of you.':null,
+    captureOn?'The attacker sees a secret constraint card (the defender never does), then chooses Safe attack (1 rally) or All in (up to 3 rallies).':null,
+    captureOn?'Safe attack: win with the card \u2192 the defender\u2019s piece goes back to Start; win without it \u2192 nothing; lose \u2192 the defender\u2019s piece escapes 1.':null,
+    captureOn?'All in: the first win with the card \u2192 the defender\u2019s piece goes to Start AND the attacker jumps 6. Defender wins 2 \u2192 the attacker\u2019s piece goes to Start (defender escapes 1). Attacker wins all 3 without the card \u2192 step 1. Otherwise no move.':null,
+    captureOn?'Every landing on another piece \u2014 jumps and escapes too \u2014 starts a capture rally. Then the normal rotation carries on.':null,
+    `First player to get ${n===1?'their piece':'all their pieces'} Home wins.`
   ].filter(Boolean);
-  const scoring='No points \u2014 progress is entirely pieces on the board. Get all 4 pieces safely Home and you win the game outright.';
+  const scoring=`No points \u2014 progress is pieces on the board. Get ${n===1?'the piece':'every piece'} Home to win.`;
   const example=captureOn
-    ? 'Player A and Player B play a rally. Player A wins and meets the constraint \u2014 they move Piece 2, landing on a square Player B already occupies. Player B\u2019s piece is now threatened, not captured. Next rally, Player B wins but doesn\u2019t meet the constraint \u2014 no movement, so the threatened piece stays exactly where it is. The rally after that, Player A wins and meets the constraint again \u2014 the threat is confirmed, and Player B\u2019s piece is sent back to Start.'
-    : 'Player A and Player B play a rally. Player A wins and meets the constraint \u2014 they move Piece 2 forward one square. Player B then wins the next rally but doesn\u2019t meet the constraint \u2014 no movement, so play passes back. Progress only ever comes from winning AND meeting the constraint, never from winning alone.';
+    ?'Leo wins a rally and rolls 4. His piece lands on Ali\u2019s piece: capture rally. Leo sees his secret card \u2014 \u201cwin it with a volley\u201d \u2014 and goes All in. Ali wins the first rally; Leo wins the second with a volley: Ali\u2019s piece goes back to Start and Leo jumps 6. Then play carries on with the normal rotation.'
+    :'Leo wins a rally and rolls 4: he brings a piece out of Start four squares. Ali wins the next and rolls 6, moving her lead piece six squares.';
   const rationale={
-    lead:'Ludo Squash\u2122 rewards tactical behaviour rather than simply winning points \u2014 movement is only earned when the constraint is met, so players must combine winning the rally with playing the right way.',
+    lead:'Ludo Squash\u2122 is a race that creates big points. The capture rally adds a decision under pressure: how sure am I that I can meet a constraint the other player can\u2019t see?',
     bullets:[
-      ['Delayed gratification','winning alone isn\u2019t enough; the right shot pattern is what earns progress.'],
-      ['Risk versus reward','choosing which piece to move under a live capture threat.'],
-      ['Shared stakes','a threatened piece creates a visible, live, next-moment consequence for both players, not an instant automatic outcome.'],
-      ['Planning ahead','several pieces in play at once means genuine tactical sequencing, not just reaction.']
+      ['Match-like pressure','the race and the capture rallies make some rallies matter far more than others, as in a match.'],
+      ['Risk versus reward','Safe attack or All in: the attacker weighs the stakes against an honest read of their own game.'],
+      ['Blind constraint','the defender can\u2019t see the card, so they can\u2019t take the shot away \u2014 the attacker has to create it.'],
+      ['Planning ahead','several pieces and leftover squares mean real choices about which piece to move.']
     ],
-    note:captureOn?'Captures are pending, not instant: landing on an opponent\u2019s piece threatens it \u2014 the threatened player can move it to safety on their next earned move, or the attacker can confirm the capture by earning another move first. Same live-stakes design as the Snakes & Ladders pending-ladder mechanic.':'Capturing is switched off for this session \u2014 pieces pass each other freely on the shared loop.'
+    note:captureOn?'Captures are decided on court, not automatically: one rally (Safe) or up to three (All in), and the attacker only captures by meeting the secret card.':'Capturing is switched off for this session \u2014 pieces pass each other freely.'
   };
   return {principle,setup,player,steps,scoring,example,rationale};
 }
 
 const LUDO_RING_COORDS=[[1,4],[1,5],[2,4],[2,5],[3,4],[3,5],[4,6],[4,7],[4,8],[5,6],[5,7],[5,8],[8,5],[8,4],[7,5],[7,4],[6,5],[6,4],[5,3],[5,2],[5,1],[4,3],[4,2],[4,1]];
 const LUDO_CORNER_COORDS=[{r1:1,r2:3,c1:1,c2:3},{r1:1,r2:3,c1:6,c2:8},{r1:6,r2:8,c1:6,c2:8},{r1:6,r2:8,c1:1,c2:3}];
-function LudoBoardGrid({roster,variant='coach'}){
+function LudoBoardGrid({roster,variant='coach',marks=[]}){
+  const codes=ludoCodes(roster);
+  const tagOf=(pi,i)=>ludoPieceTagFrom(codes[pi]||'P',roster[pi]&&roster[pi].pieces.length>1,i);
   const startCounts=LUDO_CORNER_COORDS.map((_,pi)=>roster[pi]?roster[pi].pieces.filter(pc=>pc.d<0).length:0);
   const homeCounts=roster.reduce((s,p)=>s+p.pieces.filter(pc=>pc.d>=LUDO_FINISH).length,0);
   const ringOccupants=Array.from({length:LUDO_LOOP_LEN},()=>[]);
@@ -28290,6 +28335,8 @@ function LudoBoardGrid({roster,variant='coach'}){
     const sq=ludoPieceSquare(pi,pc.d);
     if(sq!=null)ringOccupants[sq-1].push(pi);
   }));
+  const ringTags=Array.from({length:LUDO_LOOP_LEN},()=>[]);
+  roster.forEach((p,pi)=>p.pieces.forEach((pc,i)=>{const sq=ludoPieceSquare(pi,pc.d);if(sq!=null)ringTags[sq-1].push({pi,i});}));
   return <div className={`ludoBoardGrid ludoBoardGrid-${variant}`}>
     {LUDO_CORNER_COORDS.map((c,pi)=><div key={'corner'+pi} className="ludoCorner" style={{gridRow:`${c.r1} / span ${c.r2-c.r1+1}`,gridColumn:`${c.c1} / span ${c.c2-c.c1+1}`,borderColor:LUDO_COLORS[pi],background:LUDO_COLORS[pi]+'26'}}>
       <span className="ludoCornerName" style={{color:LUDO_COLORS[pi]}}>{roster[pi]?roster[pi].name:'—'}</span>
@@ -28302,9 +28349,11 @@ function LudoBoardGrid({roster,variant='coach'}){
       const n=idx+1;
       const safe=LUDO_SAFE_SQUARES.includes(n);
       const here=ringOccupants[idx];
-      return <div key={'ring'+n} className={`ludoRingCell${safe?' safe':''}`} style={{gridRow:r,gridColumn:c}}>
+      const mk=marks.filter(m=>m.sq===n);
+      return <div key={'ring'+n} className={`ludoRingCell${safe?' safe':''}${mk.length?' ludoMark':''}`} style={{gridRow:r,gridColumn:c}}>
         {safe&&<span className="ludoSafeMark">★</span>}
-        {here.length>0&&<span className="ludoTokens">{here.map((pi,k)=><b key={k} className="ludoTok" style={{background:LUDO_COLORS[pi%LUDO_COLORS.length]}}>{(roster[pi]?.name||'P')[0].toUpperCase()}</b>)}</span>}
+        {mk.length>0&&<span className="ludoMarkTag">{mk.map(m=>m.tag).join(' ')} →</span>}
+        {ringTags[idx].length>0&&<span className="ludoTokens">{ringTags[idx].map((t,k)=><b key={k} className="ludoTok ludoTokTag" style={{background:LUDO_COLORS[t.pi%LUDO_COLORS.length]}}>{tagOf(t.pi,t.i)}</b>)}</span>}
       </div>;
     })}
   </div>;
@@ -28345,6 +28394,9 @@ function LudoStyles(){return <style>{`
 .ludoRingCell.safe{background:#12592f;border-color:#6fae8b;}
 .ludoRingCell .ludoSafeMark{position:absolute;top:1px;left:2px;font-size:clamp(0.5rem,1vw,0.8rem);color:#8fbfa4;}
 .ludoRingCell .ludoTokens{display:flex;gap:1px;flex-wrap:wrap;justify-content:center;}
+.ludoTokTag{border-radius:999px !important;padding:0 0.25em;width:auto !important;letter-spacing:-0.02em}
+.ludoRingCell.ludoMark{outline:3px dashed #ffd166;outline-offset:-3px;position:relative}
+.ludoMarkTag{position:absolute;top:2px;right:3px;font-size:clamp(0.5rem,1vw,0.78rem);font-weight:900;color:#ffd166;line-height:1}
 .ludoRingCell .ludoTok{min-width:clamp(1rem,2.2vw,1.7rem);height:clamp(1rem,2.2vw,1.7rem);line-height:clamp(1rem,2.2vw,1.7rem);font-size:clamp(0.5rem,1vw,0.8rem);}
 .ludoControls{display:flex;gap:8px;flex-wrap:wrap;}
 .ludoEvents{display:flex;flex-direction:column;gap:4px;}
@@ -28406,168 +28458,347 @@ function LudoStyles(){return <style>{`
 .ludoDisplayThreat{color:#ff8a80;font-weight:700;font-size:0.85rem;}
 `}</style>;}
 
+/* ===== v959 Ludo engine (coach, 26 Dec 16:37–17:06) =====
+   Pure functions on one plain state object, so undo, court phones (seed = the state in the payload) and tests
+   all use the same thing. Agreed rules (brief §8 pin "LUDO REFINEMENT"):
+   - Pieces 1/2/4. Dice on a win (1–6; off = 1 square). Standard: every rally win rolls. Intermediate: only when the constraint is met.
+   - Any roll brings a piece out of Start. The player chooses the piece.
+   - A piece reaching Home with squares left over passes them to another piece (player chooses; a piece in Start is brought out).
+   - The LAST piece needs an exact roll; too big = no move ("needs a 3!"); after two misses the next win gets it Home.
+   - Landing on another player's piece (not ★) starts a capture rally. Attacker sees a secret card, then chooses
+     Safe attack (1 rally) or All in (up to 3 rallies). Bonus moves (jump 6 / escape 1 / step 1) stop at Home.
+     Every landing, bonus moves included, starts a capture rally.
+   - The court rotation happens once, after the whole turn (move + any capture rallies). */
+const LUDO_JUMP=6;
+const LUDO_ALLIN_RALLIES=3;
+function ludoNewState(names,pieces){
+  const n=[1,2,4].includes(pieces)?pieces:2;
+  return {roster:names.map(nm=>({name:nm,pieces:Array.from({length:n},()=>({d:-1}))})),queue:names.map((_,i)=>i),winner:null,
+    flow:null,rot:null,misses:{},captures:[],events:[],roll:null,rollSeq:0,wins:{}};
+}
+function ludoClone(g){return JSON.parse(JSON.stringify(g));}
+function ludoLog(g,msg){g.events=[msg,...(g.events||[])].slice(0,8);}
+function ludoUnfinished(p){return p.pieces.map((_,i)=>i).filter(i=>p.pieces[i].d<LUDO_FINISH);}
+function ludoDistance(pc){return LUDO_FINISH-pc.d;}
+function ludoSquareOf(pi,d){return (d>=0&&d<LUDO_LOOP_LEN)?ludoPieceSquare(pi,d):null;}
+function ludoPieceName(g,pi,i){const p=g.roster[pi];return p.pieces.length>1?`${p.name}'s piece ${i+1}`:`${p.name}'s piece`;}
+/* Which pieces may take a move of `value`. kind 'roll' applies the exact-finish rule (with the two-miss rescue). */
+function ludoOptions(g,pi,value,kind){
+  const p=g.roster[pi];const left=ludoUnfinished(p);
+  return left.filter(i=>{
+    const pc=p.pieces[i];
+    if(left.length>1)return true;
+    if(value<=ludoDistance(pc))return true;
+    return kind==='roll'&&(g.misses[pi]||0)>=2;
+  });
+}
+/* Captures created by piece (pi,i) landing where it is now. */
+function ludoLandingCaptures(g,pi,i,settings){
+  if(settings&&settings.captureOn===false)return [];
+  const sq=ludoSquareOf(pi,g.roster[pi].pieces[i].d);
+  if(sq==null||LUDO_SAFE_SQUARES.includes(sq))return [];
+  const out=[];
+  g.roster.forEach((opp,oi)=>{
+    if(oi===pi)return;
+    if(opp.pieces.some(pc=>ludoSquareOf(oi,pc.d)===sq))out.push({atk:pi,piece:i,def:oi,square:sq});
+  });
+  return out;
+}
+function ludoCheckWin(g,pi){
+  if(g.winner==null&&g.roster[pi].pieces.every(pc=>pc.d>=LUDO_FINISH)){
+    g.winner=pi;g.flow=null;g.captures=[];g.rot=null;
+    ludoLog(g,`🏆 ${g.roster[pi].name} gets every piece Home and wins!`);
+    return true;
+  }
+  return false;
+}
+/* Bonus moves (jump, escape, step): forward up to Home, never past it; landing still starts a capture rally. */
+function ludoBonus(g,pi,i,n,settings,label){
+  const pc=g.roster[pi].pieces[i];
+  if(pc.d>=LUDO_FINISH)return;
+  pc.d=Math.min(pc.d+n,LUDO_FINISH);
+  if(pc.d>=LUDO_FINISH){g.misses[pi]=0;}
+  ludoLog(g,`${label} — ${ludoPieceName(g,pi,i)} to ${ludoPieceLabel(pc.d)}`);
+  if(ludoCheckWin(g,pi))return;
+  g.captures.push(...ludoLandingCaptures(g,pi,i,settings));
+}
+function ludoRotate(g,settings){
+  if(!g.rot)return;
+  const {w,l}=g.rot;g.rot=null;
+  const q=g.queue;
+  if(q.length<2||!((q[0]===w&&q[1]===l)||(q[0]===l&&q[1]===w)))return;
+  const rest=q.slice(2);const mode=settings&&settings.mode;
+  g.queue=mode==='rotation'?[...rest,w,l]:mode==='loserstays'?[l,...rest,w]:[w,...rest,l];
+}
+/* After any step: next capture rally if one is waiting, otherwise end the turn (rotation). */
+function ludoContinue(g,settings){
+  if(g.winner!=null){g.flow=null;return g;}
+  while(g.captures.length){
+    const c=g.captures.shift();
+    const atkPc=g.roster[c.atk].pieces[c.piece];
+    const stillThere=ludoSquareOf(c.atk,atkPc.d)===c.square&&g.roster[c.def].pieces.some(pc=>ludoSquareOf(c.def,pc.d)===c.square);
+    if(!stillThere)continue;
+    const pool=(LUDO_OBJECTIVES[settings&&settings.objectiveGroup]||LUDO_OBJECTIVES.Tactical||[]);
+    const card=pool.length?pool[Math.floor(Math.random()*pool.length)]:'Win the rally';
+    g.flow={k:'card',...c,card};
+    ludoLog(g,`⚔️ ${g.roster[c.atk].name} lands on ${g.roster[c.def].name} — capture rally!`);
+    return g;
+  }
+  g.flow=null;ludoRotate(g,settings);
+  return g;
+}
+/* Apply a move of `value` to piece i of player pi (kind 'roll' or 'leftover'). */
+function ludoApplyMove(g,pi,i,value,settings,kind){
+  const p=g.roster[pi];const pc=p.pieces[i];
+  const left=ludoUnfinished(p);
+  const dist=ludoDistance(pc);
+  if(left.length===1&&kind==='roll'&&(g.misses[pi]||0)>=2&&value!==dist){
+    /* two-miss rescue: the next win gets the last piece Home whatever the roll */
+    pc.d=LUDO_FINISH;g.misses[pi]=0;
+    ludoLog(g,`${p.name}'s last piece gets Home (third try)`);
+    ludoCheckWin(g,pi);return ludoContinue(g,settings);
+  }
+  if(value>=dist){
+    const leftover=value-dist;
+    pc.d=LUDO_FINISH;g.misses[pi]=0;
+    ludoLog(g,`${ludoPieceName(g,pi,i)} gets Home${leftover?` with ${leftover} to spare`:''}`);
+    if(ludoCheckWin(g,pi))return g;
+    if(leftover>0&&ludoUnfinished(p).length){
+      const opts=ludoOptions(g,pi,leftover,'leftover');
+      if(opts.length===1)return ludoApplyMove(g,pi,opts[0],leftover,settings,'leftover');
+      if(opts.length>1){g.flow={k:'choose',p:pi,value:leftover,why:'leftover'};return g;}
+      ludoLog(g,`${p.name} can't use the ${leftover} left over`);
+    }
+    return ludoContinue(g,settings);
+  }
+  pc.d=pc.d+value;g.misses[pi]=0;
+  ludoLog(g,`${ludoPieceName(g,pi,i)} moves ${value} — ${ludoPieceLabel(pc.d)}`);
+  g.captures.push(...ludoLandingCaptures(g,pi,i,settings));
+  return ludoContinue(g,settings);
+}
+/* ---- actions (each returns a NEW state) ---- */
+function ludoRallyWon(g0,slot,settings){
+  const g=ludoClone(g0);
+  if(g.winner!=null||g.flow||g.queue.length<2)return g0;
+  const w=slot===0?g.queue[0]:g.queue[1],l=slot===0?g.queue[1]:g.queue[0];
+  g.rot={w,l};
+  g.wins[g.roster[w].name]=(g.wins[g.roster[w].name]||0)+1;
+  if(settings&&settings.difficulty==='intermediate'){g.flow={k:'confirm',w};return g;}
+  g.flow={k:'roll',w};
+  if(settings&&settings.dice===false)return ludoRoll(g,1,settings,true);
+  return g;
+}
+function ludoConfirm(g0,met,settings){
+  const g=ludoClone(g0);
+  if(!g.flow||g.flow.k!=='confirm')return g0;
+  const w=g.flow.w;
+  if(!met){ludoLog(g,`${g.roster[w].name} won the rally — constraint not met, no move`);g.flow=null;ludoRotate(g,settings);return g;}
+  g.flow={k:'roll',w};
+  if(settings&&settings.dice===false)return ludoRoll(g,1,settings,true);
+  return g;
+}
+/* value: 1–6 decided once on the scoring device (pass Math.random-based value in; tests pass fixed values) */
+function ludoRoll(g0,value,settings,inPlace){
+  const g=inPlace?g0:ludoClone(g0);
+  if(!g.flow||g.flow.k!=='roll')return g0;
+  const w=g.flow.w;
+  g.rollSeq=(g.rollSeq||0)+1;
+  g.roll={value,seq:g.rollSeq,p:w,name:g.roster[w].name,dice:!(settings&&settings.dice===false)};
+  const opts=ludoOptions(g,w,value,'roll');
+  if(!opts.length){
+    const left=ludoUnfinished(g.roster[w]);
+    const need=left.length?ludoDistance(g.roster[w].pieces[left[0]]):0;
+    g.misses[w]=(g.misses[w]||0)+1;
+    ludoLog(g,`${g.roster[w].name} rolled ${value} — needs a ${need}!${g.misses[w]>=2?' Next win gets Home.':''}`);
+    g.flow=null;ludoRotate(g,settings);return g;
+  }
+  if(g.roll.dice)ludoLog(g,`🎲 ${g.roster[w].name} rolled ${value}`);
+  if(opts.length===1)return ludoApplyMove(g,w,opts[0],value,settings,'roll');
+  g.flow={k:'choose',p:w,value,why:'roll'};
+  return g;
+}
+function ludoChoose(g0,pieceIdx,settings){
+  const g=ludoClone(g0);
+  if(!g.flow||g.flow.k!=='choose')return g0;
+  const {p,value,why}=g.flow;
+  if(!ludoOptions(g,p,value,why).includes(pieceIdx))return g0;
+  g.flow=null;
+  return ludoApplyMove(g,p,pieceIdx,value,settings,why);
+}
+function ludoCaptureMode(g0,mode){
+  const g=ludoClone(g0);
+  if(!g.flow||g.flow.k!=='card'||!['safe','allin'].includes(mode))return g0;
+  g.flow={...g.flow,k:'capture',mode,a:0,d:0,n:0};
+  ludoLog(g,`${g.roster[g.flow.atk].name} chooses ${mode==='safe'?'Safe attack (1 rally)':'All in (up to 3 rallies)'} against ${g.roster[g.flow.def].name}`);
+  return g;
+}
+/* result: 'card' = attacker won AND met the card; 'win' = attacker won, card not met; 'lose' = defender won */
+function ludoCaptureRally(g0,result,settings){
+  const g=ludoClone(g0);const f=g.flow;
+  if(!f||f.k!=='capture'||!['card','win','lose'].includes(result))return g0;
+  const A=g.roster[f.atk].name,D=g.roster[f.def].name;
+  const sendDefHome=()=>{g.roster[f.def].pieces.forEach(pc=>{if(ludoSquareOf(f.def,pc.d)===f.square)pc.d=-1;});ludoLog(g,`💥 ${D}'s piece is sent back to Start`);};
+  const defEscape=()=>{g.roster[f.def].pieces.forEach((pc,i)=>{if(ludoSquareOf(f.def,pc.d)===f.square)ludoBonus(g,f.def,i,1,settings,`${D} escapes`);});};
+  g.flow=null;
+  if(f.mode==='safe'){
+    if(result==='card')sendDefHome();
+    else if(result==='win')ludoLog(g,`${A} won the rally but not with the card — no capture`);
+    else defEscape();
+    return ludoContinue(g,settings);
+  }
+  const n=f.n+1;const a=f.a+(result!=='lose'?1:0);const d=f.d+(result==='lose'?1:0);
+  if(result==='card'){sendDefHome();ludoBonus(g,f.atk,f.piece,LUDO_JUMP,settings,`${A} jumps ${LUDO_JUMP}`);return ludoContinue(g,settings);}
+  if(d>=2){
+    const pc=g.roster[f.atk].pieces[f.piece];pc.d=-1;
+    ludoLog(g,`💥 ${A}'s piece goes back to Start`);
+    defEscape();return ludoContinue(g,settings);
+  }
+  if(n>=LUDO_ALLIN_RALLIES){
+    if(a>=LUDO_ALLIN_RALLIES)ludoBonus(g,f.atk,f.piece,1,settings,`${A} won all ${LUDO_ALLIN_RALLIES} without the card — steps 1`);
+    else ludoLog(g,`All in over — ${A} ${a}, ${D} ${d}, card not met: no move`);
+    return ludoContinue(g,settings);
+  }
+  g.flow={...f,a,d,n};
+  return g;
+}
+function ludoSitOut(g0,i){const g=ludoClone(g0);if(g.winner!=null||g.flow||!g.queue.includes(i))return g0;g.queue=g.queue.filter(x=>x!==i);return g;}
+function ludoBackIn(g0,i){const g=ludoClone(g0);if(g.winner!=null||g.flow||g.queue.includes(i))return g0;g.queue=[...g.queue,i];return g;}
+function ludoDieValue(){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return 1+(a[0]%6);}catch{return 1+Math.floor(Math.random()*6);}}
+
+/* v959: the dice — tumbles ~1.5 s when `seq` changes, then lands on `value`. In the roller's piece colour with light pips (no white boxes). */
+const LUDO_PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const LUDO_DICE_CSS=`.ludoDie{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));padding:0.5em;box-sizing:border-box;border-radius:20%;border:3px solid rgba(234,244,251,0.35);box-shadow:0 8px 22px rgba(0,0,0,0.45);place-items:center}
+.ludoDie.rolling{animation:ludoTumble 0.32s linear infinite}
+.ludoDie>span{display:block}
+.ludoDie .pip{display:block;width:0.66em;height:0.66em;border-radius:50%;background:#f4f8fb;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.18)}
+.ludoDie .q{grid-column:1 / span 3;grid-row:1 / span 3;color:#eaf4fb;font-weight:900;font-size:2.2em}
+@keyframes ludoTumble{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(0.86)}100%{transform:rotate(360deg) scale(1)}}
+.ludoRollBox{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#0b1118;border:1px solid #223044;border-radius:12px;padding:12px 14px}
+.ludoRollBig{font-size:1.15rem;padding:14px 22px}
+.ludoCapture{background:#1a1420;border:2px solid #b0577f;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.ludoCapture h3{margin:0;color:#ffd0e4}
+.ludoCardBox{background:#0b1118;border:1px dashed #b0577f;border-radius:10px;padding:10px 12px;color:#eaf4fb;font-weight:700}
+.ludoBtnRow{display:flex;gap:8px;flex-wrap:wrap}`;
+function LudoDice({value,seq,color='#2f9bff',size=92,skipInitial=false}){
+  const lastSeq=useRef(skipInitial?seq:null);
+  const [face,setFace]=useState(skipInitial?(value||null):null);
+  const [rolling,setRolling]=useState(false);
+  useEffect(()=>{
+    if(seq==null){lastSeq.current=null;setFace(null);return;}
+    if(lastSeq.current!=null&&seq<=lastSeq.current){lastSeq.current=seq;setFace(value);return;}/* undo: no tumble */
+    lastSeq.current=seq;setRolling(true);
+    const id=setInterval(()=>setFace(1+Math.floor(Math.random()*6)),90);
+    const end=setTimeout(()=>{clearInterval(id);setFace(value);setRolling(false);},1500);
+    return ()=>{clearInterval(id);clearTimeout(end);setFace(value);setRolling(false);};
+  },[seq]);
+  return <><style>{LUDO_DICE_CSS}</style>
+    <div className={'ludoDie'+(rolling?' rolling':'')} style={{width:size,height:size,background:color,fontSize:size/4}} role="img" aria-label={rolling?'Dice rolling':face?('Dice shows '+face):'Dice'}>
+      {face?Array.from({length:9}).map((_,k)=><span key={k} className={LUDO_PIPS[face].includes(k)?'pip':''}/>):<span className="q">?</span>}
+    </div></>;
+}
+function ludoPieceCount(settings){return [1,2,4].includes(settings&&settings.pieces)?settings.pieces:2;}
+
 function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=null,seed=null}){
-
-  const [roster,setRoster]=useState(()=>seed?seed.roster:ludoDefaultRoster(players));
-  const [ladderWins,setLadderWins]=useState({});
-  const [queue,setQueue]=useState(()=>seed?seed.queue:players.map((_,i)=>i));
-  const [winner,setWinner]=useState(()=>seed?seed.winner:null);
-  const [pending,setPending]=useState(()=>seed?(seed.pending||{}):{}); 
-  const [events,setEvents]=useState([]);
-  const [pendingRally,setPendingRally]=useState(null); 
+  const [g,setG]=useState(()=>seed&&seed.roster?seed:ludoNewState(players,ludoPieceCount(settings)));
   const [undoStack,setUndoStack]=useState([]);
-
-  function snapshot(){return {roster:roster.map(p=>({name:p.name,pieces:p.pieces.map(pc=>({...pc}))})),queue:[...queue],winner,pending:JSON.parse(JSON.stringify(pending)),events:[...events]};}
-  function undoMove(){setUndoStack(prev=>{if(!prev.length)return prev;const s=prev[prev.length-1];setRoster(s.roster);setQueue(s.queue);setWinner(s.winner);setPending(s.pending);setEvents(s.events);setPendingRally(null);return prev.slice(0,-1);});}
+  const [reveal,setReveal]=useState(false);
+  const act=next=>{if(next===g)return;setUndoStack(prev=>[...prev.slice(-29),g]);setG(next);setReveal(false);};
+  function undoMove(){setUndoStack(prev=>{if(!prev.length)return prev;setG(prev[prev.length-1]);setReveal(false);return prev.slice(0,-1);});}
+  function resetGame(){setG(ludoNewState(players,ludoPieceCount(settings)));setUndoStack([]);setReveal(false);}
+  const {roster,queue,winner,flow}=g;
+  const colorOf=i=>LUDO_COLORS[i%LUDO_COLORS.length];
+  const nPieces=roster[0]?roster[0].pieces.length:ludoPieceCount(settings);
   useEffect(()=>{
     if(winner==null)return;
     const names=roster.map(p=>p.name);
-    const key='ludo|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>ladderWins[n]||0).join('-');
-    ladderAutoRecordGame(key,'Ludo Squash'+(courtLabel?' \u2014 '+courtLabel:''),names.map(n=>({player:n,wins:ladderWins[n]||0})));
+    const key='ludo|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>(g.wins||{})[n]||0).join('-');
+    ladderAutoRecordGame(key,'Ludo Squash'+(courtLabel?' \u2014 '+courtLabel:''),names.map(n=>({player:n,wins:(g.wins||{})[n]||0})));
   },[winner]);
-
-  /* v956: sit out = leave the court queue (one undo step); back in = join the end of the line. */
-  function sitOut(i){if(winner!=null||pendingRally||!queue.includes(i))return;setUndoStack(prev=>[...prev.slice(-29),snapshot()]);setQueue(q=>q.filter(x=>x!==i));}
-  function backIn(i){if(winner!=null||pendingRally||queue.includes(i))return;setUndoStack(prev=>[...prev.slice(-29),snapshot()]);setQueue(q=>[...q,i]);}
-  function resetGame(){setRoster(ludoDefaultRoster(players));setQueue(players.map((_,i)=>i));setWinner(null);setPending({});setEvents([]);setPendingRally(null);setUndoStack([]);}
-
-  function startRally(slot){
-    if(winner!=null||queue.length<2||pendingRally)return;
-    const A=queue[0],B=queue[1];
-    const wIdx=slot===0?A:B,lIdx=slot===0?B:A;
-    if(settings.difficulty==='beginner'){finalizeRally(wIdx,lIdx,true,wIdx,null,true);}
-    else{setPendingRally({wIdx,lIdx,stage:'confirm'});}
-  }
-  function confirmObjective(achieved){
-    if(!pendingRally)return;
-    if(achieved){setPendingRally(p=>({...p,stage:'choose'}));}
-    else{finalizeRally(pendingRally.wIdx,pendingRally.lIdx,false,null,null,false);setPendingRally(null);}
-  }
-  function choosePiece(pieceIdx){
-    if(!pendingRally)return;
-    finalizeRally(pendingRally.wIdx,pendingRally.lIdx,true,pendingRally.wIdx,pieceIdx,false);
-    setPendingRally(null);
-  }
-
-  function finalizeRally(wIdx,lIdx,achieved,moverIdx,pieceIdx,needsPieceChoice){
-    if(achieved&&needsPieceChoice){
-      setPendingRally({wIdx,lIdx,stage:'choose'});
-      return;
-    }
-    if(roster[wIdx])setLadderWins(prev=>({...prev,[roster[wIdx].name]:(prev[roster[wIdx].name]||0)+1}));
-    setUndoStack(prev=>[...prev.slice(-29),snapshot()]);
-    const nextRoster=roster.map(p=>({name:p.name,pieces:p.pieces.map(pc=>({...pc}))}));
-    const nextPending=JSON.parse(JSON.stringify(pending));
-    const ev=[];
-    let newWinner=winner;
-
-    if(achieved&&moverIdx!=null&&pieceIdx!=null){
-      const mover=nextRoster[moverIdx];
-      const piece=mover.pieces[pieceIdx];
-
-      Object.keys(nextPending).forEach(atkIdx=>{
-        nextPending[atkIdx]=(nextPending[atkIdx]||[]).filter(t=>{
-          const evades=t.targetIdx===moverIdx&&t.targetPieceIdx===pieceIdx;
-          if(evades)ev.push(`${mover.name} moves their threatened piece to safety!`);
-          return !evades;
-        });
-        if(nextPending[atkIdx].length===0)delete nextPending[atkIdx];
-      });
-
-      if(nextPending[moverIdx]&&nextPending[moverIdx].length){
-        nextPending[moverIdx].forEach(t=>{
-          const targetPiece=nextRoster[t.targetIdx].pieces[t.targetPieceIdx];
-          if(targetPiece.d>=0&&targetPiece.d<LUDO_LOOP_LEN&&ludoPieceSquare(t.targetIdx,targetPiece.d)===t.atSquare){
-            ev.push(`${mover.name}'s threat is confirmed — ${nextRoster[t.targetIdx].name}'s piece is sent back to Start!`);
-            targetPiece.d=-1;
-          }
-        });
-        delete nextPending[moverIdx];
-      }
-
-      const newD=Math.min(piece.d+1,LUDO_FINISH);
-      piece.d=newD;
-      ev.push(`${mover.name} moves a piece — ${ludoPieceLabel(newD)}`);
-
-      if(settings.captureOn&&newD>=0&&newD<LUDO_LOOP_LEN){
-        const square=ludoPieceSquare(moverIdx,newD);
-        if(!LUDO_SAFE_SQUARES.includes(square)){
-          nextRoster.forEach((opp,oppIdx)=>{
-            if(oppIdx===moverIdx)return;
-            opp.pieces.forEach((oppPiece,oppPieceIdx)=>{
-              if(oppPiece.d>=0&&oppPiece.d<LUDO_LOOP_LEN&&ludoPieceSquare(oppIdx,oppPiece.d)===square){
-                nextPending[moverIdx]=nextPending[moverIdx]||[];
-                const already=nextPending[moverIdx].some(t=>t.targetIdx===oppIdx&&t.targetPieceIdx===oppPieceIdx);
-                if(!already){
-                  nextPending[moverIdx].push({targetIdx:oppIdx,targetPieceIdx:oppPieceIdx,atSquare:square});
-                  ev.push(`${mover.name} lands on ${opp.name} at square ${square} — confirmed if ${mover.name} wins their next earned move, safe if ${opp.name} moves it first`);
-                }
-              }
-            });
-          });
-        }
-      }
-
-      if(mover.pieces.every(pc=>pc.d>=LUDO_FINISH))newWinner=moverIdx;
-    }else if(!achieved){
-      ev.push(`${nextRoster[wIdx].name} won the rally — constraint not met, no movement`);
-    }
-
-    setRoster(nextRoster);setPending(nextPending);
-    if(ev.length)setEvents(prev=>[...ev.slice().reverse(),...prev].slice(0,6));
-    if(newWinner!=null){setWinner(newWinner);return;}
-
-    const rest=queue.slice(2);
-    const nq=settings.mode==='rotation'?[...rest,wIdx,lIdx]:settings.mode==='loserstays'?[lIdx,...rest,wIdx]:[wIdx,...rest,lIdx];
-    setQueue(nq);
-  }
-
-  const onA=queue[0],onB=queue[1];
-
   useEffect(()=>{
     if(!project)return;
-    const pendingByName={};
-    Object.keys(pending).forEach(idx=>{
-      pendingByName[roster[idx].name]=(pending[idx]||[]).map(t=>({targetName:roster[t.targetIdx].name,atSquare:t.atSquare}));
-    });
+    const capture=flow&&(flow.k==='card'||flow.k==='capture')?{attacker:roster[flow.atk].name,defender:roster[flow.def].name,square:flow.square,stage:flow.k==='card'?'choosing':'playing',mode:flow.mode||null,a:flow.a||0,d:flow.d||0,n:flow.n||0}:null;
     const payload={type:'ludosquash',
       objective:settings.objective,objectiveGroup:settings.objectiveGroup,difficulty:settings.difficulty,captureOn:settings.captureOn,mode:settings.mode,competitionMode:settings.competitionMode||'separate',
-      players:roster.map(p=>({name:p.name,pieces:p.pieces.map(pc=>pc.d)})),
+      pieces:nPieces,dice:settings.dice!==false,
+      players:roster.map((p,i)=>({name:p.name,pieces:p.pieces.map(pc=>pc.d),color:colorOf(i)})),
       onCourt:(winner==null&&queue.length>=2)?[roster[queue[0]].name,roster[queue[1]].name]:[],
       queueNames:queue.slice(2).map(i=>roster[i].name),
       winnerName:winner!=null?roster[winner].name:null,
-      pending:pendingByName,
+      roll:g.roll?{...g.roll,color:colorOf(g.roll.p)}:null,
+      capture,latest:(g.events||[])[0]||'',
+      choosing:flow&&flow.k==='choose'?{name:roster[flow.p].name,value:flow.value,why:flow.why,options:ludoChoiceList(g).map(o=>({tag:o.tag,text:o.text,sq:o.sq||null}))}:null,
+      engine:g,
       courtLabel};
     writeLivePlayerRoom(roomId||getLudoLiveRoomId(),'ludosquash',payload);
-  },[project,roster,queue,winner,pending,courtLabel,roomId,settings]);
+  },[project,g,courtLabel,roomId,settings]);
 
+  const onA=queue[0],onB=queue[1];
+  const busy=!!flow;
+  const rollP=g.roll?g.roll.p:(flow&&flow.w!=null?flow.w:null);
   return <div className="ludoCourt">
-    <div className="ludoObjective">Movement earned when: <b>{settings.objective}</b>{settings.difficulty==='beginner'?' (Beginner — every rally win earns a move)':''}</div>
+    <style>{LUDO_DICE_CSS}</style>
+    <div className="ludoObjective">{settings.difficulty==='intermediate'
+      ?<>A rally win rolls the dice only when the constraint is met: <b>{settings.objective}</b></>
+      :<>Standard: every rally win {settings.dice===false?'moves a piece one square':'rolls the dice'}.</>}
+      {settings.captureOn!==false&&<> Capture cards come from <b>{settings.objectiveGroup}</b>.</>}</div>
 
-    {winner==null&&queue.length>=2&&!pendingRally&&<div className="ludoOnCourt">
+    {winner==null&&queue.length>=2&&!busy&&<div className="ludoOnCourt">
       <span className="ludoOnCourtLabel">On court</span>
-      <button type="button" className="primaryBtn" onClick={()=>startRally(0)}>{roster[onA].name} won</button>
+      <button type="button" className="primaryBtn" onClick={()=>act(ludoRallyWon(g,0,settings))}>{roster[onA].name} won</button>
       <span className="ludoVs">vs</span>
-      <button type="button" className="primaryBtn" onClick={()=>startRally(1)}>{roster[onB].name} won</button>
+      <button type="button" className="primaryBtn" onClick={()=>act(ludoRallyWon(g,1,settings))}>{roster[onB].name} won</button>
     </div>}
 
-    {pendingRally&&pendingRally.stage==='confirm'&&<div className="ludoConfirmRow">
-      <span>Did <b>{roster[pendingRally.wIdx].name}</b> meet the constraint?</span>
-      <button type="button" className="primaryBtn" onClick={()=>confirmObjective(true)}>Yes — earn movement</button>
-      <button type="button" className="secondaryBtn" onClick={()=>confirmObjective(false)}>No movement</button>
+    {flow&&flow.k==='confirm'&&<div className="ludoConfirmRow">
+      <span>Did <b>{roster[flow.w].name}</b> meet the constraint?</span>
+      <button type="button" className="primaryBtn" onClick={()=>act(ludoConfirm(g,true,settings))}>Yes — roll</button>
+      <button type="button" className="secondaryBtn" onClick={()=>act(ludoConfirm(g,false,settings))}>No — no move</button>
     </div>}
 
-    {pendingRally&&pendingRally.stage==='choose'&&<div className="ludoConfirmRow" style={{flexDirection:'column',alignItems:'flex-start'}}>
-      <span>Which piece should <b>{roster[pendingRally.wIdx].name}</b> move?</span>
+    {settings.dice!==false&&<div className="ludoRollBox">
+      <LudoDice value={g.roll?g.roll.value:null} seq={g.roll?g.roll.seq:null} color={rollP!=null?colorOf(rollP):'#2e6e8e'} size={84} skipInitial/>
+      <div style={{display:'flex',flexDirection:'column',gap:'6px'}}>
+        {flow&&flow.k==='roll'
+          ?<button type="button" className="primaryBtn ludoRollBig" onClick={()=>act(ludoRoll(g,ludoDieValue(),settings))}>🎲 Roll for {roster[flow.w].name}</button>
+          :<span className="mutedText">{g.roll?`${g.roll.name} rolled ${g.roll.value}`:'The dice rolls when a rally is won.'}</span>}
+      </div>
+    </div>}
+
+    {flow&&flow.k==='choose'&&<div className="ludoConfirmRow" style={{flexDirection:'column',alignItems:'flex-start'}}>
+      <span>{flow.why==='leftover'?<>{flow.value} left over — <b>{roster[flow.p].name}</b>, which piece?</>:<><b>{roster[flow.p].name}</b> moves {flow.value}: {ludoChoiceList(g).map(o=>o.tag).join(' or ')}?</>} <span className="mutedText">(dashed squares on the board)</span></span>
       <div className="ludoPieceRow">
-        {roster[pendingRally.wIdx].pieces.map((pc,i)=><button type="button" key={i} className="ludoPieceBtn" disabled={pc.d>=LUDO_FINISH} onClick={()=>choosePiece(i)}>Piece {i+1} · {ludoPieceLabel(pc.d)}</button>)}
+        {ludoChoiceList(g).map(o=><button type="button" key={o.i} className="ludoPieceBtn" onClick={()=>act(ludoChoose(g,o.i,settings))}><b>{o.tag}</b> · {ludoPieceLabel(roster[flow.p].pieces[o.i].d)} → {o.text}</button>)}
+      </div>
+    </div>}
+
+    {flow&&flow.k==='card'&&<div className="ludoCapture">
+      <h3>⚔️ Capture rally: {roster[flow.atk].name} vs {roster[flow.def].name}</h3>
+      <span>Show this screen to <b>{roster[flow.atk].name}</b> only.</span>
+      {!reveal?<button type="button" className="primaryBtn" onClick={()=>setReveal(true)}>🤫 Reveal the secret card</button>
+        :<div className="ludoCardBox">Secret card: {flow.card}</div>}
+      {reveal&&<><span><b>{roster[flow.atk].name}</b> chooses:</span>
+        <div className="ludoBtnRow">
+          <button type="button" className="primaryBtn" onClick={()=>act(ludoCaptureMode(g,'safe'))}>Safe attack — 1 rally</button>
+          <button type="button" className="primaryBtn" onClick={()=>act(ludoCaptureMode(g,'allin'))}>All in — up to 3 rallies</button>
+        </div>
+        <span className="mutedText" style={{fontSize:'0.82rem'}}>Safe: win with the card → {roster[flow.def].name}'s piece home; lose → it escapes 1. All in: win with the card → piece home and jump 6; lose 2 → {roster[flow.atk].name}'s piece home; win all 3 without the card → step 1.</span></>}
+    </div>}
+
+    {flow&&flow.k==='capture'&&<div className="ludoCapture">
+      <h3>⚔️ {flow.mode==='safe'?'Safe attack':'All in'}: {roster[flow.atk].name} vs {roster[flow.def].name}</h3>
+      {flow.mode==='allin'&&<span>Rally {flow.n+1} of {LUDO_ALLIN_RALLIES} · {roster[flow.atk].name} {flow.a} – {roster[flow.def].name} {flow.d}</span>}
+      {!reveal?<button type="button" className="secondaryBtn" onClick={()=>setReveal(true)}>Show the card (coach)</button>
+        :<div className="ludoCardBox">Card: {flow.card} <button type="button" className="secondaryBtn" style={{marginLeft:'8px'}} onClick={()=>setReveal(false)}>Hide</button></div>}
+      <div className="ludoBtnRow">
+        <button type="button" className="primaryBtn" onClick={()=>act(ludoCaptureRally(g,'card',settings))}>{roster[flow.atk].name} won — with the card</button>
+        <button type="button" className="secondaryBtn" onClick={()=>act(ludoCaptureRally(g,'win',settings))}>{roster[flow.atk].name} won — card not met</button>
+        <button type="button" className="secondaryBtn" onClick={()=>act(ludoCaptureRally(g,'lose',settings))}>{roster[flow.def].name} won</button>
       </div>
     </div>}
 
     {queue.length>2&&winner==null&&<div className="ludoQueue">Next: {queue.slice(2).map(i=>roster[i].name).join(' → ')}</div>}
-    {queue.length<2&&<div className="ludoQueue">Needs at least 2 players on this court.</div>}
-
-    {winner!=null&&<div className="ludoWinBanner">🏆 {roster[winner].name} gets all 4 pieces Home and wins!</div>}
+    {queue.length<2&&winner==null&&<div className="ludoQueue">Needs at least 2 players on this court.</div>}
+    {winner!=null&&<div className="ludoWinBanner">🏆 {roster[winner].name} gets {nPieces===1?'their piece':'every piece'} Home and wins!</div>}
 
     <div className="ludoLeaderboard">
       {(winner==null?cbCourtOrder(roster.length,queue):[...roster].map((p,i)=>i).sort((a,b)=>{
@@ -28575,26 +28806,27 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
         return score(b)-score(a);
       })).map(i=>{
         const p=roster[i];
-        const threats=pending[i]?pending[i].length:0;
         const st=winner==null?cbQueueState(i,queue):null;
+        const need=(g.misses||{})[i]?` · needs exact (${(g.misses||{})[i]} miss${(g.misses||{})[i]===1?'':'es'})`:'';
         return <div key={i} className={`ludoLbRow${st&&st.k==='on'?' ludoLbOn':''}${st?cbRowClass(st):''}`}>
-          <b className="ludoTok" style={{background:LUDO_COLORS[i%LUDO_COLORS.length]}}>{(p.name||'P')[0].toUpperCase()}</b>
-          <span className="ludoLbName">{p.name}<CourtPlayerTag st={st}/>{threats>0?<span className="ludoLbThreat"> ⚠ {threats} piece{threats===1?'':'s'} threatened</span>:null}</span>
-          <div className="ludoPieces">{p.pieces.map((pc,pi)=><span key={pi} className={`ludoPieceChip${pc.d>=LUDO_FINISH?' home':pc.d>=LUDO_LOOP_LEN?' stretch':''}`}>{ludoPieceLabel(pc.d)}</span>)}</div>
-          {st&&<SitOutButton out={st.k==='out'} name={p.name} disabled={!!pendingRally} onClick={()=>st.k==='out'?backIn(i):sitOut(i)}/>}
+          <b className="ludoTok" style={{background:colorOf(i)}}>{(p.name||'P')[0].toUpperCase()}</b>
+          <span className="ludoLbName">{p.name}<CourtPlayerTag st={st}/>{need?<span className="ludoLbThreat">{need}</span>:null}</span>
+          <div className="ludoPieces">{p.pieces.map((pc,pi)=><span key={pi} className={`ludoPieceChip${pc.d>=LUDO_FINISH?' home':pc.d>=LUDO_LOOP_LEN?' stretch':''}`}><b>{ludoTag(roster,i,pi)}</b> {ludoPieceLabel(pc.d)}</span>)}</div>
+          {st&&<SitOutButton out={st.k==='out'} name={p.name} disabled={busy} onClick={()=>act(st.k==='out'?ludoBackIn(g,i):ludoSitOut(g,i))}/>}
         </div>;
       })}
     </div>
 
-    <LudoBoardGrid roster={roster}/>
+    <LudoBoardGrid roster={roster} marks={ludoChoiceList(g).filter(o=>o.sq).map(o=>({sq:o.sq,tag:o.tag}))}/>
 
     <div className="ludoControls">
-      <button type="button" className="secondaryBtn" onClick={undoMove} disabled={!undoStack.length} style={{opacity:undoStack.length?1:0.45}}>↶ Undo last move</button>
+      <button type="button" className="secondaryBtn" onClick={undoMove} disabled={!undoStack.length} style={{opacity:undoStack.length?1:0.45}}>↶ Undo last step</button>
       <button type="button" className="secondaryBtn" onClick={resetGame}>New Game</button>
     </div>
-    {events.length>0&&<div className="ludoEvents">{events.map((e,i)=><div key={i} className={i===0?'ludoEvent ludoEventNew':'ludoEvent'}>{e}</div>)}</div>}
+    {(g.events||[]).length>0&&<div className="ludoEvents">{g.events.slice(0,6).map((e,i)=><div key={i} className={i===0?'ludoEvent ludoEventNew':'ludoEvent'}>{e}</div>)}</div>}
   </div>;
 }
+
 
 function LudoSquashGame({setSession,setScreen}={}){
 
@@ -28620,12 +28852,14 @@ function LudoSquashGame({setSession,setScreen}={}){
     const pool=LUDO_OBJECTIVES[grp]||LUDO_OBJECTIVES.Tactical;
     return (savedSetup.objective&&pool.includes(savedSetup.objective))?savedSetup.objective:pool[0];
   });
-  const [difficulty,setDifficulty]=useState(()=>savedSetup.difficulty||'intermediate');
+  const [difficulty,setDifficulty]=useState(()=>savedSetup.difficulty||'beginner');
+  const [pieces,setPieces]=useState(()=>[1,2,4].includes(savedSetup.pieces)?savedSetup.pieces:2);
+  const [dice,setDice]=useState(()=>savedSetup.dice!==undefined?!!savedSetup.dice:true);
   const [captureOn,setCaptureOn]=useState(()=>savedSetup.captureOn!==undefined?savedSetup.captureOn:true);
   const [mode,setMode]=useState(()=>savedSetup.mode||'winner');
   const [competitionMode,setCompetitionMode]=useState(()=>savedSetup.competitionMode||'separate');
 
-  const settings=useMemo(()=>({objectiveGroup,objective,difficulty,captureOn,mode,competitionMode}),[objectiveGroup,objective,difficulty,captureOn,mode,competitionMode]);
+  const settings=useMemo(()=>({objectiveGroup,objective,difficulty,captureOn,mode,competitionMode,pieces,dice}),[pieces,dice,objectiveGroup,objective,difficulty,captureOn,mode,competitionMode]);
   const rules=useMemo(()=>ludoRules(settings),[settings]);
   const [showSettings,setShowSettings]=useState(false);
   const [projecting,setProjecting]=useState(()=>!!getCourtModeFromUrl());
@@ -28640,8 +28874,8 @@ function LudoSquashGame({setSession,setScreen}={}){
   function assignPlayerToCourt(name,ci){setManualAssign(prev=>cbSetAssign(prev,name,ci));}
   const base=useMemo(()=>{const cm=getCourtModeFromUrl();return cm?cm.host:getLudoLiveRoomId();},[]);
   useEffect(()=>{
-    try{localStorage.setItem(LUDO_SETUP_KEY,JSON.stringify({courtCount,manualCount,manualNames,objectiveGroup,objective,difficulty,captureOn,mode,competitionMode,allocMode,manualAssign}));}catch{}
-  },[courtCount,manualCount,manualNames,objectiveGroup,objective,difficulty,captureOn,mode,competitionMode,allocMode,manualAssign]);
+    try{localStorage.setItem(LUDO_SETUP_KEY,JSON.stringify({courtCount,manualCount,manualNames,objectiveGroup,objective,difficulty,captureOn,mode,competitionMode,allocMode,manualAssign,pieces,dice}));}catch{}
+  },[courtCount,manualCount,manualNames,objectiveGroup,objective,difficulty,captureOn,mode,competitionMode,allocMode,manualAssign,pieces,dice]);
   function resetLudoSetup(){
     try{localStorage.removeItem(LUDO_SETUP_KEY);}catch{}
     setCourtCount(1);setManualCount(4);setManualNames(['Player 1','Player 2','Player 3','Player 4']);
@@ -28732,7 +28966,7 @@ function LudoSquashGame({setSession,setScreen}={}){
     <LudoStyles/>
     <div className="categoryTag">Ludo Squash™</div>
     <h2>Ludo Squash</h2>
-    <p className="mutedText">Race game — movement is earned, not automatic. First to get all 4 pieces Home wins.</p>
+    <p className="mutedText">Race game — win rallies, roll the dice, capture on court. First to get every piece Home wins.</p>
     <CoachCCQ id="ludosquash" box/>
     <div style={{display:'flex',alignItems:'center',gap:'10px',flexWrap:'wrap'}}>
       <AttendanceQuickAdd onAdded={quickAddPlayer}/>
@@ -28788,12 +29022,25 @@ function LudoSquashGame({setSession,setScreen}={}){
       <div className="hsChipBlock">
         <div className="hsLabel">Difficulty</div>
         <div className="hsModeRow">
-          {[{v:'beginner',label:'Beginner'},{v:'intermediate',label:'Intermediate'}].map(o=>
+          {[{v:'beginner',label:'Standard'},{v:'intermediate',label:'Intermediate'}].map(o=>
             <button type="button" key={o.v} className={difficulty===o.v?'hsModeBtn on':'hsModeBtn'} onClick={()=>setDifficulty(o.v)}>{o.label}</button>)}
         </div>
         <p className="mutedText" style={{margin:0,fontSize:'0.78rem'}}>{difficulty==='beginner'
-          ?'Move after every rally win.'
-          :'Move only when the constraint is met.'}</p>
+          ?'Every rally win rolls the dice. The constraint group above supplies the secret capture cards.'
+          :'A rally win rolls the dice only when the constraint above is met.'}</p>
+      </div>
+      <div className="hsChipBlock">
+        <div className="hsLabel">Pieces each</div>
+        <div className="hsModeRow">
+          {[1,2,4].map(n=><button type="button" key={n} className={pieces===n?'hsModeBtn on':'hsModeBtn'} onClick={()=>setPieces(n)}>{n}</button>)}
+        </div>
+        <p className="mutedText" style={{margin:0,fontSize:'0.78rem'}}>{pieces===1?'Quick game (about 9 rally wins to finish with the dice).':pieces===2?'About 18 rally wins to finish with the dice — fits a 20–25 minute game on a 4-player court.':'Long game — 4 pieces take a full session.'}</p>
+      </div>
+      <div className="hsChipBlock">
+        <div className="hsLabel">Dice</div>
+        <div className="hsModeRow">
+          {[{v:true,label:'🎲 Dice on a win'},{v:false,label:'1 square a win'}].map(o=><button type="button" key={String(o.v)} className={dice===o.v?'hsModeBtn on':'hsModeBtn'} onClick={()=>setDice(o.v)}>{o.label}</button>)}
+        </div>
       </div>
       <div className="hsChipBlock">
         <div className="hsLabel">Rotation</div>
@@ -28807,8 +29054,7 @@ function LudoSquashGame({setSession,setScreen}={}){
             ?'The loser stays on to face a fresh challenger — the winner rotates off.'
             :'Both players rotate off after each rally, giving even rally counts.'}</p>
       </div>
-      <label className="ludoCheck"><input type="checkbox" checked={captureOn} onChange={e=>setCaptureOn(e.target.checked)}/> Capturing on (landing on an opponent's piece threatens it)</label>
-      <p className="mutedText" style={{flexBasis:'100%'}}>Advanced difficulty (Bonus Challenge for 2-square moves) is a future build — not in this version.</p>
+      <label className="ludoCheck"><input type="checkbox" checked={captureOn} onChange={e=>setCaptureOn(e.target.checked)}/> Capturing on (landing on another player's piece starts a capture rally)</label>
     </div>}
 
     {courts>1&&<div className="ludoSettings" style={{alignItems:'flex-start',flexDirection:'column'}}>
@@ -28818,7 +29064,7 @@ function LudoSquashGame({setSession,setScreen}={}){
           <button type="button" className={competitionMode==='separate'?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} onClick={()=>setCompetitionMode('separate')}>Separate games per court</button>
           <button type="button" className={competitionMode==='race'?'ludoModeBtn ludoModeBtnOn':'ludoModeBtn'} onClick={()=>setCompetitionMode('race')}>Race — same board, one winner overall</button>
         </div>
-        <p className="mutedText" style={{marginTop:'6px'}}>{competitionMode==='separate'?'Each court runs its own independent race — unrelated games.':'Every court plays the identical board and constraint; whoever gets all 4 pieces Home first on ANY court wins the whole race.'}</p>
+        <p className="mutedText" style={{marginTop:'6px'}}>{competitionMode==='separate'?'Each court runs its own independent race — unrelated games.':'Every court plays the identical board and constraint; whoever gets every piece Home first on ANY court wins the whole race.'}</p>
       </div>
     </div>}
 
@@ -28841,7 +29087,7 @@ function LudoSquashGame({setSession,setScreen}={}){
     {allocation.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {courts>1&&handedOff.has(i+1)
         ? <div className="ludoAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>This device is just monitoring; the court device is now scoring live.</span></div>
-        : (g.length>=2?<LudoSquashCourt key={`c-${i}-${g.join('|')}-${objective}-${difficulty}-${captureOn}-${mode}`} players={g} settings={settings} project={courts>1?projecting:(projecting&&i===active)} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courts>1?courtRoomId(base,i+1):null}/>:<div className="ludoQueue">Needs at least 2 players on this court.</div>)}
+        : (g.length>=2?<LudoSquashCourt key={`c-${i}-${g.join('|')}-${objective}-${difficulty}-${captureOn}-${mode}-${pieces}-${dice}`} players={g} settings={settings} project={courts>1?projecting:(projecting&&i===active)} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courts>1?courtRoomId(base,i+1):null}/>:<div className="ludoQueue">Needs at least 2 players on this court.</div>)}
     </div>)}
 
     {competitionMode==='race'&&courts>1&&<LudoSquashRaceDisplay host={base} courtCount={courtCount}/>}
@@ -28850,7 +29096,7 @@ function LudoSquashGame({setSession,setScreen}={}){
 
     <div className="ludoDisplayBar">
       {courts===1&&<button type="button" className="primaryBtn" onClick={copyLudoPlayerLink}>COPY PLAYER LINK</button>}
-      {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Ludo Squash',category:'Ludo Squash',format:'Earned-movement board race',duration:15,task:`Win the rally and meet the constraint: ${objective}. If met, move one piece.`,scoring:'First player to get all 4 pieces Home wins.',rationale:'Rewards tactical behaviour, not just winning points — a live capture-threat mechanic gives every rally visible, next-moment stakes.',coach:'Debrief piece choices under threat, not just wins/losses.',playerFocus:'Movement is earned, not automatic — meet the constraint, not just win the rally.',layers:['Tactical Behaviour'],rld:4}));}}>Add to Session</button>}
+      {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Ludo Squash',category:'Ludo Squash',format:'Board race with dice and capture rallies',duration:20,task:difficulty==='intermediate'?`Win the rally and meet the constraint (${objective}) to roll the dice. Land on a piece → capture rally with a secret card: Safe (1 rally) or All in (up to 3).`:'Every rally win rolls the dice. Land on a piece → capture rally with a secret card: Safe (1 rally) or All in (up to 3).',scoring:`${pieces} piece${pieces===1?'':'s'} each; first to get every piece Home wins (last piece needs the exact roll).`,rationale:'The race and the capture rallies create big points under pressure, as in a match; Safe or All in is a real risk decision.',coach:'Debrief the Safe / All in choices: what made you sure, or not?',playerFocus:'Big points: choose the risk, then create the shot on the card.',layers:['Tactical Behaviour'],rld:4}));}}>Add to Session</button>}
       {projecting&&courts===1&&<span className="ludoDisplayHint">🟢 Live · board updates as you tap winners</span>}
     </div>
 
@@ -28906,8 +29152,8 @@ function LudoSquashCourtScorer({court,host}){
           }).filter(Boolean);
           if(list.length)pendingByIdx[i]=list;
         });
-        const seed={roster,queue:[...onCourtIdx,...queueIdx],winner:winnerIdx>=0?winnerIdx:null,pending:pendingByIdx};
-        setSeedData({seed,names,settings:{objective:p.objective,objectiveGroup:p.objectiveGroup,difficulty:p.difficulty,captureOn:p.captureOn,mode:p.mode||'winner'},courtLabel:p.courtLabel||('Court '+court)});
+        const seed=p.engine&&p.engine.roster?p.engine:{...ludoNewState(names,(roster[0]&&roster[0].pieces.length)||2),roster,queue:[...onCourtIdx,...queueIdx],winner:winnerIdx>=0?winnerIdx:null};
+        setSeedData({seed,names,settings:{objective:p.objective,objectiveGroup:p.objectiveGroup,difficulty:p.difficulty,captureOn:p.captureOn,mode:p.mode||'winner',pieces:p.pieces||2,dice:p.dice!==false},courtLabel:p.courtLabel||('Court '+court)});
         setStatus('Live');
       }else setStatus('Waiting for coach device to set up this court…');
     }
@@ -28965,12 +29211,12 @@ function LudoSquashRaceDisplay({host,courtCount}){
           if(!c)return <div key={ci} className="ludoRaceRow" style={{opacity:0.55}}>
             <span className="ludoRaceName">Court {ci+1}</span><span className="ludoRaceHome">not live</span>
           </div>;
-          const rows=[...(c.players||[])].map(p=>({name:p.name,homeCount:homeOf(p),progress:progressOf(p)})).sort((a,b)=>b.progress-a.progress);
+          const rows=[...(c.players||[])].map(p=>({name:p.name,homeCount:homeOf(p),progress:progressOf(p),total:(p.pieces||[]).length||2})).sort((a,b)=>b.progress-a.progress);
           return <div key={ci} style={{border:'1px solid #223044',borderRadius:'12px',padding:'10px 12px',marginBottom:'10px'}}>
             <div className="hsLabel" style={{marginBottom:'6px'}}>Court {ci+1}{c.winnerName?` — 🏆 ${c.winnerName} wins`:''}</div>
             {rows.map((p,i)=><div key={p.name} className={`ludoRaceRow${i===0&&!c.winnerName?' lead':''}`}>
               <span className="ludoRaceName">{i===0&&!c.winnerName?'👑 ':''}{p.name}</span>
-              <span className="ludoRaceHome">{p.homeCount}/4 Home</span>
+              <span className="ludoRaceHome">{p.homeCount}/{p.total} Home</span>
             </div>)}
           </div>;
         })}
@@ -28984,7 +29230,7 @@ function LudoSquashRaceDisplay({host,courtCount}){
     (c.players||[]).forEach(p=>{
       const homeCount=(p.pieces||[]).filter(d=>d>=LUDO_FINISH).length;
       const progress=(p.pieces||[]).reduce((s,d)=>s+Math.max(0,d)+1,0);
-      combined.push({name:p.name,court:ci+1,homeCount,progress});
+      combined.push({name:p.name,court:ci+1,homeCount,progress,total:(p.pieces||[]).length||2});
     });
   });
   const sorted=[...combined].sort((a,b)=>b.progress-a.progress);
@@ -28993,41 +29239,81 @@ function LudoSquashRaceDisplay({host,courtCount}){
   return <div className="ludoDisplayPage">
     <LudoStyles/>
     <div className="ludoDisplayHead"><span className="ludoDisplayLive">{overallWinner?'🏆 RACE COMPLETE':'● LIVE RACE'}</span><h1>Ludo Squash — Race</h1>
-      {overallWinner?<p>{overallWinner.name} (Court {overallWinner.court}) gets all 4 pieces Home first and wins the race!</p>:<p>First player, on any court, to get all 4 pieces Home wins.</p>}
+      {overallWinner?<p>{overallWinner.name} (Court {overallWinner.court}) gets every piece Home first and wins the race!</p>:<p>First player, on any court, to get every piece Home wins.</p>}
     </div>
     <div className="ludoRaceGrid">
       {sorted.map((p,i)=><div key={p.name+p.court} className={`ludoRaceRow${(i===0&&!overallWinner)||(overallWinner&&overallWinner.name===p.name)?' lead':''}`}>
         <span className="ludoRaceName">{i===0&&!overallWinner?'👑 ':''}{p.name}</span>
         <span className="ludoRaceCourt">Court {p.court}</span>
-        <span className="ludoRaceHome">{p.homeCount}/4 Home</span>
+        <span className="ludoRaceHome">{p.homeCount}/{p.total} Home</span>
       </div>)}
     </div>
   </div>;
 }
 
+/* Player screen lines (P32: numbered, no "you/your", short). */
+function ludoKidLines(p){
+  const L=[];
+  if(p.difficulty==='intermediate')L.push(p.dice===false?'Win a rally and meet the constraint: move one square.':'Win a rally and meet the constraint: roll the dice.');
+  else L.push(p.dice===false?'Win a rally: move one piece one square.':'Win a rally: the dice moves one piece.');
+  if(p.captureOn!==false){
+    L.push('Land on a piece to start a capture rally.');
+    L.push('The attacker gets a secret constraint card.');
+    L.push('Safe: one rally. All in: three rallies.');
+    L.push('All in win: piece sent home, attacker jumps six.');
+    L.push('All in loss: the attacker\u2019s piece goes home.');
+  }
+  if(p.dice!==false)L.push('The last piece needs the exact number to get Home.');
+  L.push((p.pieces||2)===1?'First piece Home wins the game.':'All pieces Home wins the game.');
+  return L;
+}
 function LudoSquashPlayerDisplay({payload={}}){
   useWakeLock();
-  const players=payload.players||[];
-  const onCourt=payload.onCourt||[];
-  const winnerName=payload.winnerName||null;
-  const pending=payload.pending||{};
+  /* While the dice tumbles, the board keeps the old positions so the landing is the reveal. */
+  const lastSeq=useRef(payload.roll?payload.roll.seq:null);
+  const frozen=useRef(payload);
+  const rollingUntil=useRef(0);
+  const [,force]=useState(0);
+  const seq=payload.roll&&payload.roll.dice?payload.roll.seq:null;
+  if(seq!=null&&seq!==lastSeq.current){lastSeq.current=seq;rollingUntil.current=Date.now()+1550;}
+  const rolling=Date.now()<rollingUntil.current;
+  if(!rolling)frozen.current=payload;
+  useEffect(()=>{if(!rolling)return;const t=setTimeout(()=>force(x=>x+1),Math.max(30,rollingUntil.current-Date.now()+30));return ()=>clearTimeout(t);});
+  const view=frozen.current||payload;
+  const players=view.players||[];
+  const onCourt=view.onCourt||[];
+  const winnerName=view.winnerName||null;
+  const nP=payload.pieces||((players[0]&&players[0].pieces)||[]).length||2;
   const boardRoster=useMemo(()=>players.map(p=>({name:p.name,pieces:(p.pieces||[]).map(d=>({d}))})),[players]);
+  const cap=view.capture;
   return <div className="ludoDisplayPage">
-    <LudoStyles/>
+    <LudoStyles/><style>{LUDO_DICE_CSS}</style>
     <div className="ludoDisplayHead"><span className="ludoDisplayLive">{winnerName?'🏆 WINNER':'● LIVE'}</span><h1>Ludo Squash{payload.courtLabel?' — '+payload.courtLabel:''}</h1>
-      <p>{winnerName?`${winnerName} gets all 4 pieces Home and wins!`:`Movement earned when: ${payload.objective||''}`}</p>
+      <p>{winnerName?`${winnerName} gets ${nP===1?'the piece':'every piece'} Home and wins!`:payload.difficulty==='intermediate'?`A win rolls only when the constraint is met: ${payload.objective||''}`:'Every rally win rolls the dice.'}</p>
     </div>
-    <LudoBoardGrid roster={boardRoster} variant="display"/>
+    {payload.dice!==false&&payload.roll&&<div className="ludoRollBox" style={{justifyContent:'center',marginBottom:'14px'}}>
+      <LudoDice value={payload.roll.value} seq={payload.roll.seq} color={payload.roll.color||'#2f9bff'} size={150} skipInitial/>
+      <div style={{fontSize:'1.6rem',fontWeight:800,color:'#eaf4fb'}}>{rolling?`${payload.roll.name} is rolling…`:`${payload.roll.name} rolled ${payload.roll.value}`}
+        {!rolling&&view.latest&&!/ rolled \d+$/.test(view.latest)?<div style={{fontSize:'1.05rem',fontWeight:600,color:'#9fc3e6',marginTop:'4px'}}>{view.latest}</div>:null}</div>
+    </div>}
+    {cap&&!rolling&&<div className="ludoCapture" style={{marginBottom:'14px',textAlign:'center'}}>
+      <h3 style={{fontSize:'1.8rem'}}>⚔️ Capture rally! {cap.attacker} vs {cap.defender}</h3>
+      <div style={{fontSize:'1.25rem',color:'#ffd0e4'}}>{cap.stage==='choosing'?`${cap.attacker} is choosing: Safe or All in`:cap.mode==='safe'?'Safe attack — one rally':`All in — rally ${cap.n+1} of ${LUDO_ALLIN_RALLIES} · ${cap.attacker} ${cap.a} – ${cap.defender} ${cap.d}`}</div>
+    </div>}
+    {view.choosing&&!rolling&&<div className="ludoCapture" style={{marginBottom:'14px',textAlign:'center',borderColor:'#ffd166',background:'#1d1a10'}}>
+      <h3 style={{fontSize:'1.9rem',color:'#ffd166'}}>{view.choosing.why==='leftover'?`${view.choosing.name}: ${view.choosing.value} left over — `:`${view.choosing.name}: move `}{(view.choosing.options||[]).map(o=>o.tag).join(' or ')}?</h3>
+      {(view.choosing.options||[]).map(o=><div key={o.tag} style={{fontSize:'1.3rem',color:'#f4e3b0'}}><b>{o.tag}</b> → {o.text}</div>)}
+    </div>}
+    <LudoBoardGrid roster={boardRoster} variant="display" marks={view.choosing&&!rolling?(view.choosing.options||[]).filter(o=>o.sq).map(o=>({sq:o.sq,tag:o.tag})):[]}/>
     <div className="ludoDisplayGrid" style={{marginTop:'18px'}}>
-      {players.map(p=>{
-        const threats=pending[p.name]?pending[p.name].length:0;
-        return <div key={p.name} className={`ludoDisplayRow${onCourt.includes(p.name)?' on':''}`}>
-          <span className="ludoDisplayName">{p.name}{threats>0?<span className="ludoDisplayThreat"> ⚠ {threats} threatened</span>:null}</span>
-          <div className="ludoDisplayPieces">{(p.pieces||[]).map((d,i)=><span key={i} className={`ludoDisplayChip${d>=LUDO_FINISH?' home':''}`}>{ludoPieceLabel(d)}</span>)}</div>
-        </div>;
-      })}
+      {players.map((p,pi)=><div key={p.name} className={`ludoDisplayRow${onCourt.includes(p.name)?' on':''}`}>
+        <span className="ludoDisplayName">{p.name}</span>
+        <div className="ludoDisplayPieces">{(p.pieces||[]).map((d,i)=><span key={i} className={`ludoDisplayChip${d>=LUDO_FINISH?' home':''}`}><b>{ludoTag(boardRoster,pi,i)}</b> {ludoPieceLabel(d)}</span>)}</div>
+      </div>)}
     </div>
+    <div style={{textAlign:'center',marginTop:'16px'}}><ol style={{display:'inline-block',textAlign:'left',color:'#cdd9e6',fontSize:'1.15rem',lineHeight:1.5,margin:0}}>{ludoKidLines(payload).map((l,i)=><li key={i}>{l}</li>)}</ol></div>
   </div>;
+
 }
 
 const NC_MODES=['Technical','Tactical','Mental Performance','Diversity','Checkerboard'];
@@ -30044,7 +30330,7 @@ function normalizeCourtPayload(row){
   }else if(t==='ludosquash'){
     game='Ludo Squash';players=(p.players||[]).map(x=>({name:x.name,score:(x.pieces||[]).filter(d=>d>=LUDO_FINISH).length}));
     const lead=players.reduce((a,b)=>(!a||b.score>a.score)?b:a,null);
-    leaderName=lead?lead.name:'';target=4;headline=lead?(lead.score+'/4 Home'):'';pct=lead?lead.score/4:null;
+    const nPc=((p.players||[])[0]&&(p.players[0].pieces||[]).length)||4;leaderName=lead?lead.name:'';target=nPc;headline=lead?(lead.score+'/'+nPc+' Home'):'';pct=lead?lead.score/nPc:null;
     if(p.winnerName){pct=1;headline='Winner: '+p.winnerName;}
   }else if(t==='noughtscrosses'){
     game='Noughts & Crosses';
