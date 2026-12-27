@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v965 Send Links Everywhere';
+const APP_VERSION='v966 Court Hand-off Fix';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -15558,6 +15558,44 @@ function SendLinkButton({what='link',title='Checkerboard link',onSend,compact=fa
   return <button type="button" className="secondaryBtn cbSendBtn" style={style} onClick={()=>cbSendVia(title,onSend)}>📤 Send {what}{compact?'':' (WhatsApp, AirDrop…)'}</button>;
 }
 
+/* v966 (coach, 27 Dec 15:51–15:52: Ludo race, Court 2 scoring link sent — "board has gone and just a ref to John and Rid it";
+   the Court 2 phone stuck on "Waiting for coach device to set up this court"). Two universal fixes for the board games:
+   (1) the hand-off banner has its own Take back control button; (2) while a court is handed to a phone, this device checks
+   that court's room every 4 s — if nothing of this game is saved there (e.g. iOS paused the app when the share sheet switched
+   to WhatsApp before the save finished, or Noughts & Crosses never saved before its board left this device), it shows that
+   court's board again for a moment so the board saves itself, then hands it back. At most twice per hand-off, so a device that
+   is offline doesn't flicker. */
+function HandedOffBanner({className,title,note,onTakeBack}){
+  return <div className={className} style={{background:'#12203a',border:'1px solid #2E6E8E',display:'flex',flexWrap:'wrap',alignItems:'center',gap:'8px 14px'}}>
+    <strong>{title}</strong>
+    {note&&<span>{note}</span>}
+    {onTakeBack&&<button type="button" className="secondaryBtn" style={{marginLeft:'auto'}} onClick={onTakeBack}>↩ Take back control</button>}
+    <span style={{flexBasis:'100%',fontSize:'0.8rem',color:'#9fb6cf'}}>No phone scoring this court? Tap Take back control to score it here again.</span>
+  </div>;
+}
+function useHandoffWatch(handedOff,setHandedOff,roomOf,type,enabled=true){
+  const tries=useRef({});
+  const alive=useRef(true);
+  useEffect(()=>()=>{alive.current=false;},[]);
+  useEffect(()=>{
+    if(!enabled||!handedOff||!handedOff.size)return;
+    let stop=false;
+    const tick=async()=>{
+      for(const n of [...handedOff]){
+        let row=null;try{row=await readLivePlayerRoom(roomOf(n));}catch{}
+        if(stop)return;
+        if(row&&row.payload&&row.payload.type===type){tries.current[n]=0;continue;}
+        const t=(tries.current[n]||0);if(t>=2)continue;
+        tries.current[n]=t+1;
+        setHandedOff(prev=>{const x=new Set(prev);x.delete(n);return x;});
+        setTimeout(()=>{if(alive.current)setHandedOff(prev=>new Set(prev).add(n));},2500);/* not tied to this effect: taking the court back changes handedOff and re-runs it */
+      }
+    };
+    const id=setInterval(tick,4000);
+    return ()=>{stop=true;clearInterval(id);};
+  },[enabled,handedOff,type]);
+}
+
 function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId=null,seed=null,fixedBoard=null,alsoRoomId=null,scoring=false,setupChallenge='',onSetSetupChallenge=null,gameKey='',onState=null}){
   const tokShape=slCourtShapeStyle(courtLabel);
   const initialsMap=useMemo(()=>slInitialsMap((players||[]).map(n=>String(n))),[players]);
@@ -16082,6 +16120,7 @@ function SnakesLaddersGame({setSession,setScreen}={}){
 
   function setManualName(i,v){setManualNames(prev=>{const c=[...prev];c[i]=v;return c;});}
 
+  useHandoffWatch(handedOff,setHandedOff,n=>courtRoomId(base,n),'snakesladders',true);
   return <div className="gameCard slGame"><HangmanStyles/>
     <style>{`
 .slGame input[type=number],.slGame input[type=text],.slGame input:not([type]){appearance:none!important;-webkit-appearance:none!important;background:#0d1722!important;border:1px solid #2a3a4f!important;border-radius:9px!important;color:#dbe6f2!important;font-weight:700!important;font-size:0.86rem!important;padding:8px 10px!important;}
@@ -16277,7 +16316,7 @@ function SnakesLaddersGame({setSession,setScreen}={}){
 
     {allocation.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {handedOff.has(i+1)
-        ? <div className="slAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>{courts>1?`Court ${i+1} — scoring handed to a court device`:'Scoring handed to the court device'}</strong><span>This device is just monitoring; the court device is now scoring live.</span></div>
+        ? <HandedOffBanner className="slAllocRow" title={courts>1?`Court ${i+1} — scoring handed to a court device`:'Scoring handed to the court device'} note="This device is just monitoring; the court device is now scoring live." onTakeBack={()=>takeBackControl(i+1)}/>
         : <SnakesLaddersCourt key={`c-${i}-${settings.size}-${competitionMode}-${gameNonce}-${courtSeeds[i+1]?courtSeeds[i+1].v:0}`} seed={courtSeeds[i+1]||null} onState={p=>{courtStateRef.current[i+1]=p;}} players={g} settings={settings} onSetSetupChallenge={t=>setSetupChallenge(t)} project={courts>1?projecting:(projecting&&i===active)} courtLabel={courts>1?`Court ${i+1}`:''} setupChallenge={setupChallenge} roomId={courts>1?courtRoomId(base,i+1):null} alsoRoomId={courts===1?courtRoomId(base,1):null} fixedBoard={competitionMode==='race'?raceBoard:null} gameKey={gameKey}/>}
     </div>)}
     </>}
@@ -18621,6 +18660,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
 
   }
 
+  useHandoffWatch(handedOff,setHandedOff,n=>courtRoomId(base,n),'hangmansquash',!teamAcross);
   return <div className="hsWrap">
     <HangmanStyles/>
     <div className="hsIntro">
@@ -18785,7 +18825,7 @@ function HangmanSquashGame({setSession,setScreen}={}){
 
     {allocationShown.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {handedOff.has(i+1)
-        ? <div className="hsAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>Rallies are scored on that device now, but constraint/pacing changes you make here still reach it.</span></div>
+        ? <HandedOffBanner className="hsAllocRow" title={`Court ${i+1} — scoring handed to a court device`} note="Rallies are scored on that device now, but constraint/pacing changes you make here still reach it." onTakeBack={()=>takeBackControl(i+1)}/>
         : <HangmanSquashCourt key={`c-${i}-${teamMode}`} renamedFrom={hsRenamedFrom} players={g} teamMode={teamMode} teamOf={teamOf} challenge={challenge} seriesLength={seriesLength} requireAttempt={requireAttempt} resolutionStyle={resolutionStyle} pairingMode={pairingMode} appealBlind={appealBlind} project={projecting} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courtRoomId(base,i+1)}/>}
     </div>)}
     </>}
@@ -28991,13 +29031,14 @@ function LudoSquashGame({setSession,setScreen}={}){
         &&(existing.players||[]).every((p,i)=>p.name===g[i]);
       if(samePairing){
 
-        await writeLivePlayerRoom(roomId,'ludosquash',{...existing,objective,objectiveGroup,difficulty,captureOn,mode,competitionMode});
+        await writeLivePlayerRoom(roomId,'ludosquash',{...existing,objective,objectiveGroup,difficulty,captureOn,mode,competitionMode,pieces,dice});
       }else{
+        const eng=ludoNewState(g,pieces);
         await writeLivePlayerRoom(roomId,'ludosquash',{type:'ludosquash',
-          objective,objectiveGroup,difficulty,captureOn,mode,competitionMode,
-          players:ludoDefaultRoster(g).map(p=>({name:p.name,pieces:p.pieces.map(pc=>pc.d)})),
+          objective,objectiveGroup,difficulty,captureOn,mode,competitionMode,pieces,dice,
+          players:eng.roster.map((p,pi)=>({name:p.name,pieces:p.pieces.map(pc=>pc.d),color:LUDO_COLORS[pi%LUDO_COLORS.length]})),
           onCourt:g.slice(0,2),queueNames:g.slice(2),
-          winnerName:null,pending:{},courtLabel:courts>1?`Court ${n}`:''});
+          winnerName:null,engine:eng,courtLabel:courts>1?`Court ${n}`:''});
       }
     }catch{}
     setHandedOff(prev=>new Set(prev).add(n));
@@ -29009,7 +29050,12 @@ function LudoSquashGame({setSession,setScreen}={}){
     const url=buildLudoRaceLink(base,courtCount);
     try{await cbClipWrite(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(false),1500);}catch{window.prompt('Race display link (projector):',url);}
   }
-  function takeBackControl(n){setHandedOff(prev=>{const s=new Set(prev);s.delete(n);return s;});}
+  const [ludoSeeds,setLudoSeeds]=useState({});
+  async function takeBackControl(n){
+    /* v966: carry on from the phone's game */
+    try{const row=await readLivePlayerRoom(courtRoomId(base,n));const e=row&&row.payload&&row.payload.type==='ludosquash'&&row.payload.engine;if(e&&e.roster)setLudoSeeds(prev=>({...prev,[n]:{v:Date.now(),engine:e}}));}catch{}
+    setHandedOff(prev=>{const s=new Set(prev);s.delete(n);return s;});
+  }
 
   const allocation=useMemo(()=>{
     if(usingAttendance){
@@ -29035,6 +29081,7 @@ function LudoSquashGame({setSession,setScreen}={}){
 
   function setManualName(i,v){setManualNames(prev=>{const c=[...prev];c[i]=v;return c;});}
 
+  useHandoffWatch(handedOff,setHandedOff,n=>courtRoomId(base,n),'ludosquash',true);
   return <div className="gameCard ludoGame"><HangmanStyles/>
     <style>{`
 .ludoGame input[type=number],.ludoGame input[type=text],.ludoGame input:not([type]){appearance:none!important;-webkit-appearance:none!important;background:#0d1722!important;border:1px solid #2a3a4f!important;border-radius:9px!important;color:#dbe6f2!important;font-weight:700!important;font-size:0.86rem!important;padding:8px 10px!important;}
@@ -29178,11 +29225,11 @@ function LudoSquashGame({setSession,setScreen}={}){
 
     {allocation.map((g,i)=><div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
       {courts>1&&handedOff.has(i+1)
-        ? <div className="ludoAllocRow" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong><span>This device is just monitoring; the court device is now scoring live.</span></div>
-        : (g.length>=2?<LudoSquashCourt key={`c-${i}-${g.join('|')}-${objective}-${difficulty}-${captureOn}-${mode}-${pieces}-${dice}`} players={g} settings={settings} project={courts>1?projecting:(projecting&&i===active)} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courts>1?courtRoomId(base,i+1):null}/>:<div className="ludoQueue">Needs at least 2 players on this court.</div>)}
+        ? <HandedOffBanner className="ludoAllocRow" title={`Court ${i+1} — scoring handed to a court device`} note="This device is just monitoring; the court device is now scoring live." onTakeBack={()=>takeBackControl(i+1)}/>
+        : (g.length>=2?<LudoSquashCourt key={`c-${i}-${g.join('|')}-${objective}-${difficulty}-${captureOn}-${mode}-${pieces}-${dice}-${ludoSeeds[i+1]?ludoSeeds[i+1].v:0}`} seed={ludoSeeds[i+1]&&ludoSeeds[i+1].engine.roster.length===g.length?ludoSeeds[i+1].engine:null} players={g} settings={settings} project={courts>1?projecting:(projecting&&i===active)} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courts>1?courtRoomId(base,i+1):null}/>:<div className="ludoQueue">Needs at least 2 players on this court.</div>)}
     </div>)}
 
-    {competitionMode==='race'&&courts>1&&<LudoSquashRaceDisplay host={base} courtCount={courtCount}/>}
+    {competitionMode==='race'&&courts>1&&<LudoSquashRaceDisplay host={base} courtCount={courtCount} names={allocation} pieces={pieces}/>}
 
     <UniversalModifierEngine title="Universal Modifiers"/>
 
@@ -29268,7 +29315,7 @@ function LudoSquashCourtScorer({court,host}){
   </div>;
 }
 
-function LudoSquashRaceDisplay({host,courtCount}){
+function LudoSquashRaceDisplay({host,courtCount,names=null,pieces=2}){
   useWakeLock();
   const [courts,setCourts]=useState([]);
   useEffect(()=>{
@@ -29283,14 +29330,16 @@ function LudoSquashRaceDisplay({host,courtCount}){
     return ()=>{cancelled=true;clearInterval(id);};
   },[host,courtCount]);
 
-  const anyData=courts.some(Boolean);
+  /* v966: a court with nothing saved yet still lists its players, as waiting */
+  const filled=Array.from({length:courtCount},(_,ci)=>courts[ci]||(names&&names[ci]&&names[ci].length?{type:'ludosquash',competitionMode:'race',waiting:true,players:names[ci].map(nm=>({name:nm,pieces:Array.from({length:pieces},()=>-1)}))}:null));
+  const anyData=filled.some(Boolean);
   if(!anyData){
     return <div className="ludoDisplayPage"><LudoStyles/><div className="ludoDisplayHead"><span className="ludoDisplayLive">● CONNECTING</span><h1>Ludo Squash — All Courts</h1><p>Waiting for courts to start…</p></div></div>;
   }
   const homeOf=p=>(p.pieces||[]).filter(d=>d>=LUDO_FINISH).length;
   const progressOf=p=>(p.pieces||[]).reduce((s,d)=>s+Math.max(0,d)+1,0);
 
-  const isRace=(courts.find(Boolean)||{}).competitionMode==='race';
+  const isRace=(filled.find(Boolean)||{}).competitionMode==='race';
 
   if(!isRace){
     return <div className="ludoDisplayPage">
@@ -29299,7 +29348,7 @@ function LudoSquashRaceDisplay({host,courtCount}){
         <p>Each court is playing its own game.</p>
       </div>
       <div className="ludoRaceGrid">
-        {courts.map((c,ci)=>{
+        {filled.map((c,ci)=>{
           if(!c)return <div key={ci} className="ludoRaceRow" style={{opacity:0.55}}>
             <span className="ludoRaceName">Court {ci+1}</span><span className="ludoRaceHome">not live</span>
           </div>;
@@ -29317,16 +29366,16 @@ function LudoSquashRaceDisplay({host,courtCount}){
   }
 
   const combined=[];
-  courts.forEach((c,ci)=>{
+  filled.forEach((c,ci)=>{
     if(!c)return;
     (c.players||[]).forEach(p=>{
       const homeCount=(p.pieces||[]).filter(d=>d>=LUDO_FINISH).length;
       const progress=(p.pieces||[]).reduce((s,d)=>s+Math.max(0,d)+1,0);
-      combined.push({name:p.name,court:ci+1,homeCount,progress,total:(p.pieces||[]).length||2});
+      combined.push({name:p.name,court:ci+1,homeCount,progress,total:(p.pieces||[]).length||2,waiting:!!c.waiting});
     });
   });
   const sorted=[...combined].sort((a,b)=>b.progress-a.progress);
-  const overallWinner=courts.map((c,i)=>c&&c.winnerName?{name:c.winnerName,court:i+1}:null).find(Boolean);
+  const overallWinner=filled.map((c,i)=>c&&c.winnerName?{name:c.winnerName,court:i+1}:null).find(Boolean);
 
   return <div className="ludoDisplayPage">
     <LudoStyles/>
@@ -29336,7 +29385,7 @@ function LudoSquashRaceDisplay({host,courtCount}){
     <div className="ludoRaceGrid">
       {sorted.map((p,i)=><div key={p.name+p.court} className={`ludoRaceRow${(i===0&&!overallWinner)||(overallWinner&&overallWinner.name===p.name)?' lead':''}`}>
         <span className="ludoRaceName">{i===0&&!overallWinner?'👑 ':''}{p.name}</span>
-        <span className="ludoRaceCourt">Court {p.court}</span>
+        <span className="ludoRaceCourt">Court {p.court}{p.waiting?' · waiting for the court phone':''}</span>
         <span className="ludoRaceHome">{p.homeCount}/{p.total} Home</span>
       </div>)}
     </div>
@@ -30051,6 +30100,7 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
   }
   function setManualRosterFfaName(i,v){setManualRosterFfa(prev=>{const c=[...prev];c[i]=v;return c;});}
 
+  useHandoffWatch(handedOff,setHandedOff,n=>courtRoomId(base,n),'noughtscrosses',true);
   return <div className="gameCard ncGame"><HangmanStyles/>
     <style>{`
 .ncGame input[type=number],.ncGame input[type=text],.ncGame input:not([type]){appearance:none!important;-webkit-appearance:none!important;background:#0d1722!important;border:1px solid #2a3a4f!important;border-radius:9px!important;color:#dbe6f2!important;font-weight:700!important;font-size:0.86rem!important;padding:8px 10px!important;}
@@ -30203,7 +30253,7 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
             const ffaPlayers=g.slice(0,4).map(n=>({name:n}));
             return <div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
               {courts>1&&handedOff.has(i+1)
-                ? <div className="ncBench" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong></div>
+                ? <HandedOffBanner className="ncBench" title={`Court ${i+1} — scoring handed to a court device`} onTakeBack={()=>takeBackControl(i+1)}/>
                 : (ffaPlayers.length>=2?<NoughtsCrossesCourtFFA key={`cffa-${i}-${g.join('|')}-${mode}-${requireChallenge}-${scoringMode}-${bestOf3}-${fb?fb.join('|'):''}`} players={ffaPlayers} mode={mode} requireChallenge={requireChallenge} scoringMode={scoringMode} bestOf3={bestOf3} fixedBoard={fb} project={courts>1?projecting:(projecting&&i===active)} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courts>1?courtRoomId(base,i+1):null}/>:<p className="mutedText">Needs at least 2 players on this court.</p>)}
             </div>;
           }
@@ -30213,7 +30263,7 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
           const teamB={name:teamBName,roster:rosterB};
           return <div key={`court-${i}`} style={{display:i===active?'block':'none'}}>
             {courts>1&&handedOff.has(i+1)
-              ? <div className="ncBench" style={{background:'#12203a',border:'1px solid #2E6E8E'}}><strong>Court {i+1} — scoring handed to a court device</strong></div>
+              ? <HandedOffBanner className="ncBench" title={`Court ${i+1} — scoring handed to a court device`} onTakeBack={()=>takeBackControl(i+1)}/>
               : (rosterA.length&&rosterB.length?<NoughtsCrossesCourt key={`c-${i}-${g.join('|')}-${teamAssignOverrides&&JSON.stringify(teamAssignOverrides)}-${mode}-${requireChallenge}-${scoringMode}-${bestOf3}-${fb?fb.join('|'):''}`} teamA={teamA} teamB={teamB} mode={mode} requireChallenge={requireChallenge} scoringMode={scoringMode} bestOf3={bestOf3} fixedBoard={fb} project={courts>1?projecting:(projecting&&i===active)} courtLabel={courts>1?`Court ${i+1}`:''} roomId={courts>1?courtRoomId(base,i+1):null}/>:<p className="mutedText">Assign at least 1 player to each team on this court.</p>)}
           </div>;
         })
