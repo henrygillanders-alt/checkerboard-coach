@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v962 Ludo Game Settings';
+const APP_VERSION='v965 Send Links Everywhere';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -5523,7 +5523,7 @@ function PerceptionModule({setScreen,setSession,onAddToSession,embedded=false}){
   function copyPerceptionPlayerLink(game){
     const card=configuredPerceptionGame(game);
     const url=buildPlayerDisplayUrl(card);
-    if(navigator.clipboard&&url){navigator.clipboard.writeText(url);} 
+    if(navigator.clipboard&&url){cbClipWrite(url);} 
     setStatus(url?'Player link copied.':'Could not create player link.');
 
   }
@@ -5612,7 +5612,7 @@ function PerceptionModule({setScreen,setSession,onAddToSession,embedded=false}){
         <UniversalRallyResetLayer/>
 
         <div className="playerViewMini playerViewPerceptionPreview"><h3>Player View Preview</h3><p><strong>WHAT TO DO</strong><br/>{getPlayerDisplayFields(configuredPerceptionGame(active)).what}</p><p><strong>HOW TO SCORE</strong><br/>{getPlayerDisplayFields(configuredPerceptionGame(active)).score}</p><p><strong>KEY FOCUS</strong><br/>{getPlayerDisplayFields(configuredPerceptionGame(active)).focus}</p><p><strong>CONSTRAINTS</strong><br/>{getPlayerDisplayFields(configuredPerceptionGame(active)).constraintText}</p></div>
-        <div className="gameActionBar"><strong>Game Actions</strong><div><button className="primaryBtn" onClick={()=>addGame(active)}>Add To Session</button>{!embedded&&<button className="secondaryBtn" onClick={()=>setScreen&&setScreen('sessions')}>View Session</button>}<button className="secondaryBtn" onClick={()=>setScreen&&setScreen('playerDisplay')}>PLAYER VIEW</button><button className="secondaryBtn" onClick={()=>copyPerceptionPlayerLink(active)}>COPY PLAYER LINK</button></div></div>
+        <div className="gameActionBar"><strong>Game Actions</strong><div><button className="primaryBtn" onClick={()=>addGame(active)}>Add To Session</button>{!embedded&&<button className="secondaryBtn" onClick={()=>setScreen&&setScreen('sessions')}>View Session</button>}<button className="secondaryBtn" onClick={()=>setScreen&&setScreen('playerDisplay')}>PLAYER VIEW</button><><button className="secondaryBtn" onClick={()=>copyPerceptionPlayerLink(active)}>COPY PLAYER LINK</button><SendLinkButton what="wall display link" title="Perception — wall display link" onSend={()=>{const __f=(()=>copyPerceptionPlayerLink(active));if(typeof __f==="function")return __f();return __f;}}/></></div></div>
         {status&&<div className="statusBox">{status}</div>}
       </div>}
     </div>}
@@ -6361,8 +6361,8 @@ function PatienceUrgencyPanel({setScreen,onBack,follow,setSession}){
     load();const id=setInterval(load,2500);return ()=>{cancelled=true;clearInterval(id);};
   },[follow,courtCount,puBase]);
   const [copied,setCopied]=useState('');
-  async function copyText(label,text){try{await navigator.clipboard.writeText(text);setCopied(label);}catch(e){window.prompt(label+':',text);}setTimeout(()=>setCopied(''),1500);}
-  async function copyPlayerLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await navigator.clipboard.writeText(url);setLinkNote('Link copied. Open it on the court screen; it follows the settings and the clock.');}catch(e){window.prompt('Player display link:',url);}setTimeout(()=>setLinkNote(''),4000);}
+  async function copyText(label,text){try{await cbClipWrite(text);setCopied(label);}catch(e){window.prompt(label+':',text);}setTimeout(()=>setCopied(''),1500);}
+  async function copyPlayerLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await cbClipWrite(url);setLinkNote('Link copied. Open it on the court screen; it follows the settings and the clock.');}catch(e){window.prompt('Player display link:',url);}setTimeout(()=>setLinkNote(''),4000);}
   if(!rally)return <div className="gameCard" style={{maxWidth:'640px',margin:'0 auto'}}>
     <div className="categoryTag">Rally Band · Patience → Urgency</div>
     <h2>Patience → Urgency ⏳⚡</h2>
@@ -6393,8 +6393,8 @@ function PatienceUrgencyPanel({setScreen,onBack,follow,setSession}){
           <div style={{color:'#eaf4fb',fontWeight:800}}>Court devices</div>
           <div className="mutedText" style={{margin:'4px 0 8px'}}>Each court runs on its own phone. Open its link there; it follows this clock and scores its own court. Blow the whistle at the signal; every device beeps too. Winner stays on is applied on each court. This device starts every rally.</div>
           <div style={{display:'flex',flexWrap:'wrap',gap:'6px'}}>
-            {Array.from({length:courtCount}).map((_,i)=><button key={i} type="button" className="secondaryBtn" onClick={()=>copyText('Court '+(i+1),buildPuCourtLink(i+1,puBase))}>{copied==='Court '+(i+1)?'Copied ✓':'Court '+(i+1)+' link'}</button>)}
-            <button type="button" className="secondaryBtn" onClick={()=>copyText('Board',buildPuBoardLink(puBase,courtCount))}>{copied==='Board'?'Copied ✓':'Board link (all courts)'}</button>
+            {Array.from({length:courtCount}).map((_,i)=><React.Fragment key={i}><button key={i} type="button" className="secondaryBtn" onClick={()=>copyText('Court '+(i+1),buildPuCourtLink(i+1,puBase))}>{copied==='Court '+(i+1)?'Copied ✓':'Court '+(i+1)+' link'}</button><SendLinkButton what="scoring link" title="Patience → Urgency — scoring link" onSend={()=>{const __f=(()=>copyText('Court '+(i+1),buildPuCourtLink(i+1,puBase)));if(typeof __f==="function")return __f();return __f;}}/></React.Fragment>)}
+            <><button type="button" className="secondaryBtn" onClick={()=>copyText('Board',buildPuBoardLink(puBase,courtCount))}>{copied==='Board'?'Copied ✓':'Board link (all courts)'}</button><SendLinkButton what="board link" title="Patience → Urgency — board link" onSend={()=>{const __f=(()=>copyText('Board',buildPuBoardLink(puBase,courtCount)));if(typeof __f==="function")return __f();return __f;}}/></>
           </div>
           {Object.keys(board).length>0&&<div style={{marginTop:'8px'}}>{Array.from({length:courtCount}).map((_,i)=>{const b=board[i+1];return <div key={i} className="mutedText" style={{color:b?'#cfe0ee':'#6f8296'}}>Court {i+1}: {b?b.A+' v '+b.B+' · '+b.phase+(b.scores&&b.scores.length?' · '+b.scores.map(s=>s.name+' '+s.score).join(', '):''):'not connected'}</div>;})}</div>}
         </div>}
@@ -6423,7 +6423,7 @@ function PatienceUrgencyPanel({setScreen,onBack,follow,setSession}){
       {cfg.urg>0&&<Row label="Time up, no finish: each constrained player gets"><PointStepper value={cfg.pts.noFinish} min={-3} max={0} sign="" onChange={v=>setPts('noFinish',v)}/></Row>}
     </div>
     <div style={{margin:'10px 0'}}><button type="button" className="secondaryBtn" onClick={()=>setShowRule(x=>!x)}>{showRule?'Hide':'Show'} player rule</button>{showRule&&<div className="claRationaleBox" style={{marginTop:'8px'}}>{ruleLines.map((l,i)=><p key={i}>{l}</p>)}</div>}</div>
-    <div className="buttonRow sessionActionButtons" style={{marginTop:'12px'}}>{follow?<span className="mutedText">The coach’s device starts each rally. {feedStatus}</span>:<button type="button" className="primaryBtn" onClick={newRally} disabled={!allocation.some((g,ci)=>playable(ci))}>▶ Start rally</button>}<button type="button" className="secondaryBtn" onClick={copyPlayerLink}>{projecting?'📺 Player display live · copy link again':'📺 Player display link'}</button>{onBack&&<button type="button" className="secondaryBtn" onClick={onBack}>Back to Rally Band</button>}{!follow&&typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{
+    <div className="buttonRow sessionActionButtons" style={{marginTop:'12px'}}>{follow?<span className="mutedText">The coach’s device starts each rally. {feedStatus}</span>:<button type="button" className="primaryBtn" onClick={newRally} disabled={!allocation.some((g,ci)=>playable(ci))}>▶ Start rally</button>}<><button type="button" className="secondaryBtn" onClick={copyPlayerLink}>{projecting?'📺 Player display live · copy link again':'📺 Player display link'}</button><SendLinkButton what="wall display link" title="Patience → Urgency — wall display link" onSend={()=>{const __f=(copyPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>{onBack&&<button type="button" className="secondaryBtn" onClick={onBack}>Back to Rally Band</button>}{!follow&&typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{
       const p=preset?PU_PRESETS.find(x=>x.id===preset):null;
       const card=p?puPresetCard(p):{id:Date.now()+Math.random(),title:'Patience \u2192 Urgency \u2014 custom',category:'Patience \u2192 Urgency',format:'Timed rally, two phases',duration:8,
         task:'Two timed phases in every rally: hold it, then finish it. Run it on the Rally Band clock with the saved settings; the player rule below is the game as configured.',
@@ -9156,7 +9156,7 @@ function SessionAllGamesLibrary({onAddToSession,setScreen}){
         <p><strong>Task: </strong>{game.task||game.description||'Run the game.'}</p>
         {game.scoring&&<p><strong>Scoring: </strong>{game.scoring}</p>}
         <div className="playerViewMini"><h3>Player View</h3><p><strong>WHAT TO DO</strong><br/>{getPlayerDisplayFields(game).what}</p><p><strong>HOW TO SCORE</strong><br/>{getPlayerDisplayFields(game).score}</p><p><strong>KEY FOCUS</strong><br/>{getPlayerDisplayFields(game).focus}</p></div>
-        <div className="buttonRow"><button type="button" className="primaryBtn" onClick={(e)=>{e.preventDefault();add(game,false);}}>Add To Session</button><button type="button" className="primaryBtn" onClick={(e)=>{e.preventDefault();add(game,true);}}>Add + View Session</button><button type="button" className="secondaryBtn" onClick={viewSession}>View Session</button><button type="button" className="secondaryBtn" onClick={()=>{const url=buildPlayerDisplayUrl(game); if(navigator.clipboard&&url){navigator.clipboard.writeText(url);} }}>Copy Player Link</button></div>
+        <div className="buttonRow"><button type="button" className="primaryBtn" onClick={(e)=>{e.preventDefault();add(game,false);}}>Add To Session</button><button type="button" className="primaryBtn" onClick={(e)=>{e.preventDefault();add(game,true);}}>Add + View Session</button><button type="button" className="secondaryBtn" onClick={viewSession}>View Session</button><><button type="button" className="secondaryBtn" onClick={()=>{const url=buildPlayerDisplayUrl(game); if(navigator.clipboard&&url){cbClipWrite(url);} }}>Copy Player Link</button><SendLinkButton what="player display link" title="Player display — player display link" onSend={()=>{const __f=(()=>{const url=buildPlayerDisplayUrl(game); if(navigator.clipboard&&url){cbClipWrite(url);} });if(typeof __f==="function")return __f();return __f;}}/></></div>
       </div>)}
     </div>
     {visible.length===0&&<div className="placeholder">No games match this search.</div>}
@@ -9252,7 +9252,7 @@ async function pushSessionPlayerDisplay(index=0,key='push'+index){
   if(!game){return;}
   const url=buildLivePlayerViewUrl(getPersistentLiveRoomId());
   let clip;
-  try{clip=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
+  try{clip=navigator.clipboard&&navigator.clipboard.writeText?cbClipWrite(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
   clip.catch(()=>{});
   let ok=false;
   try{ok=(await copyLiveGameLink(game)).ok;}catch{}
@@ -9273,7 +9273,7 @@ const [openRot,setOpenRot]=useState({});
 const toggleRot=id=>setOpenRot(o=>({...o,[id]:!o[id]}));
 function applyEdit(index,g){saveSessionSnapshot();const updated=clone(session);const orig=updated[index]||{};const pen=activePenaltySummaryFromStorage();updated[index]={...g,id:orig.id||g.id,duration:orig.duration||g.duration,...(pen?{penaltySummary:pen}:{})};if(pen)clearPendingPenalties();setSession(updated);setEditIndex(null);}
 return <div className="page sessionBuilderPage">
-<div className="pageTop"><h1>Session Builder</h1><div className="buttonRow"><div className="totalBox">Total: {total} mins</div><button className="secondaryBtn" onClick={undoSession} disabled={sessionHistory.length===0}>Undo</button><button className="secondaryBtn" onClick={()=>{saveSessionSnapshot();setSession([])}}>Clear Session</button><button className="primaryBtn" onClick={()=>setShowLibrary(v=>!v)}>{showLibrary?'Hide Games Library':'Open Games Library'}</button><button className="secondaryBtn" onClick={()=>pushSessionPlayerDisplay(0,'pushTop')}>{linkLabel('pushTop','Push Player Display')}</button></div></div>
+<div className="pageTop"><h1>Session Builder</h1><div className="buttonRow"><div className="totalBox">Total: {total} mins</div><button className="secondaryBtn" onClick={undoSession} disabled={sessionHistory.length===0}>Undo</button><button className="secondaryBtn" onClick={()=>{saveSessionSnapshot();setSession([])}}>Clear Session</button><button className="primaryBtn" onClick={()=>setShowLibrary(v=>!v)}>{showLibrary?'Hide Games Library':'Open Games Library'}</button><><button className="secondaryBtn" onClick={()=>pushSessionPlayerDisplay(0,'pushTop')}>{linkLabel('pushTop','Push Player Display')}</button><SendLinkButton what="player display link" title="Player display — player display link" onSend={()=>{const __f=(()=>pushSessionPlayerDisplay(0,'pushTop'));if(typeof __f==="function")return __f();return __f;}}/></></div></div>
 <SavedSessionsPanel session={session} setSession={setSession} beforeChange={saveSessionSnapshot}/>
 <DevPrioritiesPanel setScreen={setScreen}/>
 <div className="sessionBuilderIntro"><strong>Current Session</strong><span>{session.length} rotation{session.length===1?'':'s'} · {total} mins</span><p>Session Builder opens to the current session. Open Games Library only when you want to add more games.</p></div>
@@ -9298,8 +9298,8 @@ return <div className="page sessionBuilderPage">
 <button type="button" className="secondaryBtn" onClick={()=>{if(game.category==='Checkerboard'){if(setScreen)setScreen('checkerboard');return;}if(game.category==='Perception'){if(setScreen)setScreen('perception');return;}setEditIndex(index);}}>✏️ Edit Game</button>
 <button type="button" className="secondaryBtn" onClick={()=>duplicate(index)}>Duplicate + Progress</button>{libraryVersionOf(game)&&<button type="button" className="secondaryBtn" onClick={()=>refreshCard(index,true)}>↻ Refresh from library</button>}
 {game.format==='Pattern Lab'&&<button type="button" className="secondaryBtn" onClick={()=>{try{localStorage.setItem('PL_EDIT',JSON.stringify({patternId:(game.plConfig&&game.plConfig.patternId)||((String(game.title||'').match(/Pattern Lab — (L\d+-\d+)/)||[])[1]),cardId:game.id,config:game.plConfig||null}));}catch{}if(setScreen)setScreen('tacticalIntentions');}}>Edit Pattern in Lab →</button>}
-<button type="button" className="secondaryBtn" onClick={()=>pushSessionPlayerDisplay(index)}>{linkLabel('push'+index,'Push Player Display')}</button>
-<button type="button" className="secondaryBtn" onClick={()=>{const url=buildPlayerDisplayUrl(game);if(!url)return;let clip;try{clip=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}clip.then(()=>flashLinkMsg('copy'+index,'Copied \u2713')).catch(()=>window.prompt('Player display link \u2014 press and hold to copy:',url));}}>{linkLabel('copy'+index,'Copy Player Link')}</button>
+<><button type="button" className="secondaryBtn" onClick={()=>pushSessionPlayerDisplay(index)}>{linkLabel('push'+index,'Push Player Display')}</button><SendLinkButton what="player display link" title="Player display — player display link" onSend={()=>{const __f=(()=>pushSessionPlayerDisplay(index));if(typeof __f==="function")return __f();return __f;}}/></>
+<><button type="button" className="secondaryBtn" onClick={()=>{const url=buildPlayerDisplayUrl(game);if(!url)return;let clip;try{clip=navigator.clipboard&&navigator.clipboard.writeText?cbClipWrite(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}clip.then(()=>flashLinkMsg('copy'+index,'Copied \u2713')).catch(()=>window.prompt('Player display link \u2014 press and hold to copy:',url));}}>{linkLabel('copy'+index,'Copy Player Link')}</button><SendLinkButton what="player display link" title="Player display — player display link" onSend={()=>{const __f=(()=>{const url=buildPlayerDisplayUrl(game);if(!url)return;let clip;try{clip=navigator.clipboard&&navigator.clipboard.writeText?cbClipWrite(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}clip.then(()=>flashLinkMsg('copy'+index,'Copied \u2713')).catch(()=>window.prompt('Player display link \u2014 press and hold to copy:',url));});if(typeof __f==="function")return __f();return __f;}}/></>
 </div>
 </>}
 </>}
@@ -9822,7 +9822,7 @@ const [stepDown,setStepDown]=useState(()=>{try{return JSON.parse(localStorage.ge
   function cbRowKind(r){return cbBaseKind(r&&r.type?r.type:(CB_LEVEL_DEFAULTS[(r&&r.level)||1]||CB_LEVEL_DEFAULTS[1]).type);}
   function cbHasKind(k){return cbScopeRows().some(r=>cbRowKind(r)===k);}
   function playerLink(name){return liveUrl?`${liveUrl}&player=${encodeURIComponent(name)}`:'';}
-  function copyLink(name){const u=playerLink(name);if(u&&navigator.clipboard){navigator.clipboard.writeText(u);setStatus(`Copied ${name}'s player link.`);}}
+  function copyLink(name){const u=playerLink(name);if(u&&navigator.clipboard){cbClipWrite(u);setStatus(`Copied ${name}'s player link.`);}}
 
   function badgeFor(row){
     if(row.hidden&&!row.revealed)return <span className="cbsetBadge hid">🙈 Hidden</span>;
@@ -10106,8 +10106,8 @@ const [stepDown,setStepDown]=useState(()=>{try{return JSON.parse(localStorage.ge
       <p className="cbsetSub">Send the current allocation to the player display. Each player opens their own link and sees only their own challenge ({CB_SCOPES.find(s=>s[0]===scope)[1]}).</p>
       <div className="cbsetTools"><button type="button" className="cbsetToolBtn good" onClick={publishLive}>📡 Send To Player View</button><button type="button" className="cbsetToolBtn" onClick={addToSession}>➕ Add To Session</button></div>
       {liveUrl&&<>
-        <div className="cbsetLinkBox"><span>Coach view (all)</span><span className="u">{liveUrl}</span><button type="button" className="cbsetMiniBtn" onClick={()=>{if(navigator.clipboard){navigator.clipboard.writeText(liveUrl);setStatus('Copied coach view link.');}}}>Copy</button></div>
-        {presents.map(n=><div className="cbsetLinkBox" key={n}><span>{n}</span><span className="u">{playerLink(n)}</span><button type="button" className="cbsetMiniBtn" onClick={()=>copyLink(n)}>Copy</button></div>)}
+        <div className="cbsetLinkBox"><span>Coach view (all)</span><span className="u">{liveUrl}</span><><button type="button" className="cbsetMiniBtn" onClick={()=>{if(navigator.clipboard){cbClipWrite(liveUrl);setStatus('Copied coach view link.');}}}>Copy</button><SendLinkButton what="coach view link" title="Checkerboard — coach view link" onSend={()=>{const __f=(()=>{if(navigator.clipboard){cbClipWrite(liveUrl);setStatus('Copied coach view link.');}});if(typeof __f==="function")return __f();return __f;}}/></></div>
+        {presents.map(n=><div className="cbsetLinkBox" key={n}><span>{n}</span><span className="u">{playerLink(n)}</span><><button type="button" className="cbsetMiniBtn" onClick={()=>copyLink(n)}>Copy</button><SendLinkButton what="player link" title="Checkerboard — player link" onSend={()=>{const __f=(()=>copyLink(n));if(typeof __f==="function")return __f();return __f;}}/></></div>)}
       </>}
     </div>
   </div>;
@@ -15537,6 +15537,27 @@ function ManualCourtPicker({names=[],courtCount=1,assign={},onAssign,extra}){
   </div>;
 }
 
+/* v965 (coach, 27 Dec 15:34, S&L screenshot: "Can we have all scoring screens in all games sent like this. WhatsApp and
+   AirDrop should be standard options in all games so the look is the same"): one Send button beside every Copy-link button
+   (P6). Send runs the game's own copy handler, so the link and its side effects (going live, seeding a court) are the same;
+   the handler's clipboard write goes through cbClipWrite, which opens the share sheet instead while a Send is in progress.
+   The share call happens inside the tap (every handler reaches its write before its first await). */
+let CB_SEND_INTENT=null;
+function cbCanShare(){try{return typeof navigator!=='undefined'&&typeof navigator.share==='function';}catch{return false;}}
+function cbClipWrite(url){
+  const t=CB_SEND_INTENT;
+  if(t){CB_SEND_INTENT=null;
+    if(cbCanShare()){try{const p=navigator.share({title:t.title,text:t.title,url});if(p&&p.catch)p.catch(()=>{});}catch{}return Promise.resolve();}
+  }
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(url);}catch(e){return Promise.reject(e);}
+  return Promise.reject(new Error('no clipboard'));
+}
+function cbSendVia(title,fn){CB_SEND_INTENT={title};try{const r=fn();if(r&&r.finally)r.finally(()=>{});}finally{setTimeout(()=>{CB_SEND_INTENT=null;},0);}}
+function SendLinkButton({what='link',title='Checkerboard link',onSend,compact=false,style}){
+  if(!cbCanShare())return null;
+  return <button type="button" className="secondaryBtn cbSendBtn" style={style} onClick={()=>cbSendVia(title,onSend)}>📤 Send {what}{compact?'':' (WhatsApp, AirDrop…)'}</button>;
+}
+
 function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId=null,seed=null,fixedBoard=null,alsoRoomId=null,scoring=false,setupChallenge='',onSetSetupChallenge=null,gameKey='',onState=null}){
   const tokShape=slCourtShapeStyle(courtLabel);
   const initialsMap=useMemo(()=>slInitialsMap((players||[]).map(n=>String(n))),[players]);
@@ -15954,7 +15975,7 @@ function SnakesLaddersGame({setSession,setScreen}={}){
 
     setProjecting(true);
     const url=buildSlRaceLink(base,courtCount);
-    try{await navigator.clipboard.writeText(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(false),1500);}catch{window.prompt('Race display link (projector):',url);}
+    try{await cbClipWrite(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(false),1500);}catch{window.prompt('Race display link (projector):',url);}
   }
   const liveUrl=useMemo(()=>{try{return buildLivePlayerViewUrl();}catch{return '';}},[]);
   async function copySLPlayerLink(how){
@@ -15968,14 +15989,14 @@ function SnakesLaddersGame({setSession,setScreen}={}){
     setProjecting(true);
     const url=buildLivePlayerViewUrl();
     let copied=false;
-    try{ if(navigator.clipboard){ await navigator.clipboard.writeText(url); copied=true; } }catch{}
+    try{ if(navigator.clipboard){ await cbClipWrite(url); copied=true; } }catch{}
     if(copied){  }
     else{ window.prompt('LIVE Snakes & Ladders player link — open this on the second device:', url); }
   }
   async function copySLCourtLink(n){
     setProjecting(true);
     const url=buildCourtLink(n,base);
-    try{await navigator.clipboard.writeText(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
+    try{await cbClipWrite(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
   }
   const [slDiag,setSlDiag]=useState('');
   async function runSlLinkTest(){
@@ -16001,7 +16022,7 @@ function SnakesLaddersGame({setSession,setScreen}={}){
 
     let clip=null;
     if(how==='share'&&navigator.share){try{clip=navigator.share({title:'Snakes & Ladders — Court '+n+' scoring',text:'Scoring link for Court '+n,url});}catch(e){clip=Promise.reject(e);}}
-    else{try{clip=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}}
+    else{try{clip=navigator.clipboard&&navigator.clipboard.writeText?cbClipWrite(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}}
     setProjecting(true);
 
     const seedRoomId=courtRoomId(base,n);
@@ -16267,20 +16288,20 @@ function SnakesLaddersGame({setSession,setScreen}={}){
         {allocation.map((g,i)=><div key={i} style={{display:'flex',flexDirection:'column',gap:'5px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'8px 11px'}}>
           <span style={{fontSize:'0.85rem',color:'#cdd9e6'}}>Court {i+1}: {g.join(', ')}{handedOff.has(i+1)?' — scoring handed off':''}</span>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
-            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copySLScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>{typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>copySLScoreLink(i+1,'share')}>📤 Send</button>}
-            <button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copySLCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button>
+            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copySLScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>{typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>copySLScoreLink(i+1,'share')}>📤 Send scoring link</button>}
+            <><button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copySLCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button><SendLinkButton what="view link" title="Snakes & Ladders — view link" compact onSend={()=>{const __f=(()=>copySLCourtLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
             {handedOff.has(i+1)&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>takeBackControl(i+1)}>Take back control</button>}
           </div>
         </div>)}
       </div>
-      <button type="button" className="secondaryBtn" style={{marginTop:'10px',alignSelf:'flex-start'}} onClick={copyRaceLink}>{copiedRaceLink?'Copied ✓':'Copy Race Display link (projector — combined board, all courts)'}</button>
+      <><button type="button" className="secondaryBtn" style={{marginTop:'10px',alignSelf:'flex-start'}} onClick={copyRaceLink}>{copiedRaceLink?'Copied ✓':'Copy Race Display link (projector — combined board, all courts)'}</button><SendLinkButton what="race display link" title="Snakes & Ladders — race display link" onSend={()=>{const __f=(copyRaceLink);if(typeof __f==="function")return __f();return __f;}}/></>
       <button type="button" className="secondaryBtn" style={{marginTop:'8px',alignSelf:'flex-start'}} onClick={resetRace}>New race (reshuffle board)</button>
     </div>}
     {competitionMode==='race'&&courts>1&&raceBoard&&<SnakesLaddersRaceDisplay host={base} courtCount={courtCount}/>}
     <div className="slStepHd"><span className="n">4</span><span><span className="t">Go live</span> <span className="h">Put the board on the wall, then hand a scoring link to each court referee</span></span></div>
     <div className="slDisplayBar" style={{position:'sticky',bottom:'0',zIndex:60,background:'#0b1320',border:'1px solid #2f5c46',borderRadius:'12px',padding:'10px 12px',boxShadow:'0 -4px 14px rgba(0,0,0,0.35)'}}>
       {courts===1&&<span className="mutedText" style={{display:'block',width:'100%',fontSize:'0.82rem',marginBottom:'4px'}}>Two links, in this order: <strong>1 · Wall display</strong> — open it on the screen or projector, it shows the board and follows this device. <strong>2 · Scoring</strong> — only if a referee's phone will tap the winners instead of this device.</span>}
-      {courts===1&&<button type="button" className="primaryBtn" onClick={()=>copySLPlayerLink()}>1 · Copy wall display link</button>}{courts===1&&typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" onClick={()=>copySLPlayerLink('share')}>📤 Send wall display link (WhatsApp, AirDrop…)</button>}{courts===1&&<button type="button" className="secondaryBtn" onClick={()=>copySLScoreLink(1)}>{copiedScoreCourt===1?'Copied ✓':'2 · Copy scoring link (referee)'}</button>}{courts===1&&typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" onClick={()=>copySLScoreLink(1,'share')}>📤 Send scoring link (WhatsApp, Messages…)</button>}{courts===1&&handedOff.has(1)&&<button type="button" className="secondaryBtn" onClick={()=>takeBackControl(1)}>Take back control</button>}{courts===1&&<button type="button" className="secondaryBtn" onClick={runSlLinkTest}>Test link connection</button>}{courts===1&&slDiag&&<span className="mutedText" style={{display:'block',width:'100%',fontSize:'0.84rem',marginTop:'6px'}}>{slDiag}</span>}
+      {courts===1&&<button type="button" className="primaryBtn" onClick={()=>copySLPlayerLink()}>1 · Copy wall display link</button>}{courts===1&&typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" onClick={()=>copySLPlayerLink('share')}>📤 Send wall display link (WhatsApp, AirDrop…)</button>}{courts===1&&<button type="button" className="secondaryBtn" onClick={()=>copySLScoreLink(1)}>{copiedScoreCourt===1?'Copied ✓':'2 · Copy scoring link (referee)'}</button>}{courts===1&&typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" onClick={()=>copySLScoreLink(1,'share')}>📤 Send scoring link (WhatsApp, AirDrop…)</button>}{courts===1&&handedOff.has(1)&&<button type="button" className="secondaryBtn" onClick={()=>takeBackControl(1)}>Take back control</button>}{courts===1&&<button type="button" className="secondaryBtn" onClick={runSlLinkTest}>Test link connection</button>}{courts===1&&slDiag&&<span className="mutedText" style={{display:'block',width:'100%',fontSize:'0.84rem',marginTop:'6px'}}>{slDiag}</span>}
       {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Snakes & Ladders',category:'Snakes & Ladders',format:'King of Court board game',duration:12,task:'Run the Snakes & Ladders module live. Win rallies to climb; ladders jump you forward, snakes slide you back.',scoring:'First to the top wins. Non-linear consequence on every rally.',rationale:'Informational pressure and non-linear consequence — momentum, loss-aversion and emotional regulation.',coach:'Debrief responses to swings of fortune, not just the result.',playerFocus:'Every rally can swing the board — stay composed through the ups and downs.',layers:['Informational Pressure'],rld:4}));}}>Add to Session</button>}
       {projecting&&courts===1&&<span className="slDisplayHint">🟢 Live · board updates as you tap winners</span>}
     </div>
@@ -16293,8 +16314,8 @@ function SnakesLaddersGame({setSession,setScreen}={}){
             <span style={{fontSize:'0.85rem',color:'#cdd9e6'}}>Court {i+1} ({g.length} players){handedOff.has(i+1)?' — scoring handed off':''}</span>
           </div>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
-            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copySLScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>{typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>copySLScoreLink(i+1,'share')}>📤 Send</button>}
-            <button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copySLCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button>
+            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copySLScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>{typeof navigator!=='undefined'&&navigator.share&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>copySLScoreLink(i+1,'share')}>📤 Send scoring link</button>}
+            <><button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copySLCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button><SendLinkButton what="view link" title="Snakes & Ladders — view link" compact onSend={()=>{const __f=(()=>copySLCourtLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
             {handedOff.has(i+1)&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>takeBackControl(i+1)}>Take back control</button>}
           </div>
         </div>)}
@@ -16734,7 +16755,7 @@ function DoubleBounceSuiteModule({setScreen,players=[],embedded=false,setSession
     setProjecting(true);
     const url=buildLivePlayerViewUrl();
     let copied=false;
-    try{if(navigator.clipboard){await navigator.clipboard.writeText(url);copied=true;}}catch{}
+    try{if(navigator.clipboard){await cbClipWrite(url);copied=true;}}catch{}
     if(copied){}
     else{window.prompt('LIVE Double Bounce player link — open on the second device:',url);}
   }
@@ -16865,7 +16886,7 @@ function DoubleBounceSuiteModule({setScreen,players=[],embedded=false,setSession
       <button type="button" className="secondaryBtn" onClick={resetEconomy}>Reset</button>
       {typeof setSession==='function'&&<UniversalModifierEngine title="Universal Modifiers" context="Double Bounce" value={modifier} onChange={setModifier} presentPlayers={presents} hideDoubleBounce={true}/>}
       {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Double Bounce — '+game.title,category:'Double Bounce',format:'Resource economy',duration:10,task:rulesLines(),scoring:game.scoring,rationale:'Double bounce as a resource economy — spend to survive, earn to dominate.',coach:'Debrief the decisions — when they spent, when they held, what they earned.',playerFocus:'Spend a bounce to survive; earn it back through pressure.',modifier,layers:['Double Bounce',...(modifier.constraints||[])],rld:4}));}}>Add to Session</button>}
-      <button type="button" className="primaryBtn" onClick={copyPlayerLink}>{projecting?'Player View live ✓ — copy link':'Copy Player Link'}</button>
+      <><button type="button" className="primaryBtn" onClick={copyPlayerLink}>{projecting?'Player View live ✓ — copy link':'Copy Player Link'}</button><SendLinkButton what="wall display link" title="Double Bounce — wall display link" onSend={()=>{const __f=(copyPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>
     </div>
 
     {log.length>0&&<div className="dbLog">{log.map((l,i)=><div key={i} className="dbLogRow">{l}</div>)}</div>}
@@ -17080,8 +17101,8 @@ function TinWarModule({setScreen,embedded=false,setSession}){
       writeLivePlayerRoom(getPersistentLiveRoomId(),'tinwar',payload);
     }
   },[projecting,gameId,resolvedGame,stationCourts,base]);
-  async function copyPlayerLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await navigator.clipboard.writeText(url);}catch{window.prompt('LIVE Tin War player link:',url);}}
-  async function copyCourtLink(n){setProjecting(true);const url=buildCourtLink(n,base);try{await navigator.clipboard.writeText(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}}
+  async function copyPlayerLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await cbClipWrite(url);}catch{window.prompt('LIVE Tin War player link:',url);}}
+  async function copyCourtLink(n){setProjecting(true);const url=buildCourtLink(n,base);try{await cbClipWrite(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}}
 
   return <div className={embedded?'twSuite twSuiteEmbedded':'gameCard twSuite'}>
     <TinWarStyles/>
@@ -17130,7 +17151,7 @@ function TinWarModule({setScreen,embedded=false,setSession}){
         {stationCourts.length>0&&<div style={{display:'flex',flexDirection:'column',gap:'6px',marginTop:'8px'}}>
           {stationCourts.map(n=><div key={n} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'7px 11px'}}>
             <span style={{fontSize:'0.85rem',color:'#cdd9e6'}}>Court {n}</span>
-            <button type="button" className="twActionBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyCourtLink(n)}>{copiedCourt===n?'Copied ✓':'Copy link'}</button>
+            <><button type="button" className="twActionBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyCourtLink(n)}>{copiedCourt===n?'Copied ✓':'Copy link'}</button><SendLinkButton what="view link" title="Tin War — view link" compact onSend={()=>{const __f=(()=>copyCourtLink(n));if(typeof __f==="function")return __f();return __f;}}/></>
           </div>)}
           {typeof setScreen==='function'&&<button type="button" className="secondaryBtn" style={{marginTop:'4px'}} onClick={()=>setScreen('courtMonitor')}>Open Court Monitor (all games · all courts)</button>}
         </div>}
@@ -17139,7 +17160,7 @@ function TinWarModule({setScreen,embedded=false,setSession}){
     <UniversalModifierEngine title="Universal Modifiers"/>
     <div className="twBottomBar">
       {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Tin War — '+resolvedGame.title,category:'Tin War',format:'Constraint game',duration:10,task:resolvedGame.player,scoring:resolvedGame.scoring,rationale:resolvedGame.logic,coach:resolvedGame.note,playerFocus:resolvedGame.player,layers:['Tin War'],rld:4}));}}>Add to Session</button>}
-      {stationCourts.length===0&&<button type="button" className="primaryBtn" onClick={copyPlayerLink}>{projecting?'Player View live ✓ — copy link':'Copy Player Link'}</button>}
+      {stationCourts.length===0&&<><button type="button" className="primaryBtn" onClick={copyPlayerLink}>{projecting?'Player View live ✓ — copy link':'Copy Player Link'}</button><SendLinkButton what="wall display link" title="Tin War — wall display link" onSend={()=>{const __f=(copyPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>}
     </div>
   </div>;
 }
@@ -17419,7 +17440,7 @@ function DisruptionRotations({setScreen,setSession,embedded=false}){
 
   async function copyPlayerLink(){
     setProjecting(true);const url=buildLivePlayerViewUrl();let ok=false;
-    try{if(navigator.clipboard){await navigator.clipboard.writeText(url);ok=true;}}catch{}
+    try{if(navigator.clipboard){await cbClipWrite(url);ok=true;}}catch{}
     if(ok){}
     else{window.prompt('LIVE Disruption Rotations player link — open on the second device:',url);}
   }
@@ -17537,7 +17558,7 @@ function DisruptionRotations({setScreen,setSession,embedded=false}){
       <button type="button" className="drBtn drBtnGhost" onClick={undo} disabled={!undoStack.length}>↶ Undo</button>
       <button type="button" className="drBtn drBtnGhost" onClick={resetAll}>Reset</button>
       {typeof setSession==='function'&&<button type="button" className="drBtn" onClick={addToSessionCard}>Add to Session</button>}
-      <button type="button" className="drBtn drBtnPrimary" onClick={copyPlayerLink}>{projecting?'Player View live ✓ — copy link':'Copy Player Link'}</button>
+      <><button type="button" className="drBtn drBtnPrimary" onClick={copyPlayerLink}>{projecting?'Player View live ✓ — copy link':'Copy Player Link'}</button><SendLinkButton what="wall display link" title="Disruption Rotations — wall display link" onSend={()=>{const __f=(copyPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>
     </div>
 
     {log.length>0&&<div className="drLog">{log.map((l,i)=><div key={i} className="drLogRow">{l}</div>)}</div>}
@@ -18513,13 +18534,13 @@ function HangmanSquashGame({setSession,setScreen}={}){
   async function copyHsCourtLink(n){
     setProjecting(true);
     const url=buildCourtLink(n,base);
-    try{await navigator.clipboard.writeText(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
+    try{await cbClipWrite(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
   }
   async function copyHsScoreLink(n){
     setProjecting(true);
     const url=buildHsScoreLink(n,base);
     let clip;
-    try{clip=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
+    try{clip=navigator.clipboard&&navigator.clipboard.writeText?cbClipWrite(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
     clip.catch(()=>{});
 
     const roomId=courtRoomId(base,n);
@@ -18547,13 +18568,13 @@ function HangmanSquashGame({setSession,setScreen}={}){
     setProjecting(true);
     const url=buildHmtScoreLink(n,base);
     setHandedOff(prev=>new Set(prev).add(n));
-    try{await navigator.clipboard.writeText(url);setCopiedScoreCourt(n);setTimeout(()=>setCopiedScoreCourt(null),1500);}catch{window.prompt('Court '+n+' SCORING link — open on the phone at that court:',url);}
+    try{await cbClipWrite(url);setCopiedScoreCourt(n);setTimeout(()=>setCopiedScoreCourt(null),1500);}catch{window.prompt('Court '+n+' SCORING link — open on the phone at that court:',url);}
   }
   function takeBackControl(n){setHandedOff(prev=>{const s=new Set(prev);s.delete(n);return s;});}
   async function copyHsRaceLink(){
     setProjecting(true);
     const url=buildHsRaceLink(base,courts);
-    try{await navigator.clipboard.writeText(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(null),1500);}catch{window.prompt('All-courts display link:',url);}
+    try{await cbClipWrite(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(null),1500);}catch{window.prompt('All-courts display link:',url);}
   }
 
   useEffect(()=>{
@@ -18786,14 +18807,14 @@ function HangmanSquashGame({setSession,setScreen}={}){
             <span style={{fontSize:'0.85rem',color:'#cdd9e6'}}>{courts>1?`Court ${i+1}`:'This court'} ({g.length} players){handedOff.has(i+1)?' — scoring handed off':''}</span>
           </div>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
-            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>teamAcross?copyHmtScoreLink(i+1):copyHsScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>
-            <button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyHsCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button>
+            <><button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>teamAcross?copyHmtScoreLink(i+1):copyHsScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button><SendLinkButton what="scoring link" title="Hangman — scoring link" compact onSend={()=>{const __f=(()=>teamAcross?copyHmtScoreLink(i+1):copyHsScoreLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
+            <><button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyHsCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button><SendLinkButton what="view link" title="Hangman — view link" compact onSend={()=>{const __f=(()=>copyHsCourtLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
             {handedOff.has(i+1)&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>takeBackControl(i+1)}>Take back control</button>}
           </div>
         </div>)}
       </div>
       {projecting&&<span className="hsDisplayHint">🟢 Live{courts>1?` on all ${courts} courts`:''} · each figure updates as you score</span>}
-      {courts>1&&<button type="button" className="secondaryBtn" onClick={copyHsRaceLink}>{copiedRaceLink?'Copied ✓':"Copy All-Courts Display link (projector — every court's gallows in one view)"}</button>}
+      {courts>1&&<><button type="button" className="secondaryBtn" onClick={copyHsRaceLink}>{copiedRaceLink?'Copied ✓':"Copy All-Courts Display link (projector — every court's gallows in one view)"}</button><SendLinkButton what="race display link" title="Hangman — race display link" onSend={()=>{const __f=(copyHsRaceLink);if(typeof __f==="function")return __f();return __f;}}/></>}
       {courts>1&&typeof setScreen==='function'&&<button type="button" className="secondaryBtn" onClick={()=>setScreen('courtMonitor')}>Open Court Monitor (all games · all courts)</button>}
     </div>
   </div>;
@@ -19599,7 +19620,7 @@ function DartsSquash({setSession}={}){
   useEffect(()=>{if(!projecting)return;
     writeLivePlayerRoom(getPersistentLiveRoomId(),'darts',{type:'darts',title,court,rules,winLine:dtsWinLine(g,lv),need,st:live,playing});
   },[projecting,JSON.stringify(live),title,court,playing]);
-  async function copyLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await navigator.clipboard.writeText(url);}catch{window.prompt('Court screen link for this game — open it on the court screen:',url);}}
+  async function copyLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await cbClipWrite(url);}catch{window.prompt('Court screen link for this game — open it on the court screen:',url);}}
   const pair=dtsPair(live);
   return <div className="gameCard dtsWrap">
     <DartsStyles/>
@@ -19620,7 +19641,7 @@ function DartsSquash({setSession}={}){
       <div className="dtsRow" style={{marginTop:8}}><strong>Court</strong><input type="text" value={court} placeholder="e.g. 2" maxLength={6} onChange={e=>setCourt(e.target.value)} style={{width:60}}/><span className="mutedText" style={{fontSize:'0.8rem'}}>shown on the court screen</span></div>
       <div className="dtsRow" style={{marginTop:10}}>
         <button type="button" className="primaryBtn" onClick={()=>{if(!playing||window.confirm('Start a new game? The scores go back to the start.'))startGame();}}>{playing?'New game':'Start game'}</button>
-        <button type="button" className="secondaryBtn" onClick={copyLink}>{projecting?'Court screen live ✓ — copy link':'Copy court screen link'}</button>
+        <><button type="button" className="secondaryBtn" onClick={copyLink}>{projecting?'Court screen live ✓ — copy link':'Copy court screen link'}</button><SendLinkButton what="wall display link" title="Darts Squash — wall display link" onSend={()=>{const __f=(copyLink);if(typeof __f==="function")return __f();return __f;}}/></>
       </div>
       {setupChanged&&<p style={{margin:'6px 0 0',color:'#f0c96a'}}>You changed the setup. Tap New game to play with it; the game below carries on until then.</p>}
     </div>
@@ -21819,14 +21840,14 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
   async function copyCompetitionPlayerLink(){
     if(mode==='nsl'){
       const nurl=buildNsslMasterLink(nsslHostBase);
-      try{if(navigator.clipboard){await navigator.clipboard.writeText(nurl);return;}}catch{}
+      try{if(navigator.clipboard){await cbClipWrite(nurl);return;}}catch{}
       window.prompt('LIVE NSSL player display link — open on the second device:', nurl);
       return;
     }
     const room=liveRoomId||makeLiveRoomId();
     const url=buildLivePlayerViewUrl(room);
     let clip;
-    try{clip=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
+    try{clip=navigator.clipboard&&navigator.clipboard.writeText?cbClipWrite(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
     clip.catch(()=>{});
     let ok=false;
     try{ok=(await publishCompetitionLiveState(room)).ok;}catch{}
@@ -21906,7 +21927,7 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
     <div className="page">
       <div className="pageTop">
         <h1>Competition</h1>
-        <div className="buttonRow"><button type="button" className="secondaryBtn dangerBtn" onClick={()=>{if(window.confirm('Start a new competition? This clears the current teams, scores, rounds and results. Players and DB handicaps are kept.')){try{localStorage.removeItem(COMPETITION_STATE_KEY);localStorage.removeItem('checkerboardCompetitionProjection');}catch{}window.location.reload();}}}>+ NEW COMPETITION</button><button type="button" className="secondaryBtn" onClick={resetCurrentMode}>RESET {(mode==='roundRobin'?'ROUND ROBIN':mode==='nsl'?'NSSL':mode||'').toUpperCase()}</button><button type="button" className="primaryBtn" onClick={copyCompetitionPlayerLink}>{compLinkMsg||'COPY PLAYER LINK'}</button></div>
+        <div className="buttonRow"><button type="button" className="secondaryBtn dangerBtn" onClick={()=>{if(window.confirm('Start a new competition? This clears the current teams, scores, rounds and results. Players and DB handicaps are kept.')){try{localStorage.removeItem(COMPETITION_STATE_KEY);localStorage.removeItem('checkerboardCompetitionProjection');}catch{}window.location.reload();}}}>+ NEW COMPETITION</button><button type="button" className="secondaryBtn" onClick={resetCurrentMode}>RESET {(mode==='roundRobin'?'ROUND ROBIN':mode==='nsl'?'NSSL':mode||'').toUpperCase()}</button><><button type="button" className="primaryBtn" onClick={copyCompetitionPlayerLink}>{compLinkMsg||'COPY PLAYER LINK'}</button><SendLinkButton what="display link" title="Competition — display link" onSend={()=>{const __f=(copyCompetitionPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></></div>
       </div>
       <div className="gameClassGrid">
         <button type="button" className={mode==='invasion'?'gameClassBtn activeGameClass':'gameClassBtn'} onClick={()=>setMode('invasion')}>Invasion Game</button>
@@ -21941,7 +21962,7 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
         <button type="button" className={showCompetitionProjection?'primaryBtn':'secondaryBtn'} onClick={()=>{setShowCompetitionProjection(!showCompetitionProjection);publishCompetitionLiveState();}}>
           {showCompetitionProjection?'Hide Player Display':'Show Player Display'}
         </button>
-        <button type="button" className="primaryBtn" onClick={copyCompetitionPlayerLink}>{compLinkMsg||'COPY PLAYER LINK'}</button>
+        <><button type="button" className="primaryBtn" onClick={copyCompetitionPlayerLink}>{compLinkMsg||'COPY PLAYER LINK'}</button><SendLinkButton what="display link" title="Competition — display link" onSend={()=>{const __f=(copyCompetitionPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>
       </div>
       <div className="competitionLiveStatusBox">
         <strong>Live Player View</strong>
@@ -22804,7 +22825,7 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
                   <h3 style={{marginTop:0}}>📺 Court Devices &amp; Master Display</h3>
                   <p className="overlayExplain">Open one scoring screen per court on its own device, and the master leaderboard on the big screen. Keep <strong>this organiser screen</strong> open — it runs the shared league clock and rosters for every court.</p>
                   <div className="buttonRow" style={{flexWrap:'wrap',gap:'8px'}}>
-                    <button type="button" className="primaryBtn" onClick={()=>{try{navigator.clipboard.writeText(buildNsslMasterLink(nsslHostBase));setNsslCopied('master');setTimeout(()=>setNsslCopied(''),1500);}catch{}}}>{nsslCopied==='master'?'Master link copied ✓':'Copy Master Display link'}</button>
+                    <><button type="button" className="primaryBtn" onClick={()=>{try{cbClipWrite(buildNsslMasterLink(nsslHostBase));setNsslCopied('master');setTimeout(()=>setNsslCopied(''),1500);}catch{}}}>{nsslCopied==='master'?'Master link copied ✓':'Copy Master Display link'}</button><SendLinkButton what="master display link" title="Competition — master display link" onSend={()=>{const __f=(()=>{try{cbClipWrite(buildNsslMasterLink(nsslHostBase));setNsslCopied('master');setTimeout(()=>setNsslCopied(''),1500);}catch{}});if(typeof __f==="function")return __f();return __f;}}/></>
                     <button type="button" className="secondaryBtn" onClick={()=>{try{window.open(buildNsslMasterLink(nsslHostBase),'_blank');}catch{}}}>Open Master Display</button>
                   </div>
                   <div style={{display:'flex',alignItems:'center',gap:'10px',marginTop:'12px',flexWrap:'wrap'}}>
@@ -22817,7 +22838,7 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
                     {nsslDetailedFixtures().map((fx,idx)=><div key={idx} style={{background:'#0f1822',border:'1px solid #223044',borderRadius:'10px',padding:'10px 12px',display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
                       <span style={{fontWeight:800,color:'#9cc4ec'}}>Court {idx+1} — {fx.a.name} v {fx.b.name}</span>
                       <span style={{display:'flex',gap:'6px'}}>
-                        <button type="button" className="secondaryBtn" onClick={()=>{try{navigator.clipboard.writeText(buildNsslCourtLink(idx+1,nsslHostBase));setNsslCopied('c'+idx);setTimeout(()=>setNsslCopied(''),1500);}catch{}}}>{nsslCopied==='c'+idx?'Copied ✓':'Copy scoring link'}</button>
+                        <><button type="button" className="secondaryBtn" onClick={()=>{try{cbClipWrite(buildNsslCourtLink(idx+1,nsslHostBase));setNsslCopied('c'+idx);setTimeout(()=>setNsslCopied(''),1500);}catch{}}}>{nsslCopied==='c'+idx?'Copied ✓':'Copy scoring link'}</button><SendLinkButton what="scoring link" title="Competition — scoring link" onSend={()=>{const __f=(()=>{try{cbClipWrite(buildNsslCourtLink(idx+1,nsslHostBase));setNsslCopied('c'+idx);setTimeout(()=>setNsslCopied(''),1500);}catch{}});if(typeof __f==="function")return __f();return __f;}}/></>
                         <button type="button" className="secondaryBtn" onClick={()=>{try{window.open(buildNsslCourtLink(idx+1,nsslHostBase),'_blank');}catch{}}}>Open scoring link</button>
                       </span>
                     </div>)}
@@ -27556,7 +27577,7 @@ function PokerTablesControl({deckRange,mult}){
   }
   async function copy(kind,n){
     const url=kind==='score'?buildPokerScoreLink(n,base):buildPokerTablesLink(base,courtCount);
-    try{await navigator.clipboard.writeText(url);setCopied(kind+n);setTimeout(()=>setCopied(''),1500);}
+    try{await cbClipWrite(url);setCopied(kind+n);setTimeout(()=>setCopied(''),1500);}
     catch{window.prompt('Link:',url);}
   }
 
@@ -27590,9 +27611,9 @@ function PokerTablesControl({deckRange,mult}){
       {alloc.map((g,i)=><div key={i} className="ptCourt">
         <div className="ptCourtHead"><strong>Court {i+1}</strong><span className="ptVal">win = {pokerRoundValue(i+1)} pt{pokerRoundValue(i+1)===1?'':'s'}</span></div>
         <div className="ptNames">{g.join(' · ')||'—'}</div>
-        <button type="button" className="secondaryBtn" onClick={()=>copy('score',i+1)}>{copied==='score'+(i+1)?'Copied ✓':'Copy Scoring link'}</button>
+        <><button type="button" className="secondaryBtn" onClick={()=>copy('score',i+1)}>{copied==='score'+(i+1)?'Copied ✓':'Copy Scoring link'}</button><SendLinkButton what="scoring link" title="Poker Squash — scoring link" onSend={()=>{const __f=(()=>copy('score',i+1));if(typeof __f==="function")return __f();return __f;}}/></>
       </div>)}
-      <button type="button" className="primaryBtn" style={{marginTop:'6px'}} onClick={()=>copy('display',0)}>{copied==='display0'?'Copied ✓':'Copy Tables Display link (projector — all courts)'}</button>
+      <><button type="button" className="primaryBtn" style={{marginTop:'6px'}} onClick={()=>copy('display',0)}>{copied==='display0'?'Copied ✓':'Copy Tables Display link (projector — all courts)'}</button><SendLinkButton what="tables display link" title="Poker Squash — tables display link" onSend={()=>{const __f=(()=>copy('display',0));if(typeof __f==="function")return __f();return __f;}}/></>
     </div>
 
     <div className="ptPanel">
@@ -28266,13 +28287,31 @@ function ludoPreview(g,pi,i,value,kind){
   if(left.length===1&&kind==='roll'&&(g.misses[pi]||0)>=2)return {sq:null,text:'gets Home (third try)'};
   if(value>=dist){const lo=value-dist;return {sq:null,text:lo&&left.length>1?`gets Home, ${lo} left over`:'gets Home'};}
   const to=pc.d+value;const sq=ludoSquareOf(pi,to);
-  if(sq==null)return {sq:null,text:`home stretch — ${LUDO_FINISH-to} to Home`};
-  if(LUDO_SAFE_SQUARES.includes(sq))return {sq,text:'safe ★ square'};
+  if(sq==null)return {sq:null,text:'home stretch',after:LUDO_FINISH-to};
+  if(LUDO_SAFE_SQUARES.includes(sq))return {sq,text:'safe ★ square',after:LUDO_FINISH-to};
   const hit=g.roster.map((p,oi)=>oi!==pi&&p.pieces.some(q=>ludoSquareOf(oi,q.d)===sq)?p.name:null).filter(Boolean);
-  if(hit.length)return {sq,text:`lands on ${hit.join(' and ')} — capture rally!`,hit:true};
+  if(hit.length)return {sq,text:`lands on ${hit.join(' and ')} — capture rally!`,hit:true,after:LUDO_FINISH-to};
   const own=g.roster[pi].pieces.map((q,qi)=>qi!==i&&ludoSquareOf(pi,q.d)===sq?ludoTag(g.roster,pi,qi):null).filter(Boolean);
-  if(own.length)return {sq,text:`joins ${own.join(' and ')}`};
-  return {sq,text:'empty square'};
+  if(own.length)return {sq,text:`joins ${own.join(' and ')}`,after:LUDO_FINISH-to};
+  return {sq,text:'empty square',after:LUDO_FINISH-to};
+}
+/* v964 (coach, 27 Dec 15:27): each capture-rally button shows its stakes before it is tapped. */
+function ludoStakes(g,result,settings){
+  let next;
+  try{const saved=Math.random;Math.random=()=>0;try{next=ludoCaptureRally(g,result,settings);}finally{Math.random=saved;}}catch{return '';}
+  if(next===g)return '';
+  const out=[];
+  g.roster.forEach((p,pi)=>p.pieces.forEach((pc,i)=>{
+    const a=pc.d,b=next.roster[pi].pieces[i].d;if(a===b)return;
+    const tag=ludoTag(g.roster,pi,i);
+    if(b<0)out.push(`${tag} → Start`);
+    else if(b>=LUDO_FINISH)out.push(`${tag} gets Home`);
+    else out.push(`${tag} ${b-a>0?'+':''}${b-a} (then ${LUDO_FINISH-b} to Home)`);
+  }));
+  if(!out.length)return next.flow&&next.flow.k==='capture'?'next rally':'nothing happens';
+  if(next.winner!=null)out.push('wins the game!');
+  else if(next.flow&&next.flow.k==='card')out.push('then another capture rally!');
+  return out.join(' · ');
 }
 function ludoChoiceList(g){
   const f=g.flow;if(!f||f.k!=='choose')return [];
@@ -28337,7 +28376,7 @@ function ludoRules(settings){
 
 const LUDO_RING_COORDS=[[1,4],[1,5],[2,4],[2,5],[3,4],[3,5],[4,6],[4,7],[4,8],[5,6],[5,7],[5,8],[8,5],[8,4],[7,5],[7,4],[6,5],[6,4],[5,3],[5,2],[5,1],[4,3],[4,2],[4,1]];
 const LUDO_CORNER_COORDS=[{r1:1,r2:3,c1:1,c2:3},{r1:1,r2:3,c1:6,c2:8},{r1:6,r2:8,c1:6,c2:8},{r1:6,r2:8,c1:1,c2:3}];
-function LudoBoardGrid({roster,variant='coach',marks=[]}){
+function LudoBoardGrid({roster,variant='coach',marks=[],homeMarks=[]}){
   const codes=ludoCodes(roster);
   const tagOf=(pi,i)=>ludoPieceTagFrom(codes[pi]||'P',roster[pi]&&roster[pi].pieces.length>1,i);
   const startCounts=LUDO_CORNER_COORDS.map((_,pi)=>roster[pi]?roster[pi].pieces.filter(pc=>pc.d<0).length:0);
@@ -28354,8 +28393,12 @@ function LudoBoardGrid({roster,variant='coach',marks=[]}){
       <span className="ludoCornerName" style={{color:LUDO_COLORS[pi]}}>{roster[pi]?roster[pi].name:'—'}</span>
       {roster[pi]&&startCounts[pi]>0&&<span className="ludoCornerStart">{startCounts[pi]} waiting</span>}
     </div>)}
-    <div className="ludoHomeCenter" style={{gridRow:'4 / span 2',gridColumn:'4 / span 2'}}>
+    <div className={`ludoHomeCenter${homeMarks.length?' ludoMark':''}`} style={{gridRow:'4 / span 2',gridColumn:'4 / span 2',position:'relative'}}>
+      {homeMarks.length>0&&<span className="ludoMarkTag">{homeMarks.join(' ')} →</span>}
       <span>🏠</span>{homeCounts>0&&<span className="ludoHomeCount">{homeCounts}</span>}
+      {/* v964: pieces in the home stretch (last 6 squares) wait here with their distance */}
+      {(()=>{const st=[];roster.forEach((p,pi)=>p.pieces.forEach((pc,i)=>{if(pc.d>=LUDO_LOOP_LEN&&pc.d<LUDO_FINISH)st.push({pi,i,left:LUDO_FINISH-pc.d});}));
+        return st.length>0&&<span className="ludoStretch">{st.map(t=><b key={t.pi+'-'+t.i} className="ludoTok ludoTokTag ludoStretchTok" style={{background:LUDO_COLORS[t.pi%LUDO_COLORS.length]}}>{tagOf(t.pi,t.i)} · {t.left}</b>)}</span>;})()}
     </div>
     {LUDO_RING_COORDS.map(([r,c],idx)=>{
       const n=idx+1;
@@ -28407,7 +28450,9 @@ function LudoStyles(){return <style>{`
 .ludoRingCell .ludoSafeMark{position:absolute;top:1px;left:2px;font-size:clamp(0.5rem,1vw,0.8rem);color:#8fbfa4;}
 .ludoRingCell .ludoTokens{display:flex;gap:1px;flex-wrap:wrap;justify-content:center;}
 .ludoTokTag{border-radius:999px !important;padding:0 0.25em;width:auto !important;letter-spacing:-0.02em}
-.ludoRingCell.ludoMark{outline:3px dashed #ffd166;outline-offset:-3px;position:relative}
+.ludoRingCell.ludoMark,.ludoHomeCenter.ludoMark{outline:3px dashed #ffd166;outline-offset:-3px;position:relative}
+.ludoStretch{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:4px}
+.ludoStretchTok{font-size:clamp(0.6rem,1.2vw,0.95rem) !important}
 .ludoMarkTag{position:absolute;top:2px;right:3px;font-size:clamp(0.5rem,1vw,0.78rem);font-weight:900;color:#ffd166;line-height:1}
 .ludoRingCell .ludoTok{min-width:clamp(1rem,2.2vw,1.7rem);height:clamp(1rem,2.2vw,1.7rem);line-height:clamp(1rem,2.2vw,1.7rem);font-size:clamp(0.5rem,1vw,0.8rem);}
 .ludoControls{display:flex;gap:8px;flex-wrap:wrap;}
@@ -28493,7 +28538,7 @@ function ludoLog(g,msg){g.events=[msg,...(g.events||[])].slice(0,8);}
 function ludoUnfinished(p){return p.pieces.map((_,i)=>i).filter(i=>p.pieces[i].d<LUDO_FINISH);}
 function ludoDistance(pc){return LUDO_FINISH-pc.d;}
 function ludoSquareOf(pi,d){return (d>=0&&d<LUDO_LOOP_LEN)?ludoPieceSquare(pi,d):null;}
-function ludoPieceName(g,pi,i){const p=g.roster[pi];return p.pieces.length>1?`${p.name}'s piece ${i+1}`:`${p.name}'s piece`;}
+function ludoPieceName(g,pi,i){return ludoTag(g.roster,pi,i);}/* v964: the same label as on the board (J2) */
 /* Which pieces may take a move of `value`. kind 'roll' applies the exact-finish rule (with the two-miss rescue). */
 function ludoOptions(g,pi,value,kind){
   const p=g.roster[pi];const left=ludoUnfinished(p);
@@ -28530,7 +28575,7 @@ function ludoBonus(g,pi,i,n,settings,label){
   if(pc.d>=LUDO_FINISH)return;
   pc.d=Math.min(pc.d+n,LUDO_FINISH);
   if(pc.d>=LUDO_FINISH){g.misses[pi]=0;}
-  ludoLog(g,`${label} — ${ludoPieceName(g,pi,i)} to ${ludoPieceLabel(pc.d)}`);
+  ludoLog(g,`${label} — ${ludoPieceName(g,pi,i)} now ${ludoPieceLabel(pc.d)}`);
   if(ludoCheckWin(g,pi))return;
   g.captures.push(...ludoLandingCaptures(g,pi,i,settings));
 }
@@ -28567,7 +28612,7 @@ function ludoApplyMove(g,pi,i,value,settings,kind){
   if(left.length===1&&kind==='roll'&&(g.misses[pi]||0)>=2&&value!==dist){
     /* two-miss rescue: the next win gets the last piece Home whatever the roll */
     pc.d=LUDO_FINISH;g.misses[pi]=0;
-    ludoLog(g,`${p.name}'s last piece gets Home (third try)`);
+    ludoLog(g,`${ludoPieceName(g,pi,i)} gets Home (third try)`);
     ludoCheckWin(g,pi);return ludoContinue(g,settings);
   }
   if(value>=dist){
@@ -28584,7 +28629,7 @@ function ludoApplyMove(g,pi,i,value,settings,kind){
     return ludoContinue(g,settings);
   }
   pc.d=pc.d+value;g.misses[pi]=0;
-  ludoLog(g,`${ludoPieceName(g,pi,i)} moves ${value} — ${ludoPieceLabel(pc.d)}`);
+  ludoLog(g,`${ludoPieceName(g,pi,i)} moves ${value} — now ${ludoPieceLabel(pc.d)}`);
   g.captures.push(...ludoLandingCaptures(g,pi,i,settings));
   return ludoContinue(g,settings);
 }
@@ -28649,7 +28694,7 @@ function ludoCaptureRally(g0,result,settings){
   const g=ludoClone(g0);const f=g.flow;
   if(!f||f.k!=='capture'||!['card','win','lose'].includes(result))return g0;
   const A=g.roster[f.atk].name,D=g.roster[f.def].name;
-  const sendDefHome=()=>{g.roster[f.def].pieces.forEach(pc=>{if(ludoSquareOf(f.def,pc.d)===f.square)pc.d=-1;});ludoLog(g,`💥 ${D}'s piece is sent back to Start`);};
+  const sendDefHome=()=>{const tags=[];g.roster[f.def].pieces.forEach((pc,i)=>{if(ludoSquareOf(f.def,pc.d)===f.square){pc.d=-1;tags.push(ludoPieceName(g,f.def,i));}});ludoLog(g,`💥 ${tags.join(' and ')||D} sent back to Start`);};
   const defEscape=()=>{g.roster[f.def].pieces.forEach((pc,i)=>{if(ludoSquareOf(f.def,pc.d)===f.square)ludoBonus(g,f.def,i,1,settings,`${D} escapes`);});};
   g.flow=null;
   if(f.mode==='safe'){
@@ -28662,7 +28707,7 @@ function ludoCaptureRally(g0,result,settings){
   if(result==='card'){sendDefHome();ludoBonus(g,f.atk,f.piece,LUDO_JUMP,settings,`${A} jumps ${LUDO_JUMP}`);return ludoContinue(g,settings);}
   if(d>=2){
     const pc=g.roster[f.atk].pieces[f.piece];pc.d=-1;
-    ludoLog(g,`💥 ${A}'s piece goes back to Start`);
+    ludoLog(g,`💥 ${ludoPieceName(g,f.atk,f.piece)} goes back to Start`);
     defEscape();return ludoContinue(g,settings);
   }
   if(n>=LUDO_ALLIN_RALLIES){
@@ -28679,7 +28724,9 @@ function ludoDieValue(){try{const a=new Uint32Array(1);crypto.getRandomValues(a)
 
 /* v959: the dice — tumbles ~1.5 s when `seq` changes, then lands on `value`. In the roller's piece colour with light pips (no white boxes). */
 const LUDO_PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const LUDO_DICE_CSS=`.ludoSettingsBig{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;box-sizing:border-box;background:#12263a;border:2px solid #4fa3d1;color:#eaf4fb;border-radius:14px;padding:16px 20px;cursor:pointer;text-align:left}
+const LUDO_DICE_CSS=`.ludoStakeBtn{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
+.ludoStake{font-size:0.8rem;font-weight:600;opacity:0.85}
+.ludoSettingsBig{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;box-sizing:border-box;background:#12263a;border:2px solid #4fa3d1;color:#eaf4fb;border-radius:14px;padding:16px 20px;cursor:pointer;text-align:left}
 .ludoSettingsBig:hover{background:#163049}
 .ludoSettingsBigTitle{font-size:1.35rem;font-weight:900}
 .ludoSettingsBigSum{font-size:0.95rem;color:#9fc3e6;font-weight:700}
@@ -28758,7 +28805,7 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
       winnerName:winner!=null?roster[winner].name:null,
       roll:g.roll?{...g.roll,color:colorOf(g.roll.p)}:null,
       capture,latest:(g.events||[])[0]||'',
-      choosing:flow&&flow.k==='choose'?{name:roster[flow.p].name,value:flow.value,why:flow.why,options:ludoChoiceList(g).map(o=>({tag:o.tag,text:o.text,sq:o.sq||null}))}:null,
+      choosing:flow&&flow.k==='choose'?{name:roster[flow.p].name,value:flow.value,why:flow.why,options:ludoChoiceList(g).map(o=>({tag:o.tag,text:o.text+(o.after!=null?` (then ${o.after} to Home)`:''),sq:o.sq||null}))}:null,
       engine:g,
       courtLabel};
     writeLivePlayerRoom(roomId||getLudoLiveRoomId(),'ludosquash',payload);
@@ -28799,7 +28846,7 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
     {flow&&flow.k==='choose'&&<div className="ludoConfirmRow" style={{flexDirection:'column',alignItems:'flex-start'}}>
       <span>{flow.why==='leftover'?<>{flow.value} left over — <b>{roster[flow.p].name}</b>, which piece?</>:<><b>{roster[flow.p].name}</b> moves {flow.value}: {ludoChoiceList(g).map(o=>o.tag).join(' or ')}?</>} <span className="mutedText">(dashed squares on the board)</span></span>
       <div className="ludoPieceRow">
-        {ludoChoiceList(g).map(o=><button type="button" key={o.i} className="ludoPieceBtn" onClick={()=>act(ludoChoose(g,o.i,settings))}><b>{o.tag}</b> · {ludoPieceLabel(roster[flow.p].pieces[o.i].d)} → {o.text}</button>)}
+        {ludoChoiceList(g).map(o=><button type="button" key={o.i} className="ludoPieceBtn" onClick={()=>act(ludoChoose(g,o.i,settings))}><b>{o.tag}</b> → {o.text}{o.after!=null?` (then ${o.after} to Home)`:''}</button>)}
       </div>
     </div>}
 
@@ -28822,9 +28869,8 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
       {!reveal?<button type="button" className="secondaryBtn" onClick={()=>setReveal(true)}>Show the card (coach)</button>
         :<div className="ludoCardBox">Card: {flow.card} <button type="button" className="secondaryBtn" style={{marginLeft:'8px'}} onClick={()=>setReveal(false)}>Hide</button></div>}
       <div className="ludoBtnRow">
-        <button type="button" className="primaryBtn" onClick={()=>act(ludoCaptureRally(g,'card',settings))}>{roster[flow.atk].name} won — with the card</button>
-        <button type="button" className="secondaryBtn" onClick={()=>act(ludoCaptureRally(g,'win',settings))}>{roster[flow.atk].name} won — card not met</button>
-        <button type="button" className="secondaryBtn" onClick={()=>act(ludoCaptureRally(g,'lose',settings))}>{roster[flow.def].name} won</button>
+        {[['card','primaryBtn',`${roster[flow.atk].name} won — with the card`],['win','secondaryBtn',`${roster[flow.atk].name} won — card not met`],['lose','secondaryBtn',`${roster[flow.def].name} won`]].map(([r,cls,label])=>
+          <button type="button" key={r} className={cls+' ludoStakeBtn'} onClick={()=>act(ludoCaptureRally(g,r,settings))}><span>{label}</span><span className="ludoStake">{ludoStakes(g,r,settings)}</span></button>)}
       </div>
     </div>}
 
@@ -28849,7 +28895,7 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
       })}
     </div>
 
-    <LudoBoardGrid roster={roster} marks={ludoChoiceList(g).filter(o=>o.sq).map(o=>({sq:o.sq,tag:o.tag}))}/>
+    <LudoBoardGrid roster={roster} marks={ludoChoiceList(g).filter(o=>o.sq).map(o=>({sq:o.sq,tag:o.tag}))} homeMarks={ludoChoiceList(g).filter(o=>!o.sq).map(o=>o.tag)}/>
 
     <div className="ludoControls">
       <button type="button" className="secondaryBtn" onClick={undoMove} disabled={!undoStack.length} style={{opacity:undoStack.length?1:0.45}}>↶ Undo last step</button>
@@ -28920,20 +28966,20 @@ function LudoSquashGame({setSession,setScreen}={}){
     setProjecting(true);
     const url=buildLivePlayerViewUrl(getLudoLiveRoomId());
     let copied=false;
-    try{ if(navigator.clipboard){ await navigator.clipboard.writeText(url); copied=true; } }catch{}
+    try{ if(navigator.clipboard){ await cbClipWrite(url); copied=true; } }catch{}
     if(copied){  }
     else{ window.prompt('LIVE Ludo Squash player link — open this on the second device:', url); }
   }
   async function copyLudoCourtLink(n){
     setProjecting(true);
     const url=buildCourtLink(n,base);
-    try{await navigator.clipboard.writeText(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
+    try{await cbClipWrite(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
   }
   async function copyLudoScoreLink(n){
     setProjecting(true);
     const url=buildLudoScoreLink(n,base);
     let clip;
-    try{clip=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
+    try{clip=navigator.clipboard&&navigator.clipboard.writeText?cbClipWrite(url):Promise.reject(new Error('no clipboard'));}catch(e){clip=Promise.reject(e);}
     clip.catch(()=>{});
 
     const roomId=courtRoomId(base,n);
@@ -28961,7 +29007,7 @@ function LudoSquashGame({setSession,setScreen}={}){
 
     setProjecting(true);
     const url=buildLudoRaceLink(base,courtCount);
-    try{await navigator.clipboard.writeText(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(false),1500);}catch{window.prompt('Race display link (projector):',url);}
+    try{await cbClipWrite(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(false),1500);}catch{window.prompt('Race display link (projector):',url);}
   }
   function takeBackControl(n){setHandedOff(prev=>{const s=new Set(prev);s.delete(n);return s;});}
 
@@ -29141,7 +29187,7 @@ function LudoSquashGame({setSession,setScreen}={}){
     <UniversalModifierEngine title="Universal Modifiers"/>
 
     <div className="ludoDisplayBar">
-      {courts===1&&<button type="button" className="primaryBtn" onClick={copyLudoPlayerLink}>COPY PLAYER LINK</button>}
+      {courts===1&&<><button type="button" className="primaryBtn" onClick={copyLudoPlayerLink}>COPY PLAYER LINK</button><SendLinkButton what="wall display link" title="Ludo Squash — wall display link" onSend={()=>{const __f=(copyLudoPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>}
       {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Ludo Squash',category:'Ludo Squash',format:'Board race with dice and capture rallies',duration:20,task:difficulty==='intermediate'?`Win the rally and meet the constraint (${objective}) to roll the dice. Land on a piece → capture rally with a secret card: Safe (1 rally) or All in (up to 3).`:'Every rally win rolls the dice. Land on a piece → capture rally with a secret card: Safe (1 rally) or All in (up to 3).',scoring:`${pieces} piece${pieces===1?'':'s'} each; first to get every piece Home wins (last piece needs the exact roll).`,rationale:'The race and the capture rallies create big points under pressure, as in a match; Safe or All in is a real risk decision.',coach:'Debrief the Safe / All in choices: what made you sure, or not?',playerFocus:'Big points: choose the risk, then create the shot on the card.',layers:['Tactical Behaviour'],rld:4}));}}>Add to Session</button>}
       {projecting&&courts===1&&<span className="ludoDisplayHint">🟢 Live · board updates as you tap winners</span>}
     </div>
@@ -29153,13 +29199,13 @@ function LudoSquashGame({setSession,setScreen}={}){
         {allocation.map((g,i)=><div key={i} style={{display:'flex',flexDirection:'column',gap:'5px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'8px 11px'}}>
           <span style={{fontSize:'0.85rem',color:'#cdd9e6'}}>Court {i+1} ({g.length} players){handedOff.has(i+1)?' — scoring handed off':''}</span>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
-            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copyLudoScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button>
-            <button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyLudoCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button>
+            <><button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copyLudoScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied ✓':'Copy Scoring link'}</button><SendLinkButton what="scoring link" title="Ludo Squash — scoring link" compact onSend={()=>{const __f=(()=>copyLudoScoreLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
+            <><button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyLudoCourtLink(i+1)}>{copiedCourt===i+1?'Copied ✓':'Copy View link'}</button><SendLinkButton what="view link" title="Ludo Squash — view link" compact onSend={()=>{const __f=(()=>copyLudoCourtLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
             {handedOff.has(i+1)&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>takeBackControl(i+1)}>Take back control</button>}
           </div>
         </div>)}
       </div>
-      {courts>1&&<button type="button" className="secondaryBtn" style={{alignSelf:'flex-start'}} onClick={copyLudoRaceLink}>{copiedRaceLink?'Copied ✓':competitionMode==='race'?'Copy Race Display link (projector — every court, one overall winner)':'Copy All-Courts Display link (projector — every court in one view)'}</button>}
+      {courts>1&&<><button type="button" className="secondaryBtn" style={{alignSelf:'flex-start'}} onClick={copyLudoRaceLink}>{copiedRaceLink?'Copied ✓':competitionMode==='race'?'Copy Race Display link (projector — every court, one overall winner)':'Copy All-Courts Display link (projector — every court in one view)'}</button><SendLinkButton what="race display link" title="Ludo Squash — race display link" onSend={()=>{const __f=(copyLudoRaceLink);if(typeof __f==="function")return __f();return __f;}}/></>}
       {projecting&&<span className="ludoDisplayHint">🟢 Live on all {courts} courts · each board updates independently as you tap winners on that court's tab</span>}
       {typeof setScreen==='function'&&<button type="button" className="secondaryBtn" onClick={()=>setScreen('courtMonitor')}>Open Court Monitor (all games · all courts)</button>}
     </div>}
@@ -29350,7 +29396,7 @@ function LudoSquashPlayerDisplay({payload={}}){
       <h3 style={{fontSize:'1.9rem',color:'#ffd166'}}>{view.choosing.why==='leftover'?`${view.choosing.name}: ${view.choosing.value} left over — `:`${view.choosing.name}: move `}{(view.choosing.options||[]).map(o=>o.tag).join(' or ')}?</h3>
       {(view.choosing.options||[]).map(o=><div key={o.tag} style={{fontSize:'1.3rem',color:'#f4e3b0'}}><b>{o.tag}</b> → {o.text}</div>)}
     </div>}
-    <LudoBoardGrid roster={boardRoster} variant="display" marks={view.choosing&&!rolling?(view.choosing.options||[]).filter(o=>o.sq).map(o=>({sq:o.sq,tag:o.tag})):[]}/>
+    <LudoBoardGrid roster={boardRoster} variant="display" marks={view.choosing&&!rolling?(view.choosing.options||[]).filter(o=>o.sq).map(o=>({sq:o.sq,tag:o.tag})):[]} homeMarks={view.choosing&&!rolling?(view.choosing.options||[]).filter(o=>!o.sq).map(o=>o.tag):[]}/>
     <div className="ludoDisplayGrid" style={{marginTop:'18px'}}>
       {players.map((p,pi)=><div key={p.name} className={`ludoDisplayRow${onCourt.includes(p.name)?' on':''}`}>
         <span className="ludoDisplayName">{p.name}</span>
@@ -29943,26 +29989,26 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
     setProjecting(true);
     const url=buildLivePlayerViewUrl(getNcLiveRoomId());
     let copied=false;
-    try{ if(navigator.clipboard){ await navigator.clipboard.writeText(url); copied=true; } }catch{}
+    try{ if(navigator.clipboard){ await cbClipWrite(url); copied=true; } }catch{}
     if(copied){  }
     else{ window.prompt('LIVE Noughts & Crosses player link \u2014 open this on the second device:', url); }
   }
   async function copyNcCourtLink(n){
     setProjecting(true);
     const url=buildCourtLink(n,base);
-    try{await navigator.clipboard.writeText(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
+    try{await cbClipWrite(url);setCopiedCourt(n);setTimeout(()=>setCopiedCourt(null),1500);}catch{window.prompt('Court '+n+' link:',url);}
   }
   async function copyNcScoreLink(n){
     setProjecting(true);
     const url=buildNcScoreLink(n,base);
     setHandedOff(prev=>new Set(prev).add(n));
-    try{await navigator.clipboard.writeText(url);setCopiedScoreCourt(n);setTimeout(()=>setCopiedScoreCourt(null),1500);}catch{window.prompt('Court '+n+' SCORING link \u2014 open on the device standing at that court:',url);}
+    try{await cbClipWrite(url);setCopiedScoreCourt(n);setTimeout(()=>setCopiedScoreCourt(null),1500);}catch{window.prompt('Court '+n+' SCORING link \u2014 open on the device standing at that court:',url);}
   }
   async function copyNcRaceLink(){
 
     setProjecting(true);
     const url=buildNcRaceLink(base,courtCount);
-    try{await navigator.clipboard.writeText(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(false),1500);}catch{window.prompt('Race display link (projector):',url);}
+    try{await cbClipWrite(url);setCopiedRaceLink(true);setTimeout(()=>setCopiedRaceLink(false),1500);}catch{window.prompt('Race display link (projector):',url);}
   }
   function takeBackControl(n){setHandedOff(prev=>{const s=new Set(prev);s.delete(n);return s;});}
 
@@ -30179,7 +30225,7 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
     <UniversalModifierEngine title="Universal Modifiers"/>
 
     <div className="ncDisplayBar">
-      {courts<=1&&<button type="button" className="primaryBtn" onClick={copyNcPlayerLink}>COPY PLAYER LINK</button>}
+      {courts<=1&&<><button type="button" className="primaryBtn" onClick={copyNcPlayerLink}>COPY PLAYER LINK</button><SendLinkButton what="wall display link" title="Noughts & Crosses — wall display link" onSend={()=>{const __f=(copyNcPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>}
       {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Noughts & Crosses Squash',category:'Noughts & Crosses Squash',format:'Team square-claiming board game',duration:15,task:`Win the rally${requireChallenge?' and complete a square\u2019s challenge':''} to claim it for your team. First to three in a row wins.`,scoring:rules.scoring,rationale:rules.rationale.lead,coach:rules.rationale.note,playerFocus:'Plan ahead \u2014 which square do you need, and how do you win it?',layers:['Tactical Behaviour'],rld:4}));}}>Add to Session</button>}
       {projecting&&courts<=1&&<span className="ncDisplayHint">🟢 Live · board updates as you tap winners</span>}
     </div>
@@ -30190,13 +30236,13 @@ function NoughtsCrossesGame({setSession,setScreen}={}){
         {allocation.map((g,i)=><div key={i} style={{display:'flex',flexDirection:'column',gap:'5px',background:'#0b1118',border:'1px solid #223044',borderRadius:'8px',padding:'8px 11px'}}>
           <span style={{fontSize:'0.85rem',color:'#cdd9e6'}}>Court {i+1} ({g.length} players){handedOff.has(i+1)?' \u2014 scoring handed off':''}</span>
           <div style={{display:'flex',gap:'6px',flexWrap:'wrap'}}>
-            <button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copyNcScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied \u2713':'Copy Scoring link'}</button>
-            <button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyNcCourtLink(i+1)}>{copiedCourt===i+1?'Copied \u2713':'Copy View link'}</button>
+            <><button type="button" className="primaryBtn" style={{flex:'none',minWidth:'130px'}} onClick={()=>copyNcScoreLink(i+1)}>{copiedScoreCourt===i+1?'Copied \u2713':'Copy Scoring link'}</button><SendLinkButton what="scoring link" title="Noughts & Crosses — scoring link" compact onSend={()=>{const __f=(()=>copyNcScoreLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
+            <><button type="button" className="secondaryBtn" style={{flex:'none',minWidth:'110px'}} onClick={()=>copyNcCourtLink(i+1)}>{copiedCourt===i+1?'Copied \u2713':'Copy View link'}</button><SendLinkButton what="view link" title="Noughts & Crosses — view link" compact onSend={()=>{const __f=(()=>copyNcCourtLink(i+1));if(typeof __f==="function")return __f();return __f;}}/></>
             {handedOff.has(i+1)&&<button type="button" className="secondaryBtn" style={{flex:'none'}} onClick={()=>takeBackControl(i+1)}>Take back control</button>}
           </div>
         </div>)}
       </div>
-      {competitionMode==='race'&&<button type="button" className="secondaryBtn" style={{alignSelf:'flex-start'}} onClick={copyNcRaceLink}>{copiedRaceLink?'Copied \u2713':'Copy Race Display link (projector \u2014 all courts)'}</button>}
+      {competitionMode==='race'&&<><button type="button" className="secondaryBtn" style={{alignSelf:'flex-start'}} onClick={copyNcRaceLink}>{copiedRaceLink?'Copied \u2713':'Copy Race Display link (projector \u2014 all courts)'}</button><SendLinkButton what="race display link" title="Noughts & Crosses — race display link" onSend={()=>{const __f=(copyNcRaceLink);if(typeof __f==="function")return __f();return __f;}}/></>}
       {projecting&&<span className="ncDisplayHint">🟢 Live on all {courts} courts</span>}
       {typeof setScreen==='function'&&<button type="button" className="secondaryBtn" onClick={()=>setScreen('courtMonitor')}>Open Court Monitor (all games · all courts)</button>}
     </div>}
@@ -30518,7 +30564,7 @@ function CourtMonitor({setScreen}){
   const ranked=Array.from({length:count},(_,i)=>i+1).map(n=>({n,d:rooms[n]})).sort((a,b)=>{const ap=a.d?.pct,bp=b.d?.pct;if(ap==null&&bp==null)return a.n-b.n;if(ap==null)return 1;if(bp==null)return -1;return bp-ap;});
   const liveCourts=ranked.filter(r=>r.d&&r.d.game&&!r.d.stale);
   const leader=liveCourts.length?ranked.find(r=>r.d&&r.d.game):null;
-  function copyLink(n){try{navigator.clipboard.writeText(buildCourtLink(n,roomBase[n]||base));setCopied(n);setTimeout(()=>setCopied(null),1500);}catch{}}
+  function copyLink(n){try{cbClipWrite(buildCourtLink(n,roomBase[n]||base));setCopied(n);setTimeout(()=>setCopied(null),1500);}catch{}}
 
   return <div className="page">
     <CMStyles/>
@@ -30541,7 +30587,7 @@ function CourtMonitor({setScreen}){
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
           <span className="ct">📺 Big-screen leaderboard is live</span>
           <span style={{display:'flex',gap:'8px'}}>
-            <button type="button" className="cmLinkBtn" onClick={()=>{try{navigator.clipboard.writeText(buildLivePlayerViewUrl());setCopiedDisplay(true);setTimeout(()=>setCopiedDisplay(false),1500);}catch{}}}>{copiedDisplay?'Copied ✓':'Copy display link'}</button>
+            <><button type="button" className="cmLinkBtn" onClick={()=>{try{cbClipWrite(buildLivePlayerViewUrl());setCopiedDisplay(true);setTimeout(()=>setCopiedDisplay(false),1500);}catch{}}}>{copiedDisplay?'Copied ✓':'Copy display link'}</button><SendLinkButton what="wall display link" title="Court monitor — wall display link" onSend={()=>{const __f=(()=>{try{cbClipWrite(buildLivePlayerViewUrl());setCopiedDisplay(true);setTimeout(()=>setCopiedDisplay(false),1500);}catch{}});if(typeof __f==="function")return __f();return __f;}}/></>
             <button type="button" className="cmLinkBtn" onClick={()=>{try{window.open(buildLivePlayerViewUrl(),'_blank');}catch{}}}>Open display</button>
           </span>
         </div>
@@ -30552,7 +30598,7 @@ function CourtMonitor({setScreen}){
       {showLinks&&<div style={{marginBottom:'16px'}}>
         <p className="mutedText" style={{marginTop:0}}>Send each court its own link. Open it on that court's device (phone or tablet), run any game, and it reports here automatically.</p>
         {Array.from({length:count},(_,i)=>i+1).map(n=><div className="cmShareCard" key={n}>
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><span className="ct">Court {n}</span><button type="button" className="cmLinkBtn" onClick={()=>copyLink(n)}>{copied===n?'Copied ✓':'Copy link'}</button></div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><span className="ct">Court {n}</span><><button type="button" className="cmLinkBtn" onClick={()=>copyLink(n)}>{copied===n?'Copied ✓':'Copy link'}</button><SendLinkButton what="view link" title="Court monitor — view link" onSend={()=>{const __f=(()=>copyLink(n));if(typeof __f==="function")return __f();return __f;}}/></></div>
           <code>{buildCourtLink(n,base)}</code>
         </div>)}
       </div>}
@@ -31944,7 +31990,7 @@ function RotationEngine({setScreen,setSession}){
     setAddedFlash('Rotation — '+fmt.title);
     setTimeout(()=>setAddedFlash(''),2500);
   }
-  async function copyPlayerLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await navigator.clipboard.writeText(url);}catch{window.prompt('Rotation board link:',url);}}
+  async function copyPlayerLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await cbClipWrite(url);}catch{window.prompt('Rotation board link:',url);}}
   const mm=String(Math.floor(secs/60)).padStart(2,'0'),ss=String(secs%60).padStart(2,'0');
 
   return <div className="gameCard rotWrap">
@@ -32019,7 +32065,7 @@ function RotationEngine({setScreen,setSession}){
       <button type="button" className="secondaryBtn" onClick={addCard}>Add To Session</button>
       <button type="button" className="secondaryBtn" onClick={()=>setScreen&&setScreen('sessions')}>View Session</button>
       {addedFlash&&<span style={{color:'#8fbfa4',fontWeight:800,alignSelf:'center'}}>✓ Added — {addedFlash}</span>}
-      <button type="button" className="primaryBtn" onClick={copyPlayerLink}>{projecting?'Board live ✓ — copy link':'Copy Board Link'}</button>
+      <><button type="button" className="primaryBtn" onClick={copyPlayerLink}>{projecting?'Board live ✓ — copy link':'Copy Board Link'}</button><SendLinkButton what="wall display link" title="Rotation board — wall display link" onSend={()=>{const __f=(copyPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>
     </div>
   </div>;
 }
