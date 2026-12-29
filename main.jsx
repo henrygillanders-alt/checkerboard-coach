@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v971 RLD Check';
+const APP_VERSION='v974 Focus and Outcome';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -9657,6 +9657,8 @@ const CB_GUIDE_CSS=`.cbGuide{background:#0f1822;border:1px solid #223044;border-
 .cbGuideRung{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-left:4px solid #223044;background:#0c141d;margin:4px 0;border-radius:4px;font-size:1rem}
 .cbGuideNow{font-family:'Charter','Iowan Old Style',Georgia,serif;background:#0c141d;border:1px solid #223044;border-radius:8px;padding:10px 12px;margin:10px 0 0}`;
 
+/* v973 (coach, 29 Dec 10:13): the Checkerboard zones are approximations; the coach reduces or expands them with tape to suit the level and the attentional focus being developed. One shared wording. */
+function ZoneApproxNote({style}){return <p className="mutedText cbZoneApprox" style={{margin:'10px 0 0',fontSize:'0.92rem',lineHeight:1.5,...(style||{})}}><strong>The zones are approximations.</strong> Reduce or expand any zone with tape to suit the players’ level, the attentional focus and the outcome being developed.</p>;}
 function CheckerboardSetup({setScreen,setSession}){
   const [presents,setPresents]=useState(cbReadPresents);
 
@@ -9966,7 +9968,7 @@ const [stepDown,setStepDown]=useState(()=>{try{return JSON.parse(localStorage.ge
     <div className="cbsetSection">
       <h2>Court Map Reference</h2>
       <p className="cbsetSub">Full zone map — floor 1–4, front wall 5–8 clockwise from top left, side walls A–C (front→back) split High/Low, back wall BL/BR.</p>
-      <CheckerboardCourtMap/>
+      <CheckerboardCourtMap/><ZoneApproxNote/>
     <details className="cbGuide" style={{marginTop:'14px'}}><style>{CB_GUIDE_CSS}</style>
       <summary>Key zones: the four corners (1/1, 2/2, 3/3, 4/4)</summary>
       <div className="cbGuideBody">
@@ -12265,7 +12267,8 @@ function TacticalPressureModule({onAddToSession}){
           </ul>
           <p style={{margin:'0 0 6px'}}><strong>The test is reach.</strong> The corridor and the T Zone are what a player can reach from inside them, or with one foot still in them. A ball they can’t hit from there is on the toast: in a corner or tight to the wall.</p>
           <p style={{margin:'0 0 4px'}}>So a contact in 4/4 is on the toast: a Pressure Point. A contact in 4/2 is in the egg white. A contact on the T is in the yolk.</p>
-          <p className="mutedText" style={{margin:0,fontSize:'0.88rem'}}>The lines are approximate. Read where the player is, not the exact line. Quarters are numbered like the zones: 1 front left, 2 front right, 3 back right, 4 back left.</p>
+          <p className="mutedText" style={{margin:0,fontSize:'0.88rem'}}>Read where the player is, not the exact line. Quarters are numbered like the zones: 1 front left, 2 front right, 3 back right, 4 back left.</p>
+          <ZoneApproxNote style={{fontSize:'0.88rem',margin:'6px 0 0'}}/>
         </div>
         <CoachRationale label="Why this model — CLA rationale">
           <p>CLA mechanism — education of attention and intention. The egg names what each court region typically affords: yolk contacts afford attack, egg-white contacts afford rally control and pressure, toast contacts afford defence or counterattack. Scoring Pressure Points for forcing toast contacts constrains what players hunt for — opponent displacement — without prescribing any shot.</p>
@@ -13473,7 +13476,7 @@ function InformationAnticipationBuilder({onAddToSession}){
   const SCAFFOLD_TXT='Scaffold for this stage: ball must first-bounce before the short line (further back does not work), tin raised, Blue or Red ball. A player who still needs it may take 1–2 phantom swings in the gap between bounces — optional from here on, not required. Loosen every setting toward normal as players succeed.';
   const activities=[
     {
-      id:'hdlHold',
+      id:'hdlHold', rld:1,
       title:'The Hold — Phantom Swing',
       level:'Hold & Deception · 1',
       type:'holdDeception',
@@ -13484,7 +13487,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Get organised early. Hold through the swings you are given \u2014 then, once you don\u2019t need them, hold without them.'
     },
     {
-      id:'hdlDbDeception',
+      id:'hdlDbDeception', rld:2,
       title:'DB for Deception',
       level:'Hold & Deception · 2',
       type:'holdDeception',
@@ -13495,7 +13498,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Complete your swings, then strike after the second bounce. A winner that comes after the swings is worth more.'
     },
     {
-      id:'hdlTwoShot',
+      id:'hdlTwoShot', rld:2,
       title:'Two-Shot Preparation',
       level:'Hold & Deception · 3',
       type:'holdDeception',
@@ -13506,7 +13509,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Get ready to play either named shot from the same position. Decide which one late.'
     },
     {
-      id:'hdlReadOpponent',
+      id:'hdlReadOpponent', rld:3,
       title:'Read the Opponent',
       level:'Hold & Deception · 4',
       type:'holdDeception',
@@ -13517,7 +13520,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Get ready early, then look at your opponent before you decide where to play.'
     },
     {
-      id:'hdlSellDummy',
+      id:'hdlSellDummy', rld:3,
       title:'Sell the Dummy',
       level:'Hold & Deception · 5',
       type:'holdDeception',
@@ -13528,7 +13531,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Make one shot look available. Play the other.'
     },
     {
-      id:'hdlThreeDoors',
+      id:'hdlThreeDoors', rld:3,
       title:'Three Doors',
       level:'Hold & Deception · 6',
       type:'holdDeception',
@@ -13539,7 +13542,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Hold a position that could send the ball to three different places.'
     },
     {
-      id:'hdlOneToken',
+      id:'hdlOneToken', rld:4,
       title:'One DB Token',
       level:'Hold & Deception · 7',
       type:'holdDeception',
@@ -13550,7 +13553,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Only call DB on a ball you can genuinely get organised for. Spend tokens carefully — you only get three.'
     },
     {
-      id:'hdlEarnHold',
+      id:'hdlEarnHold', rld:4,
       title:'Earn the Hold',
       level:'Hold & Deception · 8',
       type:'holdDeception',
@@ -13561,7 +13564,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Get organised before the ball arrives. Keep more than one option alive as long as you can.'
     },
     {
-      id:'hdlHoldOrGo',
+      id:'hdlHoldOrGo', rld:4,
       title:'Hold or Go',
       level:'Hold & Deception · 9',
       type:'holdDeception',
@@ -13572,7 +13575,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Decide fast: is this a ball to hold, or a ball to take early?'
     },
     {
-      id:'hdlDeceptionWindow',
+      id:'hdlDeceptionWindow', rld:4,
       title:'Deception Window',
       level:'Hold & Deception · 10',
       type:'holdDeception',
@@ -13583,7 +13586,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Most balls are just squash. Recognise the ball that gives you a window, and use it.'
     },
     {
-      id:'hdlDeceptionHunt',
+      id:'hdlDeceptionHunt', rld:5,
       title:'Deception Hunt',
       level:'Hold & Deception · 11',
       type:'holdDeception',
@@ -13605,7 +13608,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'You will be sold false information. Stay able to change direction late and still get there.'
     },
     {
-      id:'hdlReflexRead',
+      id:'hdlReflexRead', rld:1,
       title:'Reflex Read',
       level:'Hold & Deception · 12',
       type:'holdDeception',
@@ -13616,7 +13619,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Watch the racket, not the ball flight. Read it, then move.'
     },
     {
-      id:'hdlPatternBreak',
+      id:'hdlPatternBreak', rld:4,
       title:'Pattern Break',
       level:'Hold & Deception · 13',
       type:'holdDeception',
