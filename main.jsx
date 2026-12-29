@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v970 Rally Length';
+const APP_VERSION='v971 RLD Check';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -540,7 +540,7 @@ function buildShotClock(o){
   }
   const coach='Borrowed from the basketball shot clock: the time gate is the whole constraint. It reshapes tempo and decision urgency with no verbal call — the clock officiates. Tighten it for more pressure, lengthen it for more patience. Pair it with a checkerboard code or length target to add a spatial demand on top of the temporal one.';
   const rationale='A temporal constraint — it shapes the rally through time, in contrast to the spatial constraints of the checkerboard board. Drawn from the rally-band profile of the modern game (Murray et al., 2016), the clock '+rTail+' as an emergent solution rather than a coached instruction.';
-  return {id:Date.now()+Math.random(),title:title,category:'Shot Clock',format:'Shot Clock',duration:8,task:task,rationale:rationale,coach:coach,playerFocus:player,scoring:scoring,layers:[],cbCode:'None',tcr:{mode:o.mode,unit:o.unit,t1:t1,t2:t2,applyTo:o.applyTo,earlyEnd:o.earlyEnd}};
+  return {id:Date.now()+Math.random(),rld:4,title:title,category:'Shot Clock',format:'Shot Clock',duration:8,task:task,rationale:rationale,coach:coach,playerFocus:player,scoring:scoring,layers:[],cbCode:'None',tcr:{mode:o.mode,unit:o.unit,t1:t1,t2:t2,applyTo:o.applyTo,earlyEnd:o.earlyEnd}};
 }
 
 const DEFAULT_FUSION={mode:'Shot Clock (win before)',unit:'Seconds',t1:20,t2:25,applyTo:'Server only',earlyEnd:'Replay the rally',cbCode:'[8-1]'};
@@ -584,7 +584,7 @@ const coach='Reshape the constraint rather than prescribe the swing. A ball shor
 const player=o.height==='Below the line (BTL)'?'Drive it low and commit to the pace — reach the back, do not guide it.':o.height==='Above the line (ATL)'?'Lift it high enough to reach the back, soft enough to die before the back wall.':'Any height — just make sure it dies deep, past the target line.';
 const autoLayers=[];
 if(o.cbRef&&o.cbRef!=='None')autoLayers.push('CB Code');
-return{id:Date.now()+Math.random(),title:title,category:'Length Games',duration:8,format:'Constrained Game',task:(heightText+' '+depthText+' '+shortsText+ccText+' '+sideText+cbText).replace(/\s+/g,' ').trim(),rationale:'This length game '+rBits.join(', ')+'.',coach:coach,playerFocus:player,scoring:'Win the rally = +1. A ball short of the target, or a short ball beyond the allowance, concedes. Overlays add bonus points.',layers:[...new Set(autoLayers)],cbCode:o.cbRef};
+return{id:Date.now()+Math.random(),rld:4,title:title,category:'Length Games',duration:8,format:'Constrained Game',task:(heightText+' '+depthText+' '+shortsText+ccText+' '+sideText+cbText).replace(/\s+/g,' ').trim(),rationale:'This length game '+rBits.join(', ')+'.',coach:coach,playerFocus:player,scoring:'Win the rally = +1. A ball short of the target, or a short ball beyond the allowance, concedes. Overlays add bonus points.',layers:[...new Set(autoLayers)],cbCode:o.cbRef};
 }
 
 function atlKidShot(shot,method){
@@ -660,7 +660,7 @@ if(isAllBtl||count>=2)autoLayers.push('Opponent Off T');
 if(options.cbRef!=='None')autoLayers.push('CB Code');
 autoLayers.push('Clean Winner');
 const kidTask=atlKidLines({isAllBtl,count,shots,methods,atlNum,consecutive:options.consecutive,side:options.playSide||options.side,cbRef:options.cbRef});
-return{id:Date.now()+Math.random(),title:'ATL / BTL Structure',category:'ATL / BTL',duration:8,format:'King of Court',task:kidTask,scoring:'Win the rally = 1 point.',rationale:`This ATL / BTL structure ${rationale.join(', ')}.`,coach:'Use the tape as an external visual cue. Keep rallies live. Coach balance, vision and shot choice rather than fixed technique.',layers:[...new Set(autoLayers)],cbCode:options.cbRef};
+return{id:Date.now()+Math.random(),rld:4,title:'ATL / BTL Structure',category:'ATL / BTL',duration:8,format:'King of Court',task:kidTask,scoring:'Win the rally = 1 point.',rationale:`This ATL / BTL structure ${rationale.join(', ')}.`,coach:'Use the tape as an external visual cue. Keep rallies live. Coach balance, vision and shot choice rather than fixed technique.',layers:[...new Set(autoLayers)],cbCode:options.cbRef};
 }
 
 const CLASSIC_CONSTRAINT_GAMES=[
@@ -727,7 +727,7 @@ function standardGames(){
 return[
 ...perceptionGames(),
 lengthBeforeAttackCard(),
-{id:'off-t-bonus',title:'Opponent Off-T Bonus',category:'Classic Constrained',duration:8,format:'King of Court',task:'Bonus if the winning shot is played while the opponent is outside the T-zone.',rationale:'Rewards recognition of opponent recovery state, not just shot execution.',coach:'Cue players to notice opponent position before selecting the attack.',layers:['Opponent Off T','Clean Winner'],cbCode:'None'},
+{id:'off-t-bonus',rld:4,title:'Opponent Off-T Bonus',category:'Classic Constrained',duration:8,format:'King of Court',task:'Bonus if the winning shot is played while the opponent is outside the T-zone.',rationale:'Rewards recognition of opponent recovery state, not just shot execution.',coach:'Cue players to notice opponent position before selecting the attack.',layers:['Opponent Off T','Clean Winner'],cbCode:'None'},
 ...CCFF_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS)),
 ...ONSIDE_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Onside Offside')), ...TZONE_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'T Zone Games')), ...CORRIDOR_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Corridor Games')),
 ...RTA_GAMES.map(g=>ccffCard(g,CCFF_DEFAULTS,'Read the Attack')),
@@ -736,9 +736,9 @@ lengthBeforeAttackCard(),
 ...CXC_GAMES.map(g=>cxcCard(g,CXC_DEFAULTS)),
 ...DBL_GAMES.map(g=>dblCard(g,DBL_DEFAULTS)),
 ...BOAST_GAMES.map(g=>dblCard(g,DBL_DEFAULTS)),
-{id:'game-25',title:'25',category:'Classic Constrained',duration:12,format:'1v1',task:'Play a normal rally game, first to 25. Each time YOU reach a multiple of 5 (5, 10, 15) you drop a zone — your playable area shrinks as you score, so leading constrains you. At 20, your opponent chooses the single zone you must play into for the run to 25.',rationale:'Self-handicapping leveller: the player in front is progressively constrained, keeping games close across standards and forcing solution variety as space is removed.',coach:'Watch how the leading player adapts as zones are taken away — variety and shot quality under shrinking space, not panic.',layers:['Target zones'],cbCode:'None'},
-{id:'midcourt-intercept',title:'Midcourt Intercept',category:'Volley & Intercept',duration:8,format:'King of Court',task:'Earn the volley/intercept from pressure and positioning.',rationale:'Links central control, pressure and early interception.',coach:'Do not let players hunt volleys recklessly; the volley should be earned.',layers:['Volley Finish','Clean Winner'],cbCode:'None'},
-{id:'invasion-lives',title:'Invasion Lives Game',category:'Invasion',duration:8,format:'Team Courts',task:'Each court has equal total lives; individual lives adjust to player count.',rationale:'Balances uneven court numbers while keeping pressure and chaos representative.',coach:'Use equal total lives per court, not equal lives per player.',layers:['Clean Winner'],cbCode:'None'}
+{id:'game-25',rld:4,title:'25',category:'Classic Constrained',duration:12,format:'1v1',task:'Play a normal rally game, first to 25. Each time YOU reach a multiple of 5 (5, 10, 15) you drop a zone — your playable area shrinks as you score, so leading constrains you. At 20, your opponent chooses the single zone you must play into for the run to 25.',rationale:'Self-handicapping leveller: the player in front is progressively constrained, keeping games close across standards and forcing solution variety as space is removed.',coach:'Watch how the leading player adapts as zones are taken away — variety and shot quality under shrinking space, not panic.',layers:['Target zones'],cbCode:'None'},
+{id:'midcourt-intercept',rld:4,title:'Midcourt Intercept',category:'Volley & Intercept',duration:8,format:'King of Court',task:'Earn the volley/intercept from pressure and positioning.',rationale:'Links central control, pressure and early interception.',coach:'Do not let players hunt volleys recklessly; the volley should be earned.',layers:['Volley Finish','Clean Winner'],cbCode:'None'},
+{id:'invasion-lives',rld:4,title:'Invasion Lives Game',category:'Invasion',duration:8,format:'Team Courts',task:'Each court has equal total lives; individual lives adjust to player count.',rationale:'Balances uneven court numbers while keeping pressure and chaos representative.',coach:'Use equal total lives per court, not equal lives per player.',layers:['Clean Winner'],cbCode:'None'}
 ];
 }
 
@@ -3858,7 +3858,7 @@ const PP_KOC_GAMES=[
     load:'Power Play Duel™'
   }
 ];
-function ppKocCard(game){return {title:game.title,category:'Power Play',task:`${game.type} · ${game.players} · ${game.level}`,rationale:game.why,coach:game.coach,playerFocus:game.player,scoring:game.score,whatToDo:game.what,antiGaming:'Keep the constraint tied to the learning purpose. Remove or reduce it if players start exploiting it.',suggestedOverlays:game.tags.filter(t=>['Pressure','Length','Volleys','T-Zone','Double Bounce','Movement'].includes(t))};}
+function ppKocCard(game){return {rld:5,title:game.title,category:'Power Play',task:`${game.type} · ${game.players} · ${game.level}`,rationale:game.why,coach:game.coach,playerFocus:game.player,scoring:game.score,whatToDo:game.what,antiGaming:'Keep the constraint tied to the learning purpose. Remove or reduce it if players start exploiting it.',suggestedOverlays:game.tags.filter(t=>['Pressure','Length','Volleys','T-Zone','Double Bounce','Movement'].includes(t))};}
 
 function PlugAndPlay({setScreen,setSession}){
   const [active,setActive]=useState('Classic Constraint');
@@ -10827,7 +10827,7 @@ function lengthBeforeAttackGame(v=LBA_DEFAULTS){
     antiGaming:'If a player attacks without a pin on the shot before, only the rally point is available.',
     suggestedOverlays:['Opponent Off T','4-Shot Window','Clean Winner']};
 }
-function lengthBeforeAttackCard(v=LBA_DEFAULTS){const g=lengthBeforeAttackGame(v);return {id:'length-before-attack',title:g.title,category:'Classic Constrained',duration:8,format:'King of Court',task:g.task,rationale:g.rationale,coach:g.coach,playerFocus:g.playerFocus,scoring:g.scoring,antiGaming:g.antiGaming,layers:[],cbCode:'None'};}
+function lengthBeforeAttackCard(v=LBA_DEFAULTS){const g=lengthBeforeAttackGame(v);return {id:'length-before-attack',rld:4,title:g.title,category:'Classic Constrained',duration:8,format:'King of Court',task:g.task,rationale:g.rationale,coach:g.coach,playerFocus:g.playerFocus,scoring:g.scoring,antiGaming:g.antiGaming,layers:[],cbCode:'None'};}
 /* v920 (coach, 23 Nov): Volley Everything — the game the coach ran on 23 Nov. Player design: Izzy (no point for the volley return of serve). Progression: the front-wall line comes down in the Tin Wars heights, from above the service line (ATL) to the full wall. */
 const VE_LINES=[
   {n:1,label:'Service line',rule:'Every shot must hit the front wall above the service line.',tape:''},
@@ -10905,7 +10905,7 @@ function ClassicConditionedBuilder({onAddToSession}){
     });
   }
   function addGame(game){
-    onAddToSession({...game,id:Date.now()+Math.random(),category:'Classic Constrained',family:game.problem,layers:selectedOverlays[overlayKey(game)]||[],coachFocus:game.coach,cbCode:'None'});
+    onAddToSession({...game,rld:(game.rld!==undefined&&game.rld!=='')?game.rld:4,id:Date.now()+Math.random(),category:'Classic Constrained',family:game.problem,layers:selectedOverlays[overlayKey(game)]||[],coachFocus:game.coach,cbCode:'None'});
   }
 
   return <div className="gameCard">
@@ -11192,6 +11192,7 @@ function TechnicalFocusBuilder({onAddToSession}){
       id:Date.now()+Math.random(),
       title:`Technical Diagnostic · ${card.title}`,
       category:'Technical',
+      rld:3,
       family:card.family,
       level:type(card),
       task:`Diagnostic target: ${card.desc} Constraint suggestions: ${card.constraints.join(' · ')}.`,
@@ -12255,6 +12256,17 @@ function TacticalPressureModule({onAddToSession}){
           Contacts in the yolk or egg white = opponent retains options.<br/>
           Contacts on the toast = Pressure Point.
         </div>
+        <div className="tpEggCb" style={{background:'#0f1822',border:'1px solid #223044',borderRadius:'10px',padding:'12px 16px',margin:'12px 0',color:'#dde7ef',lineHeight:1.55}}>
+          <strong style={{color:'#eaf4fb'}}>The egg on the Checkerboard</strong>
+          <ul style={{margin:'8px 0 6px 1.1em',padding:0}}>
+            <li><strong>Toast = the corners and the walls:</strong> the key zones 1/1, 2/2, 3/3 and 4/4 (each zone’s corner quarter), and any ball tight to the wall.</li>
+            <li><strong>Egg white = the corridor:</strong> roughly 1/3, 2/4, 3/1 and 4/2, the quarter of each zone nearest the T.</li>
+            <li><strong>Yolk = the T Zone:</strong> the middle, where those four quarters meet.</li>
+          </ul>
+          <p style={{margin:'0 0 6px'}}><strong>The test is reach.</strong> The corridor and the T Zone are what a player can reach from inside them, or with one foot still in them. A ball they can’t hit from there is on the toast: in a corner or tight to the wall.</p>
+          <p style={{margin:'0 0 4px'}}>So a contact in 4/4 is on the toast: a Pressure Point. A contact in 4/2 is in the egg white. A contact on the T is in the yolk.</p>
+          <p className="mutedText" style={{margin:0,fontSize:'0.88rem'}}>The lines are approximate. Read where the player is, not the exact line. Quarters are numbered like the zones: 1 front left, 2 front right, 3 back right, 4 back left.</p>
+        </div>
         <CoachRationale label="Why this model — CLA rationale">
           <p>CLA mechanism — education of attention and intention. The egg names what each court region typically affords: yolk contacts afford attack, egg-white contacts afford rally control and pressure, toast contacts afford defence or counterattack. Scoring Pressure Points for forcing toast contacts constrains what players hunt for — opponent displacement — without prescribing any shot.</p>
           <p>Contact location is a prior, not a rule: the shot decision is guided by the opponent's state and position, and skilled players find attacking answers from the toast. The CLA rationale is preserved precisely because the model never dictates the shot type to play — it exists to make the exceptions visible and discussable.</p>
@@ -12264,7 +12276,7 @@ function TacticalPressureModule({onAddToSession}){
 
       <div className="tpCourtMap" style={{background:'transparent',border:'none'}}>
         <TPCorridorCourtMap/>
-        <p className="mutedText" style={{textAlign:'center',fontSize:'0.84rem',margin:'8px auto 0',maxWidth:'520px'}}>The Poached Egg Model: the yolk is attacking opportunity, the egg white is rally control and pressure play, the toast is defensive ground — defend or counterattack. Force your opponent’s contacts onto the toast; make your own from the yolk.</p>
+        <p className="mutedText" style={{textAlign:'center',fontSize:'0.84rem',margin:'8px auto 0',maxWidth:'520px'}}>The Poached Egg Model on the Checkerboard: the yolk (the T Zone) is attacking opportunity, the egg white (the corridor, roughly 1/3, 2/4, 3/1, 4/2) is rally control and pressure play, the toast (the corners 1/1, 2/2, 3/3, 4/4, and balls tight to the wall) is defensive ground — defend or counterattack. The test is reach: what can’t be hit from the corridor or T Zone, even with one foot in them, is on the toast. Force your opponent’s contacts onto the toast; make your own from the yolk.</p>
       </div>
 
       <div className="tpCorridorNotes">
@@ -13615,7 +13627,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Repeat the shot until it is expected. Then, on your call, do not.'
     },
     {
-      id:'cueDiscovery',
+      id:'cueDiscovery', rld:2,
       title:'Cue Discovery',
       level:'Level 0A',
       type:'cueOnly',
@@ -13626,7 +13638,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Look for useful opponent information. After the rally, identify what gave the shot away.'
     },
     {
-      id:'cueAwareness',
+      id:'cueAwareness', rld:3,
       title:'Cue Awareness',
       level:'Level 0B',
       type:'movementFirst',
@@ -13637,7 +13649,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       player:'Watch the opponent and identify what moved first.'
     },
     {
-      id:'directionRead',
+      id:'directionRead', rld:3,
       title:'Direction Read',
       level:'Level 1',
       type:'prediction',
@@ -13649,7 +13661,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       options:directionOptions
     },
     {
-      id:'freezeRead',
+      id:'freezeRead', rld:2,
       title:'Freeze Read',
       level:'Level 1',
       type:'prediction',
@@ -13741,6 +13753,7 @@ function InformationAnticipationBuilder({onAddToSession}){
       id:Date.now()+Math.random(),
       title:`Information & Anticipation: ${activity.title}`,
       category:'Information & Anticipation',
+      ...(activity.rld!==undefined?{rld:activity.rld}:{}),
       duration:12,
       task:activity.player,
       scoring:activity.scoring,
@@ -14264,7 +14277,8 @@ function PowerPlayBuilder({onAddToSession}){
       duration:15,
       layers:['Power Play',...overlayLabels],
       ppConfig:{...config,overlays:config.overlays||selectedOverlays,engine:config.engine||engine,format:config.format||format,tokenVisibility:config.tokenVisibility||tokenVisibility},
-      level:config.level||'All levels'
+      level:config.level||'All levels',
+      rld:5
     };
   }
 
@@ -14564,7 +14578,7 @@ function PowerPlayBuilder({onAddToSession}){
         <button type="button" className="primaryBtn" style={{marginTop:'14px',width:'100%'}} onClick={()=>{
           const rallyStr=ppRallyPoints.map((p,i)=>'R'+(i+1)+'+'+p).join('/');
           const scoring='PP Window: '+ppRallies+' rallies. Points: '+rallyStr+'. Completion bonus: +'+ppCompletionBonus+'. Total if all won: '+ppTotalIfWinAll+'. Disruptor: '+ppDisruptorWins+' successive wins = +'+ppDisruptorBonus+'. PP partial: '+(ppPartialScore?'yes':'no')+'.';
-          onAddToSession({title:'Custom PP Scoring',category:'Power Play',task:scoring,scoring,duration:15});
+          onAddToSession({rld:5,title:'Custom PP Scoring',category:'Power Play',task:scoring,scoring,duration:15});
           setPpStatus('Custom scoring added to session.');
         }}>Add This Scoring to Session</button>
       </div>
@@ -14787,7 +14801,8 @@ function AroundTheBoardBuilder({onAddToSession}){
       playerFocus:family.player,
       scoring:scoring.desc+gameLogicStr+scoringLogicStr+constraintStr+dbStr,
       layers:allLayers,
-      rld:rld.label,
+      rld:rld.level,
+      rldLabel:rld.label,
       duration:15,
     });
   }
@@ -15054,7 +15069,7 @@ function TPCorridorCourtMap(){
   const MID=(X0+X1)/2;
   const out=(x,y,w,h)=>(<rect key={'o'+x+y} x={x} y={y} width={w} height={h} fill="#a35b5b" opacity="0.13"/>);
   return <svg viewBox="0 0 320 470" style={{width:'100%',maxWidth:'440px',display:'block',margin:'0 auto'}} role="img"
-      aria-label="Court floor plan drawn as the Poached Egg Model. The yolk sits over the T, the egg white spans the playable middle, and the toast fills the four corners \u2014 contacts on the toast are Pressure Point contacts.">
+      aria-label="Court floor plan drawn as the Poached Egg Model on the Checkerboard. The yolk is the T Zone, the egg white is the corridor (roughly quarters 1/3, 2/4, 3/1 and 4/2), and the toast is the four corners (1/1, 2/2, 3/3, 4/4) and balls tight to the side walls \u2014 a ball that cannot be reached from the corridor or T Zone, even with one foot in them, is on the toast.">
     <text x="160" y="16" textAnchor="middle" fill={MU} fontSize="9" fontWeight="800" letterSpacing="2">FRONT WALL</text>
     <rect x={X0} y={Y0} width={X1-X0} height={Y1-Y0} fill={SH} stroke={LN} strokeWidth="2"/>
     {}
@@ -15066,12 +15081,17 @@ function TPCorridorCourtMap(){
     <rect x={X0} y={SHORT} width={BOXW} height={BOXD} fill="none" stroke={TX} strokeWidth="1.6"/>
     <rect x={X1-BOXW} y={SHORT} width={BOXW} height={BOXD} fill="none" stroke={TX} strokeWidth="1.6"/>
     {}
-    <ellipse cx={MID} cy={SHORT-12} rx={(X1-X0)/2-14} ry={(Y1-Y0)/2-24} fill="#dbe6f2" opacity="0.10" stroke="#dbe6f2" strokeWidth="1.6" strokeDasharray="2 4"/>
-    <ellipse cx={MID} cy={SHORT} rx="56" ry="62" fill="#2e6e8e" opacity="0.28" stroke="#2e6e8e" strokeWidth="2"/>
+    <rect x={X0} y={Y0+86} width="14" height={Y1-Y0-172} fill="#a35b5b" opacity="0.13"/>
+    <rect x={X1-14} y={Y0+86} width="14" height={Y1-Y0-172} fill="#a35b5b" opacity="0.13"/>
+    <rect x={CL} y={CT} width={CR-CL} height={CB-CT} fill="none" stroke={MU} strokeWidth="1" strokeDasharray="3 4" opacity="0.7"/>
+    <ellipse cx={MID} cy={SHORT} rx="80" ry="88" fill="#dbe6f2" opacity="0.10" stroke="#dbe6f2" strokeWidth="1.6" strokeDasharray="2 4"/>
+    <ellipse cx={MID} cy={SHORT} rx="32" ry="36" fill="#2e6e8e" opacity="0.32" stroke="#2e6e8e" strokeWidth="2"/>
     <circle cx={MID} cy={SHORT} r="13" fill="#101d18" stroke="#6fae8b" strokeWidth="2"/>
+    {[['1/3',CL+13,CT+15],['2/4',CR-13,CT+15],['4/2',CL+13,CB-7],['3/1',CR-13,CB-7]].map(([t,x,y])=><text key={t} x={x} y={y} textAnchor="middle" fill="#dbe6f2" fontSize="9" fontWeight="800" opacity="0.9">{t}</text>)}
+    {[['1/1',X0+30,Y0+42],['2/2',X1-30,Y0+42],['4/4',X0+30,Y1-35],['3/3',X1-30,Y1-35]].map(([t,x,y])=><text key={t} x={x} y={y} textAnchor="middle" fill="#a37b5b" fontSize="9" fontWeight="800">{t}</text>)}
     <text x={MID} y={SHORT+4.5} textAnchor="middle" fill="#8fbfa4" fontSize="13" fontWeight="800">T</text>
-    <text x={MID} y={SHORT-34} textAnchor="middle" fill="#6eaac8" fontSize="10.5" fontWeight="800">Yolk — attack</text>
-    <text x={MID} y={SHORT-90} textAnchor="middle" fill="#dbe6f2" fontSize="10" fontWeight="800" opacity="0.85">Egg white — rally control · pressure</text>
+    <text x={MID} y={SHORT-42} textAnchor="middle" fill="#6eaac8" fontSize="9.5" fontWeight="800">Yolk — T Zone</text>
+    <text x={MID} y={SHORT-96} textAnchor="middle" fill="#dbe6f2" fontSize="10" fontWeight="800" opacity="0.85">Egg white — the corridor</text>
     <text x={X0+30} y={Y0+18} textAnchor="middle" fill="#a37b5b" fontSize="9" fontWeight="800">Toast</text>
     <text x={X0+30} y={Y0+29} textAnchor="middle" fill={MU} fontSize="7">defend · counter</text>
     <text x={X1-30} y={Y0+18} textAnchor="middle" fill="#a37b5b" fontSize="9" fontWeight="800">Toast</text>
@@ -19247,6 +19267,7 @@ function SeriesPage({title,intro,items,related,numbered,onAdd,openFamily,ccq}){
   const row=(it,i,num)=>{const c=it.card?it.card():null;return <div key={it.title} className="gameCard" style={{padding:'14px 16px',marginBottom:10}}>
     {num&&<div className="mutedText" style={{fontWeight:800,fontSize:'0.82rem',letterSpacing:'.04em'}}>STEP {i+1} OF {items.length}</div>}
     <h3 style={{margin:'2px 0 6px'}}>{it.title}</h3>
+    {c&&c.rld!==undefined&&c.rld!==null&&c.rld!==''&&Number.isFinite(Number(c.rld))&&<div style={{margin:'0 0 6px'}}><RLDBadge level={Number(c.rld)}/></div>}
     <p style={{margin:'0 0 6px'}}>{it.rule}</p>
     <p className="mutedText" style={{margin:'0 0 8px',fontSize:'0.85rem'}}>Also in: {it.home}{num&&i<items.length-1?' · Next: '+items[i+1].title:''}{num&&i>0?' · Too hard? Go back to: '+items[i-1].title:''}</p>
     <div className="buttonRow" style={{flexWrap:'wrap'}}>
@@ -27060,7 +27081,7 @@ function LTADModule({setScreen}){
           <ul>
             <li><strong>Flow (the default):</strong> errors are noted and the rally carries on (Negative Scoring, or a Soft consequence). This gives longer rallies and more learning. Close to competition, keep play open for rhythm and confidence, so a missed target doesn’t stop play.</li>
             <li><strong>Consequence:</strong> the error ends the rally (Hard consequence, or Forfeit rally). Recommended for higher-level players, depending on the coaching focus.</li>
-            <li><strong>Let the rally make the point.</strong> A Hard consequence makes a point, but the best games let the rally make it. A player who fails to recover to the T has often played a loose ball, so the opponent takes the next shot from the T and the rally tilts away. Without a marker, the player gets away with it and never knows why the rally turned. Moving from Forfeit rally to Negative Scoring notes the error while play continues, so the player sees the link. The constraints do the teaching.</li>
+            <li><strong>Let the rally make the point.</strong> A Hard consequence makes a point, but the best designed games let the rally make it. A player who fails to recover to the T has often played a loose ball, so the opponent takes the next shot from the T and the rally tilts away. Without a marker, the player gets away with it and never knows why the rally turned. Moving from Forfeit rally to Negative Scoring notes the error while play continues, so the player sees the link. The constraints do the teaching.</li>
           </ul></li>
         <li>Move the lines as players develop. When rallies hold up, widen the court, lower the tin or free the serve, one step at a time. If rallies drop back to one or two shots, go back a step.</li>
       </ol>
@@ -27077,7 +27098,7 @@ function LTADModule({setScreen}){
         <li><strong>Multisport:</strong> broad movement — climbing, balancing, throwing, catching — that builds coordination overall. Level 0 Foundations has squash-friendly versions: catching, tracking, balance and double-bounce catch.</li>
         <li><strong>Donor sport:</strong> a sport that shares a specific problem with squash. Squash 57 is the closest: the same court and the same movement, with a bigger, bouncier ball and a different racket. Badminton (footwork, reading the shuttle) and table tennis (fast reactions) share other problems.</li>
       </ul>
-      <p>The one controlled study the chapter cites found that young players trained in futsal — a tighter, more time-pressured game — passed better when they moved to football, but not the other way round. That suggests the harder, faster version of a problem carries over to the easier one.</p>
+      <p>One controlled study (Oppici and colleagues, 2018), cited in the Athletic Skills Model chapter of <em>Ecological Dynamics Approach to Football</em> (2026), found that young players trained in futsal — a tighter, more time-pressured game — passed better when they moved to football, but not the other way round. That suggests the harder, faster version of a problem carries over to the easier one.</p>
       <p>Start from a squash problem, borrow a task that shares it, then go back to a live rally and watch what carries over. Record it on the player's Development card: in practice, under pressure, in matches. Anything borrowed is a hypothesis until it shows up in a rally.</p>
       <p>A warm-up can follow the same order: a multisport activity, then a donor task, then squash.</p>
       <p className="ltadNote">The chapter is by the model's founders. Apart from the futsal study, its support comes from the backgrounds of famous players and from medallists who played several sports young, so it suggests rather than shows.</p>
@@ -27091,7 +27112,7 @@ function LTADModule({setScreen}){
       <p style={{marginTop:12}}><button type="button" className="secondaryBtn" onClick={openPD}>Open the Power Driver games →</button></p>
     </section>
     </div>
-    <p className="ltadSrc">Using other sports: Savelsbergh, G. J. P., Wormhoudt, R., &amp; Navarro, M. The Athletic Skills Model, chapter 2. doi:10.4324/9781003478515-2 (futsal study: Oppici, Panchuk, Serpiello &amp; Farrow, 2018).</p>
+    <p className="ltadSrc">Using other sports: Savelsbergh, G. J. P., Wormhoudt, R., &amp; Navarro, M. (2026). The Athletic Skills Model: Optimising development for the football player of the (near) future. In J. Y. Chow, K. Davids &amp; D. Araújo (Eds.), <em>Ecological Dynamics Approach to Football</em> (ch. 2, pp. 28–48). Routledge. doi:10.4324/9781003478515-2. Futsal study: Oppici, L., Panchuk, D., Serpiello, F. R., &amp; Farrow, D. (2018). Futsal task constraints promote transfer of passing skill to soccer task constraints. <em>European Journal of Sport Science</em>. doi:10.1080/17461391.2018.1467490.</p>
     <p className="ltadSrc">Source: Jurbala, P. (2023). Reimagining the athlete development pathway: constraints-led, learning-based, life-long. Sports Coaching Review. doi:10.1080/21640629.2023.2275402. The squash tables and examples are this app's adaptation.</p>
   </div>;
 }
