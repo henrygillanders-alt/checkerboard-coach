@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v969 Constraint Tabs';
+const APP_VERSION='v970 Rally Length';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -3027,7 +3027,7 @@ function DoubleBounceTool({setScreen,embedded=false}){
       <div className="protocolCard"><h3>Encourage</h3><ul><li>active movement</li><li>persistence and recovery effort</li><li>tactical patience</li><li>quality short-ball construction</li><li>rally flow and pressure</li></ul></div>
       <div className="protocolCard warningCard"><h3>Discourage</h3><ul><li>standing and waiting</li><li>passive holding</li><li>artificially slowing rallies</li><li>non-competitive movement</li><li>delay behaviours unless deception is the aim</li></ul></div>
     </section>
-    <section className="dbSection"><h2>Best Uses</h2><div className="chipRow">{['Junior development','Mixed-level groups','Movement confidence','Front-court development','Tactical patience','Conditioning phases','Deception progressions','Extending rally quality','Reducing panic behaviours'].map(x=><span key={x}>{x}</span>)}</div></section>
+    <section className="dbSection"><h2>Best Uses</h2><div className="chipRow">{['Junior development','Mixed-level groups','Movement confidence','Front-court development','Tactical patience','Conditioning phases','Deception progressions','Extending rally quality','Reducing panic behaviours'].map(x=><span key={x}>{x}</span>)}</div><RallyLengthPointer lead="Double bounce is one of the ways to make rallies last."/></section>
     <section className="claPanel"><h2>CLA Perspective</h2><p>Double bounce changes the temporal constraint, retrieval affordances, tactical possibilities and pressure landscape without removing opponent interaction, uncertainty, movement adaptation or tactical decision-making.</p><p>This allows players to develop functional movement and tactical behaviours inside representative play.</p></section>
   </div>;
 }
@@ -4142,10 +4142,10 @@ function GameConstraintsEngine({setScreen,setSession,onAddToSession,embedded=fal
       {id:'HC08',title:'Spatial Forbidden Zones',type:'Checkerboard Spatial Restriction',develops:'Option removal',rule:'Selected stronger player may not use nominated zones/routes. Example: cannot use [8-1].',rationale:'Removes a strength or habit while preserving representative rally play.',best:'Opponent-specific prep · Match analysis transfer'}
     ],
     'Consequences':[
-      {id:'CE01',title:'No Bonus',type:'Soft consequence',develops:'Low-friction learning',rule:'constraint failure means no bonus awarded but rally continues.',rationale:'Good first step for learning without over-penalising.',best:'Junior beginner · New condition'},
-      {id:'CE02',title:'Opponent +1',type:'Point consequence',develops:'Accountability',rule:'constraint failure gives opponent one point.',rationale:'Useful when behaviour is established but needs pressure.',best:'Groups · Behaviour conditions'},
+      {id:'CE01',title:'No Bonus',type:'Soft consequence',develops:'Low-friction learning',rule:'constraint failure means no bonus awarded but rally continues.',rationale:'Good first step for learning without over-penalising.',best:'Junior beginner · New constraint'},
+      {id:'CE02',title:'Opponent +1',type:'Point consequence',develops:'Accountability',rule:'constraint failure gives opponent one point.',rationale:'Useful when behaviour is established but needs pressure.',best:'Groups · Behaviour constraints'},
       {id:'CE03',title:'Lose Rally',type:'Hard consequence',develops:'Strong behaviour shaping',rule:'constraint failure immediately loses rally.',rationale:'Use sparingly for clear behaviours that are already understood.',best:'Performance · Strong habit correction'},
-      {id:'CE04',title:'Warning Then Penalty',type:'Progressive consequence',develops:'Fair behaviour change',rule:'First offence warning, second offence penalty.',rationale:'Good for mental/technical behaviours in groups.',best:'Junior groups · Behaviour conditions'},
+      {id:'CE04',title:'Warning Then Penalty',type:'Progressive consequence',develops:'Fair behaviour change',rule:'First offence warning, second offence penalty.',rationale:'Good for mental/technical behaviours in groups.',best:'Junior groups · Behaviour constraints'},
       {id:'CE05',title:'Bonus +1 / +2',type:'Reward consequence',develops:'Positive shaping',rule:'Constraint success earns bonus.',rationale:'Encourages desired behaviour without making game feel punitive.',best:'Plug & Play · Tactical constraints'}
     ]
   };
@@ -12822,7 +12822,7 @@ function ToolsArchitecture({setScreen}){
     scaling:[
       {name:'Ball Size Scaling',does:'Adjust ball size to change the perceptual and timing challenge.',why:'Larger balls provide more information and more time. Smaller balls increase challenge.',apply:'Foam → Red → Orange → Green → Yellow. Move up or down based on success rate.',remove:'When player achieves >80% success at current level.',problems:['Visual Tracking Issues','Poor Contact Distance','Misjudged Bounce'],levels:'Level 0–3'},
       {name:'Feed Speed Scaling',does:'Adjust feed pace to change available time.',why:'Slower feeds give more time for perception and movement organisation.',apply:'Start at 50% pace. Increase in 10% increments on success.',remove:'When player succeeds at full match pace.',problems:['Late Preparation','Rushing','Slow First Move'],levels:'All levels'},
-      {name:'Court Size Scaling',does:'Use tape to reduce the court size. Players rally in a smaller space.',why:'Shorter distances reduce movement demand and increase rally sustainability.',apply:'Tape lines for reduced court. Rally within the taped area.',remove:'Expand court incrementally back to full size.',problems:['Poor Court Coverage','Not Reaching Ball'],levels:'Level 0–2'},
+      {name:'Court Size Scaling',does:'Use tape to reduce the court size. Players rally in a smaller space.',why:'Shorter distances reduce movement demand and increase rally sustainability.',apply:'Tape lines for reduced court. Rally within the taped area.',remove:'Expand court incrementally back to full size.',problems:['Poor Court Coverage','Not Reaching Ball'],levels:'Level 0–2',see:'rallyLength'},
       {name:'Distance Scaling',does:'Adjust the distance between player and ball source.',why:'Shorter distances give more time and reduce movement demand.',apply:'Start close. Move back in small steps after success.',remove:'Full court distance achieved.',problems:['Late Preparation','Not Reaching Ball','No Lunge'],levels:'Level 0–3'},
     ],
     analogy:[
@@ -12851,6 +12851,7 @@ function ToolsArchitecture({setScreen}){
         <div className="toolCardSection tcWhy"><strong>Why It Works</strong><p>{tool.why}</p></div>
         <div className="toolCardSection"><strong>How to Apply</strong><p>{tool.apply}</p></div>
         <div className="toolCardSection tcRemove"><strong>When to Remove</strong><p>{tool.remove}</p></div>
+        {tool.see==='rallyLength'&&<RallyLengthPointer lead="A smaller taped court keeps young players' rallies alive."/>}
         {tool.problems&&<div className="toolCardSection"><strong>Problems Addressed</strong><div className="toolProblemTags">{tool.problems.map(p=><button key={p} type="button" className="toolProblemTag" onClick={()=>{setQfProblem(p);setActiveSection('quickfix');}}>{p}</button>)}</div></div>}
       </div>}
     </div>;
@@ -13923,7 +13924,7 @@ function UniversalTinHeightPanel({setScreen}){
 
   return <CollapsibleLayer num="5" title="Tin Height" subtitle="All Games — Uses players marked Present today" color="blue" defaultOpen={false}>
     <div className="universalDbHeader">
-      <div><p>Raise the tin for stronger players to level a game without changing the task. Higher tin = harder.</p></div>
+      <div><p>Raise the tin for stronger players to level a game without changing the task. Higher tin = harder.</p><RallyLengthPointer lead="Younger players: raise the tin so rallies last, not only to level a game."/></div>
       <button type="button" className={enabled?'primaryBtn':'secondaryBtn'} onClick={(e)=>{e.preventDefault();setEnabled(!enabled);}}>{enabled?'Tin Height On':'Enable Tin Height'}</button>
     </div>
     <CoachRationale label="Coaching value — not just a leveller">
@@ -14013,7 +14014,7 @@ function UniversalPenaltyPanel({onAddToSession,setScreen}){
   const rules=activeRules();
   return <CollapsibleLayer num="6" title="Negative Scoring" subtitle="This game only — deduct points for named faults" color="red" defaultOpen={false}>
     <div className="universalDbHeader">
-      <div><p>Punish specific faults by taking points off — or, for a rule that must not be broken at all, step past −5 to <span style={{fontWeight:800,color:'#f0c96a'}}>Forfeit rally</span>, and the rally is lost outright when it happens.</p><p className="mutedText" style={{fontSize:'0.85rem'}}>These penalties attach to the game when you tap Add To Session (or Save Changes when editing a game in Session Builder), and then clear — they do not carry over to other games.</p></div>
+      <div><p>Punish specific faults by taking points off — or, for a rule that must not be broken at all, step past −5 to <span style={{fontWeight:800,color:'#f0c96a'}}>Forfeit rally</span>, and the rally is lost outright when it happens.</p><p className="mutedText" style={{fontSize:'0.85rem'}}>These penalties attach to the game when you tap Add To Session (or Save Changes when editing a game in Session Builder), and then clear — they do not carry over to other games.</p><RallyLengthPointer lead="Flow or consequence: Negative Scoring notes the error and lets the rally continue."/></div>
       <button type="button" className={enabled?'primaryBtn':'secondaryBtn'} onClick={(e)=>{e.preventDefault();setEnabled(!enabled);}}>{enabled?'Negative Scoring On':'Enable Negative Scoring'}</button>
     </div>
     {enabled&&<>
@@ -26959,6 +26960,14 @@ const CP_ECO_LIMITS=["It is harder to do well. Designing a game that reliably pr
 const CP_NOTE_DEMO="Ecological dynamics does not reject demonstration. Both paradigms use it, and from the balcony the two look identical. What differs is what the athlete is asked to take from it. In traditional coaching, a shape to copy. In an ecological frame, information about how the problem can be solved — where the time comes from, what the rhythm is, what the ball does when struck that way.";
 
 /* v910 (coach, 21 Nov): LTAD through a CLA lens. Source: Jurbala (2023), Sports Coaching Review, doi:10.1080/21640629.2023.2275402. Squash tables are our adaptation of his soccer table. */
+/* v970 (coach, 29 Dec): "Make rallies long enough to learn from" lives on the Athlete Pathway page.
+   One shared pointer (P6) links to it from Tin Height, Negative Scoring, Double Bounce and the Court Size Scaling tool card.
+   Navigation goes through the 'cb-go' window event, which App turns into go(screen). */
+const RALLY_LENGTH_ANCHOR='ltad-rally-length';
+function cbOpenRallyLength(){try{window.__ltadAnchor=RALLY_LENGTH_ANCHOR;window.dispatchEvent(new CustomEvent('cb-go',{detail:'ltad'}));}catch(e){}}
+function RallyLengthPointer({lead}){
+  return <p className="mutedText rallyLenPtr" style={{margin:'8px 0 4px',fontSize:'0.88rem',lineHeight:1.5}}>{lead?lead+' ':''}<button type="button" className="secondaryBtn" style={{padding:'4px 10px',marginTop:4}} onClick={(e)=>{e.preventDefault();e.stopPropagation();cbOpenRallyLength();}}>Read: Make rallies long enough to learn from →</button></p>;
+}
 const LTAD_CSS=`.ltadPage .ltadCol{max-width:46rem;margin:0 auto}
 .ltadPage h1,.ltadPage h2,.ltadPage h3,.ltadPage p,.ltadPage li,.ltadPage td,.ltadPage th,.ltadPage .ltadSrc{font-family:'Charter','Iowan Old Style','Source Serif 4','Source Serif Pro',Georgia,'Times New Roman',serif}
 .ltadPage h1{font-weight:700;letter-spacing:-0.01em}
@@ -26967,6 +26976,8 @@ const LTAD_CSS=`.ltadPage .ltadCol{max-width:46rem;margin:0 auto}
 .ltadSec h3{font-size:1.12rem;color:#eaf4fb;margin:18px 0 6px}
 .ltadSec p,.ltadSec li{font-size:1.18rem;line-height:1.65;color:#dde7ef}
 .ltadSec p{margin:0 0 12px}.ltadSec ul{margin:0 0 12px 1.2em;padding:0}.ltadSec li{margin:0 0 6px}
+.ltadSec ol{margin:0 0 12px 1.3em;padding:0}.ltadSec ol>li{margin:0 0 12px}.ltadSec ol ul{margin:6px 0 0 1.1em}
+.ltadLinks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.ltadLinks .secondaryBtn{padding:5px 12px}
 .ltadQ{font-size:1.32rem!important;font-weight:600;color:#eaf4fb!important;border-left:3px solid #4a6a8a;padding-left:14px}
 .ltadTblWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px 0 4px}
 .ltadTbl{border-collapse:collapse;width:100%;min-width:560px}
@@ -26980,6 +26991,8 @@ const LTAD_CSS=`.ltadPage .ltadCol{max-width:46rem;margin:0 auto}
 @media (max-width:600px){.ltadSec{padding:18px 16px}.ltadSec p,.ltadSec li{font-size:1.08rem}}`;
 function LTADModule({setScreen}){
   const openPD=()=>{try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,'powerdriver');}catch(e){}setScreen('games');};
+  const openATL=()=>{try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,'atl');}catch(e){}setScreen('games');};
+  React.useEffect(()=>{let a=null;try{a=window.__ltadAnchor;window.__ltadAnchor=null;}catch{}if(!a)return;const t=setTimeout(()=>{const el=document.getElementById(a);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});},80);return ()=>clearTimeout(t);},[]);
   return <div className="page ltadPage"><style>{LTAD_CSS}</style>
     <div className="pageTop"><div><h1>The Athlete Pathway: a CLA view</h1><p className="mutedText">Long-term athlete development, rethought around learning</p></div><button className="secondaryBtn" onClick={()=>setScreen('home')}>Home</button></div>
     <div className="ltadCol">
@@ -27030,6 +27043,33 @@ function LTADModule({setScreen}){
         <li><strong>Over a block:</strong> vary opponents and add score pressure.</li>
         <li><strong>Over a season:</strong> review competition, workload, enjoyment and the player's goals. Leave room for other sports, and for players who move between competing and playing for fun.</li>
       </ul>
+    </section>
+    <section className="ltadSec" id="ltad-rally-length"><h2>Make rallies long enough to learn from</h2>
+      <ol>
+        <li>Learning happens inside the rally. The longer the rally, the more chances to learn.</li>
+        <li>A rally that ends on the serve or the return teaches nothing. A good server wins, and nobody learns.</li>
+        <li>Change the court, not the player. Adjust the space, the tin and the serve until rallies last.
+          <ul>
+            <li><strong>Double Bounce:</strong> the ball may bounce twice. Players keep chasing, and rallies last.</li>
+            <li><strong>ATL:</strong> shots go above a tape line. The ball is slower and higher, so there is more time.</li>
+            <li><strong>Serve into the service box:</strong> the serve starts the rally instead of winning it.</li>
+            <li><strong>Recover to the service box:</strong> after an attack, the recovery shot goes back to the service-box area so the rally keeps flowing. Raise the tin as well, so the opponent can’t just kill that recovery ball.</li>
+            <li><strong>Younger players:</strong> tape off a smaller court and raise the tin, in training and in competition.</li>
+          </ul></li>
+        <li><strong>Flow or consequence: the coach decides</strong>, based on the focus of the session and the point in the training cycle.
+          <ul>
+            <li><strong>Flow (the default):</strong> errors are noted and the rally carries on (Negative Scoring, or a Soft consequence). This gives longer rallies and more learning. Close to competition, keep play open for rhythm and confidence, so a missed target doesn’t stop play.</li>
+            <li><strong>Consequence:</strong> the error ends the rally (Hard consequence, or Forfeit rally). Recommended for higher-level players, depending on the coaching focus.</li>
+            <li><strong>Let the rally make the point.</strong> A Hard consequence makes a point, but the best games let the rally make it. A player who fails to recover to the T has often played a loose ball, so the opponent takes the next shot from the T and the rally tilts away. Without a marker, the player gets away with it and never knows why the rally turned. Moving from Forfeit rally to Negative Scoring notes the error while play continues, so the player sees the link. The constraints do the teaching.</li>
+          </ul></li>
+        <li>Move the lines as players develop. When rallies hold up, widen the court, lower the tin or free the serve, one step at a time. If rallies drop back to one or two shots, go back a step.</li>
+      </ol>
+      <div className="ltadLinks">
+        <button type="button" className="secondaryBtn" onClick={()=>setScreen('doubleBounce')}>Double Bounce →</button>
+        <button type="button" className="secondaryBtn" onClick={openATL}>ATL / BTL games →</button>
+        <button type="button" className="secondaryBtn" onClick={()=>setScreen('tools')}>Court Size Scaling (Tools) →</button>
+      </div>
+      <p className="ltadNote">Negative Scoring and Tin Height are in every game’s Universal Modifiers. Coach design, Dec 2026.</p>
     </section>
     <section className="ltadSec"><h2>Using other sports</h2>
       <p>The Athletic Skills Model gives two reasons to borrow from other sports.</p>
@@ -32368,7 +32408,8 @@ const[searchOpen,setSearchOpen]=useState(false);
 const[searchQ,setSearchQ]=useState('');
 const searchAll=useMemo(()=>buildSearchIndex(),[]);
 const searchResults=useMemo(()=>{const q=searchQ.trim().toLowerCase();if(!q)return searchAll.slice(0,40);const tokens=q.split(/\s+/).filter(Boolean);return searchAll.filter(it=>{const hay=(it.label+' '+(it.sub||'')+' '+(it.kw||'')).toLowerCase();return tokens.every(t=>hay.includes(t));}).slice(0,80);},[searchQ,searchAll]);
-function go(next){
+React.useEffect(()=>{const h=(e)=>{try{if(e&&e.detail)go(e.detail);}catch(err){}};window.addEventListener('cb-go',h);return ()=>window.removeEventListener('cb-go',h);});
+  function go(next){
   if(!next||next===screen) return;
   setBackStack(prev=>[...prev,screen].slice(-30));
   setScreen(next);
