@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v974 Focus and Outcome';
+const APP_VERSION='v982 Ladder Links 2';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -6466,7 +6466,7 @@ function PatienceUrgencyPanel({setScreen,onBack,follow,setSession}){
     }}>+ Add to session</button>}</div>
     {puAdded&&<div className="statusBox" style={{marginTop:'8px'}}>{puAdded} added to current session.</div>}
     {linkNote&&<div className="statusBox" style={{marginTop:'8px'}}>{linkNote}</div>}
-    {Object.keys(scores).length?<div style={{marginTop:'10px',color:'#cfe0ee'}}>Score: {Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+' '+v).join(' · ')} <button type="button" className="secondaryBtn" onClick={resetScores}>Reset</button></div>:null}
+    {Object.keys(scores).length?<div style={{marginTop:'10px',color:'#cfe0ee'}}>Score: {Object.entries(scores).sort((a,b)=>b[1]-a[1]).map(([n,v])=>n+' '+v).join(' · ')} <button type="button" className="secondaryBtn" onClick={resetScores}>Reset</button> <LadderSaveButton game="Patience → Urgency" rows={ladderRowsFromPoints(scores)}/></div>:null}
     {allocation.map((g,ci)=>multiOf(ci)?<div key={ci} className="mutedText" style={{marginTop:'6px'}}>{allocation.length>1?'Court '+(ci+1)+' now: ':'On court now: '}{namesOf(ci).A}{rot!=='fixed'?' (holder)':''} v {namesOf(ci).B}{rot!=='fixed'?' (challenger)':''}{cs(ci).queue.length?' · next up: '+cs(ci).queue.map(i=>g[i]).join(', '):''}</div>:null)}
   </div>;
   return <div style={{textAlign:'center',padding:'12px',minHeight:'70vh',background:isRed?'#3a1416':'#0e2238',borderRadius:'16px',transition:'background .3s'}}>
@@ -10866,7 +10866,492 @@ function lengthThatPinsText(stage){
     scoringOptions:['Each drive the opponent must take with both feet '+p.where+', no volley = 1; a length they volley or attack = 0.','Win the rally = 1; −1 if you lost it off your own short or floated length.','First to a target number of “pinning” lengths (uncuttable, deep) wins the game.']};
 }
 
-function ClassicConditionedBuilder({onAddToSession}){
+/* v975 Server Constraint Games (coach, 29 Dec 19:51–19:57: "Eg server restricted, receiver full court" — "server (winner carries constraint) but also one player has the constraint, stays on court while others rotate through. After a time period the constraint passes to the next player; once all players have played under the constraint, court rotation").
+   Coach answers (19:57): challengers change after every rally; the coach sets the minutes each player holds the constraint (default 3);
+   the holder scores 1 for each rally won during their turn; when every player on a court has held it, best holder moves up a court and the lowest moves down.
+   v976 (coach, 29 Dec 20:07): "We always decide ties with play off first to 3 — it creates tension, pressure and highly competitive behaviour." Ties for best holder, or for the player who moves down, go to a first-to-3 play-off (winner stays on for best; loser stays on for lowest when 3+ are tied).
+   Two modes share one constraint list: 'carry' = the rally winner serves and carries the constraint; 'holder' = Constraint Holder. */
+const SCG_QUARTERS={1:'front-left',2:'front-right',3:'back-right',4:'back-left'};
+const SCG_CONSTRAINTS=[
+  {id:'length',label:'Length Only',rule:'may only hit to the back of the court, behind the short line',kid:'hits to the back only.'},
+  {id:'short',label:'Short Only',rule:'may only hit to the front of the court, in front of the short line',kid:'hits in front of the short line only.'},
+  {id:'alleys',label:'Alleys Only',rule:'may only hit straight, tight to the side walls',kid:'hits straight, tight to the side wall.'},
+  {id:'quarter',label:'Loses a Quarter',rule:null,kid:null},
+  {id:'zones',label:'Allowed Zones',rule:null,kid:null},
+  {id:'straight',label:'Straight Only',rule:'may only hit straight: no crosscourts, no boasts',kid:'hits straight only. No crosscourts, no boasts.'},
+  {id:'volley',label:'Wins With a Volley Only',rule:'can only win a rally with a volley; a winner off the bounce means the rally is replayed',kid:'wins rallies with a volley only.',extra:'A winner off the bounce: replay the rally.'},
+  {id:'atl',label:'Above The Line',rule:'must hit above the line (the tape on the front wall) on every shot',kid:'hits above the line every shot.'},
+];
+function scgConstraint(id,quarter,zones){
+  const c=SCG_CONSTRAINTS.find(x=>x.id===id)||SCG_CONSTRAINTS[0];
+  if(c.id==='quarter'){const q=SCG_QUARTERS[quarter]||SCG_QUARTERS[1];return {...c,label:`Loses a Quarter (${q})`,rule:`may not hit into zone ${quarter} (the ${q} quarter)`,kid:`cannot hit into the ${q} quarter.`};}
+  if(c.id==='zones'){const z=(zones&&zones.length?zones:[3,4]).slice().sort();const code=z.map(n=>'['+n+']').join('+');return {...c,label:`Allowed Zones ${code}`,code,rule:`may only hit into floor zones ${code}`,kid:`hits into zones ${code} only.`};}
+  return c;
+}
+function scgKidLines(mode,c,target,minutes){
+  const who=mode==='carry'?'Server':'Holder';
+  const L=mode==='carry'
+    ?[`${who} ${c.kid}`,...(c.extra?[c.extra]:[]),'Receiver plays anywhere on the court.','Rally winner serves next.','The server always carries the constraint.',`Every rally scores. First to ${target}.`]
+    :[`${who} ${c.kid}`,...(c.extra?[c.extra]:[]),'Holder serves every rally.','New challenger after every rally.','Holder scores 1 for each rally won.',`After ${minutes} minutes, the next player holds it.`,'Best holder moves up a court.','Tie? Play-off, first to 3.'];
+  return L.map((l,i)=>`${i+1}. ${l}`).join('\n');
+}
+function scgCard(mode,c,target,minutes){
+  const carry=mode==='carry';
+  return {id:Date.now()+Math.random(),rld:4,
+    title:`Server Constraint — ${carry?'Winner Carries':'Constraint Holder'}: ${c.label}`,
+    category:'Server Constraint',format:carry?'Winner Carries the Constraint':'Constraint Holder',duration:carry?8:12,
+    task:carry
+      ?`The server ${c.rule}. The receiver plays full court with no constraint. The rally winner serves next, so the constraint always stays with the server.`
+      :`One player holds the constraint and stays on court: the holder ${c.rule}. The holder serves every rally. The other players on the court rotate through as challengers, a new challenger after every rally, and play full court with no constraint. After ${minutes} minutes the constraint passes to the next player. When everyone on the court has held it, rotate courts.`,
+    scoring:carry
+      ?`Point-a-rally to ${target}. Every rally winner scores 1.`
+      :`The holder scores 1 for each rally won during their turn. When every player on a court has held the constraint, the best holder moves up a court and the lowest moves down. Ties are decided by a play-off, first to 3.`,
+    rationale:carry
+      ?'The winner carries the constraint, so the game levels itself: the player in front keeps the handicap while the receiver plays freely.'
+      :'Every player gets the same time under the constraint, against a different opponent every rally, so the holder has to solve it against different styles rather than one familiar pattern.',
+    coach:carry?'Watch how the receiver uses their freedom against a server who can’t answer everything.':'Players normally keep the score themselves. If you want it kept for you, open the optional court scoreboard on the Server Constraint Games page: it tracks the holder, the next challenger, the clock, each holder’s score, the play-offs and the court moves.',
+    player:scgKidLines(mode,c,target,minutes),
+    constraintId:c.id,scgMode:mode,minutes,target};
+}
+/* Holder court scoreboard (v977 name, coach 29 Dec 20:12; was "runner"): pure helpers (tested in the harness) */
+function scgNewCourt(order){return {order:[...order],held:[],holder:order[0]||null,ch:order.length>1?1:0,wins:{},played:{},timeUp:false,done:order.length<2,endAt:null,left:null,running:false};}
+function scgNextChallenger(ct,fromIdx){const n=ct.order.length;for(let k=1;k<=n;k++){const i=(fromIdx+k)%n;if(ct.order[i]!==ct.holder)return i;}return fromIdx;}
+function scgRally(ct,holderWon,minutes,now){
+  const h=ct.holder;const next={...ct,wins:{...ct.wins},played:{...ct.played}};
+  next.played[h]=(next.played[h]||0)+1;if(holderWon)next.wins[h]=(next.wins[h]||0)+1;
+  if(ct.timeUp)return scgPass(next,minutes,now);
+  next.ch=scgNextChallenger(next,ct.ch);return next;
+}
+function scgPass(ct,minutes,now){
+  const held=[...ct.held,ct.holder];const nextHolder=ct.order.find(n=>!held.includes(n));
+  if(!nextHolder)return {...ct,held,holder:null,done:true,timeUp:false,running:false,endAt:null,left:null};
+  const base={...ct,held,holder:nextHolder,timeUp:false,running:true,endAt:now+minutes*60000,left:null};
+  return {...base,ch:scgNextChallenger(base,ct.order.indexOf(nextHolder))};
+}
+function scgRanking(ct){return ct.order.map(n=>({n,w:ct.wins[n]||0,p:ct.played[n]||0})).sort((a,b)=>b.w-a.w);}
+const SCG_PLAYOFF_TO=3;
+/* After a court is done: settle best (always) and lowest (only if someone moves down). Ties start a first-to-3 play-off. */
+function scgResolve(ct,needsLowest){
+  if(!ct.done||ct.playoff)return ct;
+  const r=scgRanking(ct);if(!r.length)return ct;
+  if(ct.best==null){const g=r.filter(x=>x.w===r[0].w).map(x=>x.n);
+    if(g.length===1)return scgResolve({...ct,best:g[0]},needsLowest);
+    return {...ct,playoff:{kind:'best',a:g[0],b:g[1],queue:g.slice(2),sa:0,sb:0}};}
+  if(needsLowest&&ct.lowest==null){const c=r.filter(x=>x.n!==ct.best);if(!c.length)return {...ct,lowest:false};
+    const mn=Math.min(...c.map(x=>x.w));const g=c.filter(x=>x.w===mn).map(x=>x.n);
+    if(g.length===1)return {...ct,lowest:g[0]};
+    return {...ct,playoff:{kind:'lowest',a:g[0],b:g[1],queue:g.slice(2),sa:0,sb:0}};}
+  return ct;
+}
+function scgPlayoffRally(ct,aWon,needsLowest){
+  const po=ct.playoff;if(!po)return ct;
+  const n={...po,sa:po.sa+(aWon?1:0),sb:po.sb+(aWon?0:1)};
+  if(n.sa<SCG_PLAYOFF_TO&&n.sb<SCG_PLAYOFF_TO)return {...ct,playoff:n};
+  const win=n.sa>=SCG_PLAYOFF_TO?n.a:n.b,lose=win===n.a?n.b:n.a;
+  const stay=po.kind==='best'?win:lose;
+  const log=[...(ct.playoffLog||[]),`${win} ${Math.max(n.sa,n.sb)}–${Math.min(n.sa,n.sb)} ${lose}`];
+  if(po.queue.length)return {...ct,playoffLog:log,playoff:{...po,a:stay,b:po.queue[0],queue:po.queue.slice(1),sa:0,sb:0}};
+  const settled=po.kind==='best'?{...ct,best:stay}:{...ct,lowest:stay};
+  return scgResolve({...settled,playoffLog:log,playoff:null},needsLowest);
+}
+function scgSettled(ct,needsLowest){return ct.done&&!ct.playoff&&ct.best!=null&&(!needsLowest||ct.lowest!=null);}
+function scgLadder(courts){ /* courts: array of {order,best,lowest}; returns new orders (best up, lowest down) */
+  const n=courts.length;const out=courts.map(c=>[...c.order]);
+  const moves=courts.map((c,ci)=>({up:ci>0&&c.best?c.best:null,down:ci<n-1&&c.lowest?c.lowest:null}));
+  moves.forEach((m,ci)=>{if(m.up){out[ci]=out[ci].filter(x=>x!==m.up);out[ci-1].push(m.up);}if(m.down){out[ci]=out[ci].filter(x=>x!==m.down);out[ci+1].push(m.down);}});
+  return out;
+}
+/* v979 (coach, 29 Dec 20:15: "The score board useful for recording performances for the performance ladder"): a finished round saves one 'promotion' event per court,
+   the same event the Performance Ladder's Rotation Recorder writes: the best holder counts as a court win (Court 1 worth most), the moves up and down count for the climb. */
+function scgLadderEvents(courts,label){
+  const n=courts.length;
+  return courts.map((ct,ci)=>{
+    if(!ct||!ct.done||ct.best==null||ct.order.length<2)return null;
+    const down=ci<n-1&&ct.lowest?[ct.lowest]:[];
+    return {type:'promotion',format:'serverConstraint',game:label,court:ci+1,courtCount:n,up:[ct.best],down,stayed:ct.order.filter(x=>x!==ct.best&&!down.includes(x))};
+  }).filter(Boolean);
+}
+const SCG_KEY='checkerboard_server_constraint_v975';
+const SCG_CSS=`.scgWrap .scgChips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.scgWrap .scgChip{background:#13202c;color:#dde7ef;border:1px solid #2c3c4e;border-radius:999px;padding:7px 13px;font-weight:700;cursor:pointer}
+.scgWrap .scgChip.on{background:#1f5f7a;border-color:#58b5d8;color:#fff}
+.scgWrap .scgStep{display:inline-flex;align-items:center;gap:8px;margin:4px 14px 8px 0}
+.scgWrap .scgStep button{background:#13202c;color:#eaf4fb;border:1px solid #2c3c4e;border-radius:8px;width:34px;height:34px;font-size:1.1rem;font-weight:800;cursor:pointer}
+.scgWrap .scgStep b{min-width:28px;text-align:center;font-size:1.1rem}
+.scgWrap .scgBox{background:#0f1822;border:1px solid #223044;border-radius:12px;padding:12px 14px;margin:10px 0;color:#dde7ef}
+.scgWrap .scgLines{white-space:pre-line;line-height:1.6;margin:6px 0 0}
+.scgWrap .scgCourt{background:#0f1822;border:1px solid #2a3b4e;border-radius:12px;padding:12px 14px;margin:10px 0;color:#dde7ef}
+.scgWrap .scgCourt h3{margin:0 0 6px}
+.scgWrap .scgNow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+.scgWrap .scgTag{display:inline-block;border-radius:999px;padding:3px 10px;font-weight:800;font-size:.82rem}
+.scgWrap .scgTag.h{background:#5a3a16;color:#ffd79a}.scgWrap .scgTag.c{background:#173d2c;color:#a8f0c6}
+.scgWrap .scgClock{font-size:1.5rem;font-weight:900;font-variant-numeric:tabular-nums}
+.scgWrap .scgClock.up{color:#ff9f7a}
+.scgWrap .scgBtns{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.scgWrap .scgPlayoff{background:#2a1a10;border:1px solid #8a5a2a;border-radius:10px;padding:10px 12px;margin:8px 0}
+.scgWrap table{border-collapse:collapse;width:100%;margin-top:6px}.scgWrap td,.scgWrap th{padding:4px 6px;border-bottom:1px solid #223044;text-align:left}`;
+function ServerConstraintGames({onAddToSession}){
+  const attV=useAttendanceVersion();
+  const presents=useMemo(()=>cbPresentNames(),[attV]);
+  const saved=useMemo(()=>{try{return JSON.parse(localStorage.getItem(SCG_KEY))||{};}catch{return {};}},[]);
+  const [mode,setMode]=useState(saved.mode||'carry');
+  const [cid,setCid]=useState(saved.cid||'length');
+  const [quarter,setQuarter]=useState(saved.quarter||1);
+  const [zones,setZones]=useState(saved.zones||[3,4]);
+  const [target,setTarget]=useState(saved.target||11);
+  const [minutes,setMinutes]=useState(saved.minutes||3);
+  const [courtCount,setCourtCount]=useState(saved.courtCount||1);
+  const [assign,setAssign]=useState(saved.assign||{});
+  const [courts,setCourts]=useState(saved.courts||null);
+  const [round,setRound]=useState(saved.round||1);
+  const [ladderRec,setLadderRec]=useState(!!saved.ladderRec);
+  const [savedMsg,setSavedMsg]=useState('');
+  const [added,setAdded]=useState('');
+  const [,tick]=useState(0);
+  const c=scgConstraint(cid,quarter,zones);
+  const names=presents.length?presents:['Player 1','Player 2','Player 3','Player 4'];
+  useEffect(()=>{try{localStorage.setItem(SCG_KEY,JSON.stringify({mode,cid,quarter,zones,target,minutes,courtCount,assign,courts,round,ladderRec}));}catch{}},[mode,cid,quarter,zones,target,minutes,courtCount,assign,courts,round,ladderRec]);
+  useEffect(()=>{if(!courts||!courts.some(ct=>ct.running))return;const id=setInterval(()=>{tick(x=>x+1);const now=Date.now();setCourts(cs=>cs&&cs.map(ct=>ct.running&&!ct.timeUp&&ct.endAt&&now>=ct.endAt?{...ct,timeUp:true}:ct));},500);return ()=>clearInterval(id);},[courts&&courts.map(ct=>ct.running+':'+ct.timeUp).join('|')]);
+  const groups=Array.from({length:courtCount},(_,ci)=>names.filter(n=>assign[n]===ci));
+  function startRound(orders){const now=Date.now();setCourts(orders.map(o=>{const ct=scgNewCourt(o);return ct.done?ct:{...ct,running:true,endAt:now+minutes*60000};}));}
+  function updCourt(ci,f){setCourts(cs=>cs.map((ct,i)=>i===ci?f(ct):ct));}
+  function pause(ci){updCourt(ci,ct=>ct.running?{...ct,running:false,left:Math.max(0,(ct.endAt||Date.now())-Date.now()),endAt:null}:{...ct,running:true,endAt:Date.now()+(ct.left!=null?ct.left:minutes*60000),left:null});}
+  const needsLow=ci=>courts&&ci<courts.length-1;
+  useEffect(()=>{if(!courts)return;const nx=courts.map((ct,ci)=>ct.done&&!ct.playoff&&(ct.best==null||(needsLow(ci)&&ct.lowest==null))?scgResolve(ct,needsLow(ci)):ct);if(nx.some((x,i)=>x!==courts[i]))setCourts(nx);},[courts]);
+  const allDone=courts&&courts.length>0&&courts.every((ct,ci)=>scgSettled(ct,needsLow(ci)));
+  function saveToLadder(){if(!ladderRec||!courts)return 0;const evs=scgLadderEvents(courts,'Server Constraint — Constraint Holder: '+c.label);if(evs.length){ladderAppendEvents(evs);setSavedMsg(`Round ${round} saved to the Performance Ladder.`);setTimeout(()=>setSavedMsg(''),3000);}return evs.length;}
+  function finish(){saveToLadder();setCourts(null);setRound(1);}
+  function rotate(){saveToLadder();const orders=scgLadder(courts.map(ct=>({order:ct.order,best:ct.best,lowest:ct.lowest||null})));const na={...assign};orders.forEach((o,ci)=>o.forEach(n=>{na[n]=ci;}));setAssign(na);setRound(r=>r+1);startRound(orders);}
+  function add(){onAddToSession(scgCard(mode,c,target,minutes));setAdded('Added to the session.');setTimeout(()=>setAdded(''),2500);}
+  const clock=ct=>{const ms=ct.running&&ct.endAt?Math.max(0,ct.endAt-Date.now()):(ct.left!=null?ct.left:minutes*60000);const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+  const step=(label,v,set,lo,hi)=><span className="scgStep">{label} <button type="button" aria-label={'Less '+label} onClick={()=>set(Math.max(lo,v-1))}>−</button><b>{v}</b><button type="button" aria-label={'More '+label} onClick={()=>set(Math.min(hi,v+1))}>+</button></span>;
+  return <div className="scgWrap"><style>{SCG_CSS}</style>
+    <div className="libraryStageIntro"><h2>Server Constraint Games</h2>
+      <p>One player carries a constraint while the other plays full court. Choose the constraint, then choose who carries it.</p></div>
+    <div className="gameCard">
+      <h3>1. The constraint</h3>
+      <div className="scgChips">{SCG_CONSTRAINTS.map(x=><button type="button" key={x.id} className={cid===x.id?'scgChip on':'scgChip'} onClick={()=>setCid(x.id)}>{x.label}</button>)}</div>
+      {cid==='quarter'&&<div><p className="mutedText" style={{margin:'0 0 4px'}}>Which quarter is out of bounds?</p><div className="scgChips">{[1,2,3,4].map(q=><button type="button" key={q} className={quarter===q?'scgChip on':'scgChip'} onClick={()=>setQuarter(q)}>Zone {q} · {SCG_QUARTERS[q]}</button>)}</div></div>}
+      {cid==='zones'&&<div><p className="mutedText" style={{margin:'0 0 4px'}}>Tap the floor zones the constrained player may hit into.</p><div className="scgChips">{[1,2,3,4].map(q=><button type="button" key={q} className={zones.includes(q)?'scgChip on':'scgChip'} onClick={()=>setZones(z=>z.includes(q)?(z.length>1?z.filter(x=>x!==q):z):[...z,q].sort())}>Zone {q} · {SCG_QUARTERS[q]}</button>)}</div></div>}
+      <h3>2. Who carries it</h3>
+      <div className="scgChips">
+        <button type="button" className={mode==='carry'?'scgChip on':'scgChip'} onClick={()=>setMode('carry')}>Winner carries it</button>
+        <button type="button" className={mode==='holder'?'scgChip on':'scgChip'} onClick={()=>setMode('holder')}>Constraint Holder</button>
+      </div>
+      <p className="mutedText" style={{margin:'0 0 8px'}}>{mode==='carry'
+        ?'The rally winner serves next and carries the constraint. The game levels itself: whoever is in front keeps the handicap, and the receiver plays freely.'
+        :'One player holds the constraint and stays on court. The others rotate through as challengers, a new one after every rally. After the set time the constraint passes on. When everyone on the court has held it, rotate courts: best holder up, lowest down.'}</p>
+      {mode==='carry'?step('First to',target,setTarget,5,21):step('Minutes each',minutes,setMinutes,1,10)}
+      <div className="scgBox"><strong>On the player screen</strong><p className="scgLines">{scgKidLines(mode,c,target,minutes)}</p></div>
+      <div className="scgBtns"><button type="button" className="primaryBtn" onClick={add}>Add to Session</button>{added&&<span className="mutedText">{added}</span>}</div>
+    </div>
+    {mode==='holder'&&<details className="gameCard scgBoard" open={!!courts}>
+      <summary style={{cursor:'pointer',fontWeight:800,fontSize:'1.1rem'}}>Constraint Holder: court scoreboard (optional)</summary>
+      <p className="mutedText" style={{margin:'8px 0'}}>Players normally score this game themselves. Use the scoreboard on this device when you want the scores, the play-offs and the court moves kept for you, or to record performances for the Performance Ladder.</p>
+      <div className="scgBtns" style={{alignItems:'center'}}><button type="button" className={ladderRec?'scgChip on':'scgChip'} onClick={()=>setLadderRec(v=>!v)}>{ladderRec?'● Recording to Performance Ladder':'○ Record to Performance Ladder'}</button>
+        {ladderRec&&<span className="mutedText" style={{fontSize:'.85rem'}}>Each finished round saves every court’s best holder (a court win, worth most on Court 1) and the moves up and down to the season table.</span>}</div>
+      {!courts?<div>
+        {step('Courts',courtCount,v=>{setCourtCount(v);},1,6)}
+        <ManualCourtPicker names={names} courtCount={courtCount} assign={assign} onAssign={(n,ci)=>setAssign(a=>cbSetAssign(a,n,ci))}/>
+        <AttendanceQuickAdd/>
+        <div className="scgBtns"><button type="button" className="secondaryBtn" onClick={()=>setAssign(a=>{const na={...a};names.forEach((n,i)=>{if(na[n]==null)na[n]=i%courtCount;});return na;})}>Share everyone across the courts</button>
+          <button type="button" className="primaryBtn" disabled={!groups.some(g=>g.length>=2)} onClick={()=>startRound(groups)}>▶ Start round 1</button></div>
+        {!groups.some(g=>g.length>=2)&&<p className="mutedText">Put at least two players on a court to start.</p>}
+      </div>:<div>
+        <p className="mutedText" style={{margin:'0 0 6px'}}>Round {round} · {minutes} minutes each · {c.label}</p>
+        {courts.map((ct,ci)=><div key={ci} className="scgCourt">
+          <h3>Court {ci+1}</h3>
+          {ct.done?<div>
+            <p style={{margin:'0 0 4px'}}><strong>Everyone has held the constraint.</strong></p>
+            <table><thead><tr><th>Holder</th><th>Rallies won</th><th>Played</th></tr></thead><tbody>{scgRanking(ct).map(r=><tr key={r.n}><td>{ct.best===r.n?'🏆 ':''}{r.n}{ct.lowest===r.n&&ci<courts.length-1?' ⬇':''}</td><td>{r.w}</td><td>{r.p}</td></tr>)}</tbody></table>
+            {ct.playoff&&<div className="scgPlayoff">
+              <p style={{margin:'0 0 4px'}}><strong>🔥 Play-off{ct.playoff.kind==='best'?' for best holder':' for who moves down'}</strong> · first to {SCG_PLAYOFF_TO}{ct.playoff.queue.length?` · then ${ct.playoff.queue.join(', ')}`:''}</p>
+              <div className="scgNow"><strong>{ct.playoff.a}</strong><span className="scgClock">{ct.playoff.sa} – {ct.playoff.sb}</span><strong>{ct.playoff.b}</strong></div>
+              <div className="scgBtns"><button type="button" className="primaryBtn" onClick={()=>updCourt(ci,x=>scgPlayoffRally(x,true,needsLow(ci)))}>{ct.playoff.a} won the rally</button><button type="button" className="primaryBtn" onClick={()=>updCourt(ci,x=>scgPlayoffRally(x,false,needsLow(ci)))}>{ct.playoff.b} won the rally</button></div>
+            </div>}
+            {(ct.playoffLog||[]).length>0&&<p className="mutedText" style={{margin:'6px 0 0'}}>Play-off: {ct.playoffLog.join(' · ')}</p>}
+            {scgSettled(ct,needsLow(ci))&&<p style={{margin:'6px 0 0'}}>{courts.length>1&&ci>0?`⬆ ${ct.best} moves up to court ${ci}. `:`🏆 Best holder: ${ct.best}. `}{ct.lowest&&ci<courts.length-1?`⬇ ${ct.lowest} moves down to court ${ci+2}.`:''}</p>}
+          </div>:<div>
+            <div className="scgNow"><span className="scgTag h">HOLDER</span><strong>{ct.holder}</strong><span className="scgTag c">CHALLENGER</span><strong>{ct.order[ct.ch]}</strong></div>
+            <div className="scgNow"><span className={ct.timeUp?'scgClock up':'scgClock'}>{ct.timeUp?'Time up':clock(ct)}</span><span className="mutedText">{ct.holder}: {(ct.wins[ct.holder]||0)} won of {(ct.played[ct.holder]||0)}</span></div>
+            {ct.timeUp&&<p style={{margin:'4px 0',color:'#ffc9a8'}}>Finish this rally. Then {ct.order.find(n=>![...ct.held,ct.holder].includes(n))||'nobody'} holds the constraint.</p>}
+            <div className="scgBtns">
+              <button type="button" className="primaryBtn" onClick={()=>updCourt(ci,x=>scgRally(x,true,minutes,Date.now()))}>{ct.holder} won</button>
+              <button type="button" className="primaryBtn" onClick={()=>updCourt(ci,x=>scgRally(x,false,minutes,Date.now()))}>{ct.order[ct.ch]} won</button>
+              <button type="button" className="secondaryBtn" onClick={()=>pause(ci)}>{ct.running?'⏸ Pause clock':'▶ Resume clock'}</button>
+              <button type="button" className="secondaryBtn" onClick={()=>updCourt(ci,x=>scgPass(x,minutes,Date.now()))}>Pass the constraint now</button>
+            </div>
+            <p className="mutedText" style={{margin:0,fontSize:'.85rem'}}>Up next: {ct.order[scgNextChallenger(ct,ct.ch)]}{ct.held.length?' · Held so far: '+ct.held.map(n=>n+' '+(ct.wins[n]||0)).join(', '):''}</p>
+          </div>}
+        </div>)}
+        <div className="scgBtns">
+          {courts.length>1?<button type="button" className="primaryBtn" disabled={!allDone} onClick={rotate}>🔁 Rotate courts: best up, lowest down</button>
+            :<button type="button" className="primaryBtn" disabled={!allDone} onClick={rotate}>🔁 Play another round</button>}
+          {allDone&&<button type="button" className="primaryBtn" onClick={finish}>✓ Finish{ladderRec?' and save to the ladder':''}</button>}
+          <button type="button" className="secondaryBtn" onClick={()=>{if(window.confirm(allDone&&ladderRec?'End without saving this round to the Performance Ladder?':'End the court scoreboard and go back to the court picker?')){setCourts(null);setRound(1);}}}>End and change players</button>
+        </div>
+        {savedMsg&&<p style={{margin:'4px 0',color:'#8fbfa4',fontWeight:700}}>{savedMsg}</p>}
+        {!allDone&&courts.length>1&&<p className="mutedText" style={{margin:0}}>Rotate courts unlocks when every court has finished and any play-offs are done.</p>}
+      </div>}
+    </details>}
+  </div>;
+}
+
+/* v980 Matchplay Scorer (coach, 29 Dec 20:23: "We should have a simple MatchPlay scoring device that also sends to performance").
+   Point-a-rally (PAR) to 11 (or 15), win by 2, best of 1/3/5; the rally winner serves; the winner of a game serves first in the next.
+   Score on this device, or send a court link: the phone scores and the coach's device records the finished match on the Performance Ladder.
+   Rooms: setup  `${base}__mpcfg${n}` (coach writes) · score `${base}__mp${n}` (phone writes). */
+function mpNew(cfg){return {id:cfg.id||makeLocalId(),a:cfg.a,b:cfg.b,bestOf:Number(cfg.bestOf)||3,to:Number(cfg.to)||11,points:[]};}
+function mpState(m){
+  const need=Math.ceil(m.bestOf/2);let games=[],cur={a:0,b:0},server='a',winner=null;
+  for(const p of m.points){if(winner)break;cur={...cur,[p]:cur[p]+1};server=p;
+    const lead=Math.abs(cur.a-cur.b);const top=Math.max(cur.a,cur.b);
+    if(top>=m.to&&lead>=2){const gw=cur.a>cur.b?'a':'b';games=[...games,{...cur,w:gw}];cur={a:0,b:0};server=gw;
+      const wa=games.filter(g=>g.w==='a').length,wb=games.filter(g=>g.w==='b').length;if(wa>=need)winner='a';else if(wb>=need)winner='b';}}
+  const ga=games.filter(g=>g.w==='a').length,gb=games.filter(g=>g.w==='b').length;
+  const pa=games.reduce((t,g)=>t+g.a,0)+cur.a,pb=games.reduce((t,g)=>t+g.b,0)+cur.b;
+  const gameBall=!winner&&((cur.a>=m.to-1&&cur.a>cur.b)?'a':(cur.b>=m.to-1&&cur.b>cur.a)?'b':null);
+  return {games,cur,server,winner,ga,gb,pa,pb,gameBall,need};
+}
+function mpPoint(m,side){if(mpState(m).winner)return m;return {...m,points:[...m.points,side]};}
+function mpUndo(m){return {...m,points:m.points.slice(0,-1)};}
+function mpLadderResult(m){const st=mpState(m);if(!st.winner)return null;
+  return {key:'mp|'+m.id,game:`Matchplay — ${m.a} v ${m.b}`,rows:[{player:m.a,rank:st.winner==='a'?1:2,wins:st.pa},{player:m.b,rank:st.winner==='b'?1:2,wins:st.pb}]};}
+function mpScoreLine(m){const st=mpState(m);return `${m.a} ${st.ga}–${st.gb} ${m.b}`+(st.games.length?` (${st.games.map(g=>g.a+'-'+g.b).join(', ')})`:'');}
+function mpCfgRoom(base,n){return `${base}__mpcfg${n}`;}
+function mpScoreRoom(base,n){return `${base}__mp${n}`;}
+function getMpScoreFromUrl(){try{const p=new URLSearchParams(window.location.search||'');const c=p.get('mpScore');const h=p.get('host');if(c&&h)return {court:Number(c),host:h};}catch{}return null;}
+function buildMpScoreLink(n,base){const b=window.location.origin+window.location.pathname;return `${b}?mpScore=${n}&host=${encodeURIComponent(base)}`;}
+const MP_CSS=`.mpWrap .mpBoard{background:#0f1822;border:1px solid #2a3b4e;border-radius:14px;padding:14px;margin:10px 0;color:#eaf4fb}
+.mpWrap .mpNames{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+.mpWrap .mpName{font-weight:900;font-size:1.15rem;word-break:break-word}
+.mpWrap .mpServe{display:inline-block;margin-left:6px;background:#6fae8b;color:#0b1118;border-radius:999px;padding:1px 8px;font-size:.72rem;font-weight:900;vertical-align:middle}
+.mpWrap .mpPts{font-size:3rem;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.mpWrap .mpGames{font-size:1.05rem;color:#9fb3c4;margin-top:4px}
+.mpWrap .mpVs{color:#8aa0b6;font-weight:800}
+.mpWrap .mpTap{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.mpWrap .mpTap button{background:#1f5f7a;color:#fff;border:1px solid #58b5d8;border-radius:12px;padding:18px 8px;font-size:1.05rem;font-weight:900;cursor:pointer;min-height:72px}
+.mpWrap .mpTap button:disabled{opacity:.4}
+.mpWrap .mpRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.mpWrap .mpSmall{background:#13202c;color:#dde7ef;border:1px solid #2c3c4e;border-radius:9px;padding:8px 12px;font-weight:700;cursor:pointer}
+.mpWrap .mpWin{background:#173d2c;border:1px solid #2f7a55;border-radius:10px;padding:10px 12px;margin-top:10px;font-weight:800}
+.mpWrap .mpBall{color:#ffc9a8;font-weight:800;margin-top:6px}
+.mpWrap .mpChips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.mpWrap .mpChip{background:#13202c;color:#dde7ef;border:1px solid #2c3c4e;border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer}
+.mpWrap .mpChip.on{background:#1f5f7a;border-color:#58b5d8;color:#fff}
+.mpWrap .mpChip.a{border-color:#c9a14a}.mpWrap .mpChip.b{border-color:#6fae8b}`;
+function MatchplayBoard({m,onPoint,onUndo,courtLabel}){
+  const st=mpState(m);const tag=s=>st.server===s&&!st.winner?<span className="mpServe">SERVE</span>:null;
+  return <div className="mpBoard">
+    {courtLabel&&<p className="mutedText" style={{margin:'0 0 6px',textAlign:'center'}}>{courtLabel} · best of {m.bestOf} · to {m.to}</p>}
+    <div className="mpNames">
+      <div><div className="mpName">{m.a}{tag('a')}</div><div className="mpPts">{st.cur.a}</div><div className="mpGames">Games {st.ga}</div></div>
+      <div className="mpVs">v</div>
+      <div><div className="mpName">{m.b}{tag('b')}</div><div className="mpPts">{st.cur.b}</div><div className="mpGames">Games {st.gb}</div></div>
+    </div>
+    {st.games.length>0&&<p className="mutedText" style={{margin:'8px 0 0',textAlign:'center'}}>{st.games.map((g,i)=>`Game ${i+1}: ${g.a}-${g.b}`).join(' · ')}</p>}
+    {st.gameBall&&<div className="mpBall" style={{textAlign:'center'}}>{st.gameBall==='a'?m.a:m.b}: {((st.gameBall==='a'?st.ga:st.gb)===st.need-1)?'match ball':'game ball'}</div>}
+    {st.winner?<div className="mpWin">🏆 {st.winner==='a'?m.a:m.b} wins {Math.max(st.ga,st.gb)}–{Math.min(st.ga,st.gb)}</div>
+      :<div className="mpTap"><button type="button" onClick={()=>onPoint('a')}>{m.a} won the rally</button><button type="button" onClick={()=>onPoint('b')}>{m.b} won the rally</button></div>}
+    <div className="mpRow"><button type="button" className="mpSmall" disabled={!m.points.length} onClick={onUndo}>↶ Undo</button></div>
+  </div>;
+}
+/* court phone */
+function MatchplayCourtScorer({court,host}){
+  useWakeLock();
+  const [cfg,setCfg]=useState(null);const [m,setM]=useState(null);const [status,setStatus]=useState('Connecting…');
+  useEffect(()=>{let stop=false;const read=async()=>{let row=null;try{row=await readLivePlayerRoom(mpCfgRoom(host,court));}catch{}if(stop)return;
+      const p=row&&row.payload;if(!p||p.type!=='matchplaycfg'){setStatus('Waiting for the coach to set up court '+court+'…');return;}
+      setCfg(p);setStatus('');
+      setM(prev=>{if(prev&&prev.id===p.id)return prev;let mine=null;try{mine=JSON.parse(localStorage.getItem('cbMpPhone_'+host+'_'+court));}catch{}return mine&&mine.id===p.id?mine:mpNew(p);});};
+    read();const id=setInterval(read,4000);return ()=>{stop=true;clearInterval(id);};},[host,court]);
+  function save(next){setM(next);try{localStorage.setItem('cbMpPhone_'+host+'_'+court,JSON.stringify(next));}catch{}
+    const st=mpState(next);writeLivePlayerRoom(mpScoreRoom(host,court),'matchplay',{type:'matchplay',court,match:next,winner:st.winner,line:mpScoreLine(next),ladderResult:mpLadderResult(next),updatedAt:Date.now()});}
+  return <div className="playerDisplayPage mpWrap" style={{padding:'14px',overflowY:'auto',minHeight:'100dvh'}}><style>{MP_CSS}</style>
+    <h1 style={{margin:'0 0 4px',fontSize:'1.4rem'}}>Matchplay · Court {court}</h1>
+    {status&&<p className="mutedText">{status}</p>}
+    {m&&<MatchplayBoard m={m} onPoint={s=>save(mpPoint(m,s))} onUndo={()=>save(mpUndo(m))}/>}
+    {m&&mpState(m).winner&&<p className="mutedText">Result sent to the coach.</p>}
+  </div>;
+}
+/* coach page */
+function MatchplayScorer(){
+  const attV=useAttendanceVersion();const presents=useMemo(()=>cbPresentNames(),[attV]);
+  const LS='cbMatchplayScorerV1';const saved=useMemo(()=>{try{return JSON.parse(localStorage.getItem(LS))||{};}catch{return {};}},[]);
+  const base=getPersistentLiveRoomId();
+  const [courtCount,setCourtCount]=useState(saved.courtCount||1);
+  const [bestOf,setBestOf]=useState(saved.bestOf||3);const [to,setTo]=useState(saved.to||11);
+  const [setup,setSetup]=useState(saved.setup||{});   /* court -> {a,b} */
+  const [matches,setMatches]=useState(saved.matches||{}); /* court -> match (this device) */
+  const [phones,setPhones]=useState(saved.phones||{});   /* court -> match id sent to a phone */
+  const [remote,setRemote]=useState({});
+  const [picking,setPicking]=useState(null);
+  const [msg,setMsg]=useState('');
+  useEffect(()=>{try{localStorage.setItem(LS,JSON.stringify({courtCount,bestOf,to,setup,matches,phones}));}catch{}},[courtCount,bestOf,to,setup,matches,phones]);
+  const courts=Array.from({length:courtCount},(_,i)=>i+1);
+  /* record finished matches on this device's ladder */
+  useEffect(()=>{Object.values(matches).forEach(m=>{const r=m&&mpLadderResult(m);if(r)ladderRecordResult(r);});},[matches]);
+  useEffect(()=>{const ids=Object.keys(phones).filter(n=>phones[n]);if(!ids.length)return;let stop=false;
+    const tick=async()=>{for(const n of ids){let row=null;try{row=await readLivePlayerRoom(mpScoreRoom(base,n));}catch{}if(stop)return;const p=row&&row.payload;
+      if(p&&p.type==='matchplay'&&p.match&&p.match.id===phones[n]){setRemote(r=>({...r,[n]:p.match}));if(p.ladderResult)ladderRecordResult(p.ladderResult);}}};
+    tick();const id=setInterval(tick,4000);return ()=>{stop=true;clearInterval(id);};},[JSON.stringify(phones),base]);
+  function pick(n,side,name){setSetup(s=>({...s,[n]:{...(s[n]||{}),[side]:name}}));setPicking(null);}
+  function start(n){const su=setup[n]||{};if(!su.a||!su.b||su.a===su.b)return;setMatches(ms=>({...ms,[n]:mpNew({a:su.a,b:su.b,bestOf,to})}));setPhones(p=>({...p,[n]:null}));}
+  function sendToPhone(n){const su=setup[n]||{};if(!su.a||!su.b||su.a===su.b)return;const m=mpNew({a:su.a,b:su.b,bestOf,to});
+    const url=buildMpScoreLink(n,base);cbClipWrite(url);
+    writeLivePlayerRoom(mpCfgRoom(base,n),'matchplaycfg',{type:'matchplaycfg',id:m.id,a:m.a,b:m.b,bestOf:m.bestOf,to:m.to,court:n});
+    setPhones(p=>({...p,[n]:m.id}));setMatches(ms=>{const x={...ms};delete x[n];return x;});setRemote(r=>{const x={...r};delete x[n];return x;});
+    setMsg(`Court ${n} link copied. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
+  function clearCourt(n){setMatches(ms=>{const x={...ms};delete x[n];return x;});setPhones(p=>({...p,[n]:null}));setRemote(r=>{const x={...r};delete x[n];return x;});}
+  const names=presents.length?presents:['Player 1','Player 2','Player 3','Player 4'];
+  const step=(label,v,set,lo,hi)=><span className="scgStep" style={{display:'inline-flex',alignItems:'center',gap:8,marginRight:14}}>{label} <button type="button" className="mpSmall" onClick={()=>set(Math.max(lo,v-1))}>−</button><b>{v}</b><button type="button" className="mpSmall" onClick={()=>set(Math.min(hi,v+1))}>+</button></span>;
+  return <div className="mpWrap"><style>{MP_CSS}</style>
+    <div className="libraryStageIntro"><h2>Matchplay Scorer</h2>
+      <p>Point-a-rally scoring, win by 2. Tap who won each rally; the rally winner serves. Score here, or send a court link so players score on a phone. Every finished match is saved to the Performance Ladder (unless automatic recording is paused on the ladder page).</p></div>
+    <div className="gameCard">
+      <div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div>
+      <div className="mpChips">{[1,3,5].map(n=><button type="button" key={n} className={bestOf===n?'mpChip on':'mpChip'} onClick={()=>setBestOf(n)}>Best of {n}</button>)}
+        {[11,15].map(n=><button type="button" key={n} className={to===n?'mpChip on':'mpChip'} onClick={()=>setTo(n)}>To {n}</button>)}</div>
+      <AttendanceQuickAdd/>
+      {msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}
+    </div>
+    {courts.map(n=>{const m=matches[n];const rm=phones[n]?remote[n]:null;const su=setup[n]||{};
+      return <div key={n} className="gameCard">
+        <h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
+        {m?<><MatchplayBoard m={m} onPoint={s=>setMatches(ms=>({...ms,[n]:mpPoint(m,s)}))} onUndo={()=>setMatches(ms=>({...ms,[n]:mpUndo(m)}))}/>
+            <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{if(!mpState(m).winner&&!window.confirm('End this match without a result?'))return;clearCourt(n);}}>{mpState(m).winner?'✓ New match':'End match'}</button>{mpState(m).winner&&<span className="mutedText">Saved to the Performance Ladder.</span>}</div></>
+         :phones[n]?<div>
+            <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{su.a} v {su.b}</b></p>
+            {rm?<MatchplayBoard m={rm} onPoint={()=>{}} onUndo={()=>{}}/>:<p className="mutedText">Waiting for the first point from the phone…</p>}
+            {rm&&mpState(rm).winner&&<p className="mutedText">Result received and saved to the Performance Ladder.</p>}
+            <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildMpScoreLink(n,base));setMsg(`Court ${n} link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy court link again</button>
+              <SendLinkButton what={`Court ${n} scorer`} title={`Matchplay Court ${n}`} compact onSend={()=>cbClipWrite(buildMpScoreLink(n,base))}/>
+              <button type="button" className="mpSmall" onClick={()=>clearCourt(n)}>{rm&&mpState(rm).winner?'✓ New match':'Stop using the phone'}</button></div>
+          </div>
+         :<div>
+            <div className="mpRow">{['a','b'].map(side=><button type="button" key={side} className={'mpChip '+side} onClick={()=>setPicking(picking&&picking.n===n&&picking.side===side?null:{n,side})}>{su[side]||(side==='a'?'Choose player 1':'Choose player 2')}</button>)}</div>
+            {picking&&picking.n===n&&<div className="mpChips">{names.filter(x=>x!==su[picking.side==='a'?'b':'a']).map(x=><button type="button" key={x} className={su[picking.side]===x?'mpChip on':'mpChip'} onClick={()=>pick(n,picking.side,x)}>{x}</button>)}</div>}
+            <div className="mpRow"><button type="button" className="primaryBtn" disabled={!su.a||!su.b} onClick={()=>start(n)}>▶ Score on this device</button>
+              <button type="button" className="secondaryBtn" disabled={!su.a||!su.b} onClick={()=>sendToPhone(n)}>📋 Copy court phone link</button>
+              <SendLinkButton what={`Court ${n} scorer`} title={`Matchplay Court ${n}`} compact onSend={()=>sendToPhone(n)}/></div>
+          </div>}
+      </div>;})}
+  </div>;
+}
+
+/* v981 Shot Selection: teach the read (coach, 30 Dec 10:41–10:55). Coach: at camps "shot selection" is the most common request; the usual answer
+   (practise two shots, or a game that allows only certain shots) stops there. No game made the selected shot depend on where the opponent is,
+   where the player is, the quality of the last ball, or the need to buy time. "We need a piece similar to your introduction in coach education,
+   followed by suggested games and rationale to guide coaches." Two new games: Earn the Attack, Buy Time (one shared list, also a Game Library class). */
+const SS_NEW_GAMES=[
+  {id:'earn-the-attack',rld:4,title:'Earn the Attack',category:'Shot Selection',format:'Read & Choose',duration:10,
+   task:'Play a normal game. An attacking shot (drop, kill, boast or a volley to the front) only counts when the opponent is behind the striker or off the T Zone at contact. With the opponent on the T and in front, the shot to play is length.',
+   scoring:'Point-a-rally. A winner from an earned attack scores a bonus point. An unearned attack: minus 1 and play on (flow, the default), or the rally is lost (consequence, for higher-level players).',
+   rationale:'Attack becomes a reading of the opponent and the time available, not a shot decided before the ball arrives. Players learn that the drop is right when the opponent is behind them, not because it is their favourite shot.',
+   coach:'After the rally ask: where was the opponent when you attacked? How much time did you have? What else could you have played?',
+   player:'1. Attack only when the opponent is behind or off the T.\n2. Opponent on the T and in front? Play length.\n3. Winner from an earned attack: bonus point.\n4. Unearned attack: minus 1, play on.'},
+  {id:'buy-time',rld:4,title:'Buy Time',category:'Shot Selection',format:'Read & Choose',duration:10,
+   task:'Play a normal game. When a player is stretched or rushed on the toast (a corner, 1/1, 2/2, 3/3 or 4/4, or tight to the wall), a recovery shot that gets them back to the T Zone before the opponent strikes scores a bonus: high and deep, often the crosscourt lob. A winner attempted from the toast that fails costs a point.',
+   scoring:'Point-a-rally. Bonus point for a recovery shot that gets the player back to the T Zone before the opponent’s next contact. A failed winner from the toast: minus 1 and play on (flow), or the rally is lost (consequence).',
+   rationale:'Under time pressure elite players narrow their choices and use a high, deep shot to recover the T (Vučković et al., 2013). Rewarding the recovery shot gives buying time real value, instead of gambling on a winner from a bad position.',
+   coach:'Ask: how much time did you have? Where were you on the egg? Did that shot get you back to the T?',
+   player:'1. Rushed on the toast? Buy time.\n2. Hit high and deep. Get back to the T.\n3. Back on the T in time: bonus point.\n4. Failed winner from the toast: minus 1, play on.'},
+];
+const SS_EXISTING=[
+  {intent:'Recover',cls:'atl',name:'ATL / BTL',why:'The attack-versus-defence frame: the defender buys time with height while the attacker builds and finishes low.'},
+  {intent:'Recover',cls:'tacticalpressure',name:'Tactical Pressure (Poached Egg)',why:'Where the ball is struck sets the intention: toast = defend or counter, egg white = pressure, yolk = attack.'},
+  {intent:'Pressure',cls:'tzonegames',name:'T Zone Games',why:'Reward keeping the opponent off the T, so length becomes a choice with a purpose.'},
+  {intent:'Pressure',cls:'corridorgames',name:'Corridor Games (NFC / NFL)',why:'Loose balls through the corridor are punished: the player learns which balls give the opponent the T.'},
+  {intent:'Pressure',cls:'notbackgames',name:'Not Back Where It Came From',why:'The ball must not go back to where it came from, so the player reads the opponent before choosing.'},
+  {intent:'Pressure',cls:'classic',name:'Length Before Attack (Classic Games)',why:'Pressure first: the attack is only allowed after length has moved the opponent.'},
+  {intent:'Attack',cls:'onsideoffside',name:'Onside Offside',why:'The opponent’s feet decide the shot: everyone can see whether the crosscourt or the straight ball is on.'},
+  {intent:'Attack',cls:'tacticalIntentions',name:'Pattern Lab — trigger “Opponent off the T-zone”',why:'The attack only opens after the trigger, so the read comes before the shot.'},
+  {intent:'Attack',cls:'patienceurgency',name:'Patience → Urgency',why:'Two phases in every rally: when to build and when to strike.'},
+  {intent:'Finish',cls:'tacticalfinish',name:'Tactical Finish',why:'How the rally is finished once the opponent is out of position.'},
+  {intent:'Reading the opponent',cls:'readtheattack',name:'Read the Attack',why:'Reading the opponent’s shot before it is struck.'},
+  {intent:'Reading the opponent',cls:'timespacelab',name:'Time & Space Lab',why:'How much time and space each ball gives, and what that allows.'},
+  {intent:'Reading the opponent',cls:'readtheconstraint',name:'Read the Constraint',why:'Spot what the opponent can and can’t do, and choose against it.'},
+  {intent:'Reading the opponent',cls:'teamrally',name:'Team Rally — Never the Same Zone',why:'Every shot has to find a new zone, so players look before they hit.'},
+];
+function ShotSelectionGames({onAdd,onOpenGuide,compact}){
+  const [msg,setMsg]=useState('');
+  return <div className="ssGames">
+    {!compact&&<div className="libraryStageIntro"><h2>Shot Selection — Read &amp; Choose</h2><p>Games where the right shot depends on the situation: where the opponent is, where the player is, how much time there is, and what the last ball gave.</p>
+      {onOpenGuide&&<button type="button" className="secondaryBtn" onClick={onOpenGuide}>Read the coach guide: Shot selection →</button>}</div>}
+    {SS_NEW_GAMES.map(g=><div key={g.id} className="gameCard">
+      <div className="categoryTag">Shot Selection · New</div>
+      <h3 style={{margin:'2px 0 6px'}}>{g.title}</h3>
+      <div style={{margin:'0 0 6px'}}><RLDBadge level={g.rld}/></div>
+      <p style={{margin:'0 0 6px'}}><strong>Task:</strong> {g.task}</p>
+      <p style={{margin:'0 0 6px'}}><strong>Scoring:</strong> {g.scoring}</p>
+      <p style={{margin:'0 0 6px'}}><strong>Why:</strong> {g.rationale}</p>
+      <p className="mutedText" style={{margin:'0 0 8px'}}>{g.coach}</p>
+      {onAdd&&<button type="button" className="primaryBtn" onClick={()=>{onAdd({...g,id:Date.now()+Math.random(),gameId:g.id});setMsg(g.title+' added to the session.');setTimeout(()=>setMsg(''),2500);}}>Add to Session</button>}
+    </div>)}
+    {msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}
+  </div>;
+}
+function ShotSelectionGuide({setScreen,setSession}){
+  const open=cls=>{try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,cls);}catch(e){}setScreen('games');};
+  const add=card=>{if(setSession)setSession(prev=>[...(prev||[]),card]);};
+  const intents=[...new Set(SS_EXISTING.map(x=>x.intent))];
+  return <div className="page ltadPage ssPage"><style>{LTAD_CSS}</style>
+    <div className="pageTop"><div><h1>Shot selection: teach the read</h1><p className="mutedText">The most common request at camps, and how to answer it</p></div><button className="secondaryBtn" onClick={()=>setScreen('home')}>Home</button></div>
+    <div className="ltadCol">
+      <section className="ltadSec"><h2>The request we hear most</h2>
+        <p>Ask players at a camp what they would like to work on and one of the most common answers is “shot selection”. The usual response is to put players on court to practise two shots, or to run a game where only certain shots are allowed. Then the coach moves on.</p>
+        <p>Both answers train <em>how</em> to hit the shot. Neither trains <em>which</em> shot to play, or <em>when</em>. In a match the right shot depends on where the opponent is, where the player is, how good the last ball was, and how much time there is. A player who is stretched in the back corner needs a shot that buys time; the same player on the T with a loose ball and the opponent behind them should attack.</p>
+        <p className="ltadQ">Shot selection is reading the situation, then choosing. Teach the read, and the shot follows.</p>
+      </section>
+      <section className="ltadSec"><h2>What the research says</h2>
+        <p><strong>A decision is a reading of what the moment offers.</strong> In ecological dynamics, players don’t decide in their heads and then act: they pick up the opportunities for action (affordances) that the situation offers (Araújo, Davids &amp; Hristovski, 2006). Practice must keep that information in: representative learning design asks for practice tasks that carry the same kinds of information players meet in competition (Pinder, Davids, Renshaw &amp; Araújo, 2011). A fed routine with no opponent keeps the shot but removes the choice.</p>
+        <p><strong>Squash shows it directly.</strong> At elite level, shot choice changed with court location and with the time available. With less time players used fewer options; with little time a crosscourt lob relieved the pressure and let the player recover the T, while with more time players chose attacking drops or drives (Vučković et al., 2013). Shots have also been grouped by purpose, from a defensive shot played under pressure to make time, to an attempted winner played unpressured with the opponent out of position, using how far the player moved, their distance from the T, the time between shots and how fast the opponent had to move (Murray et al., 2018).</p>
+        <p><strong>Experts read earlier.</strong> Expert squash players pick up information from the opponent’s movement earlier than novices (Abernethy, 1990). The opponent’s position and body are part of the shot-selection problem, so they have to be in the practice.</p>
+      </section>
+      <section className="ltadSec"><h2>Four questions</h2>
+        <p>Players ask, in this order:</p>
+        <ol>
+          <li><strong>How much time do I have?</strong> Rushed, enough, or plenty.</li>
+          <li><strong>Where am I?</strong> On the Poached Egg: on the toast (corners 1/1, 2/2, 3/3, 4/4, or tight to the wall), in the egg white (the corridor), or in the yolk (the T Zone).</li>
+          <li><strong>Where is the opponent?</strong> On or off the T, in front or behind, onside or offside.</li>
+          <li><strong>What did the last ball give me?</strong> Tight or loose, high or low.</li>
+        </ol>
+      </section>
+      <section className="ltadSec"><h2>Four intentions</h2>
+        <p>The answers decide the intention, and the intention decides the shot.</p>
+        <div className="ltadTblWrap"><table className="ltadTbl"><thead><tr><th>Intention</th><th>When</th><th>Typical shots</th></tr></thead><tbody>
+          <tr><td>Recover</td><td>Rushed, or on the toast</td><td>Buy time: high and deep, often the crosscourt lob</td></tr>
+          <tr><td>Pressure</td><td>Enough time, opponent on the T</td><td>Length that keeps the opponent off the T</td></tr>
+          <tr><td>Attack</td><td>Time to spare, opponent behind or off the T</td><td>Drop, kill, boast, volley to the front</td></tr>
+          <tr><td>Finish</td><td>Opponent out of position, player in the yolk</td><td>The winner into the space</td></tr>
+        </tbody></table></div>
+      </section>
+      <section className="ltadSec"><h2>Designing for it</h2>
+        <ul>
+          <li><strong>Constrain or reward the read, not the shot.</strong> “Attack only when the opponent is behind you” teaches selection; “drops only” teaches a drop.</li>
+          <li><strong>Vary the situation, not the instruction.</strong> Change the court, the tin, the time and the opponent’s position so that different choices become right.</li>
+          <li><strong>Flow or consequence.</strong> Negative Scoring marks a wrong choice and lets the rally carry on; a Hard consequence makes the point for higher-level players. See “Make rallies long enough to learn from” on the Athlete Pathway page.</li>
+          <li><strong>Ask about the choice, not the technique.</strong> Where was the opponent? How much time did you have? What did the last ball give you? What else could you have played?</li>
+          <li><strong>One read at a time.</strong> Start with the opponent’s position, then add time, then the quality of the last ball.</li>
+        </ul>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>{try{window.__ltadAnchor=RALLY_LENGTH_ANCHOR;}catch{}setScreen('ltad');}}>Make rallies long enough to learn from →</button></div>
+      </section>
+      <section className="ltadSec"><h2>Suggested games</h2>
+        <h3>New: Read &amp; Choose</h3>
+        <p>Two games where the right shot changes rally by rally with the situation. Play them separately, or together.</p>
+        <ShotSelectionGames onAdd={setSession?add:null} compact/>
+        <h3>Games already in the app</h3>
+        {intents.map(it=><div key={it}>
+          <p style={{margin:'12px 0 4px'}}><strong>{it}</strong></p>
+          <ul>{SS_EXISTING.filter(x=>x.intent===it).map(x=><li key={x.cls+x.name}><button type="button" className="secondaryBtn" style={{padding:'3px 10px',marginRight:8}} onClick={()=>open(x.cls)}>{x.name} →</button>{x.why}</li>)}</ul>
+        </div>)}
+      </section>
+    </div>
+    <p className="ltadSrc">Sources: Araújo, D., Davids, K., &amp; Hristovski, R. (2006). The ecological dynamics of decision making in sport. <em>Psychology of Sport and Exercise</em>, 7(6), 653–676. Pinder, R. A., Davids, K., Renshaw, I., &amp; Araújo, D. (2011). Representative learning design and functionality of research and practice in sport. <em>Journal of Sport &amp; Exercise Psychology</em>, 33(1), 146–155. Vučković, G., James, N., Hughes, M., Murray, S., Sporiš, G., &amp; Perš, J. (2013). The effect of court location and available time on the tactical shot selection of elite squash players. <em>Journal of Sports Science and Medicine</em>, 12, 66–73. Murray, S., James, N., Perš, J., Mandeljc, R., &amp; Vučković, G. (2018). Using a situation awareness approach to determine decision-making behaviour in squash. <em>Journal of Sports Sciences</em>, 36(12), 1415–1422. Abernethy, B. (1990). Expertise, visual search, and information pick-up in squash. <em>Perception</em>, 19(1), 63–77.</p>
+  </div>;
+}
+
+function ClassicConditionedBuilder({onAddToSession,onOpenServer}){
   const [lba,setLba]=useState(LBA_DEFAULTS);
   const [selectedProblem,setSelectedProblem]=useState(null);
   const [selectedGame,setSelectedGame]=useState(null);
@@ -10914,13 +11399,11 @@ function ClassicConditionedBuilder({onAddToSession}){
     <div className="categoryTag">Classic Constrained</div>
     <h2>Classic Constrained Games</h2>
     <p className="engineIntro">Choose the coaching problem first, then choose a game, then expand and edit overlays.</p>
-    <div className="gameCard serverConditionPlaceholder">
-      <div className="categoryTag">Server Condition Games</div>
-      <h2>Server Condition Games — Placeholder</h2>
-      <p className="engineIntro">Games where the server carries the constraint. These are useful when the coach wants one player to train a specific tactical or technical behaviour while the receiver plays more freely.</p>
-      <div className="infoBox"><strong>Example 1</strong><p>Server can only play straight.</p></div>
-      <div className="infoBox"><strong>Example 2</strong><p>Server can only win with a volley.</p></div>
-      <div className="infoBox"><strong>Future Build</strong><p>This subsection will become a selectable library with editable scoring, overlays, checkerboard codes and player-facing projection text.</p></div>
+    <div className="gameCard serverConstraintLink">
+      <div className="categoryTag">Server Constraint Games</div>
+      <h2>Server Constraint Games</h2>
+      <p className="engineIntro">Games where the server carries the constraint while the receiver plays full court, or one player holds the constraint while the others rotate through. They have their own page in the Game Library.</p>
+      {onOpenServer&&<button type="button" className="secondaryBtn" onClick={onOpenServer}>Open Server Constraint Games →</button>}
     </div>
 
     <div className="hierarchyHelp"><strong>Workflow</strong><p>Game class → coaching problem → game options → expanded game card → overlay/adaptation choices → Add To Session.</p></div>
@@ -15640,7 +16123,7 @@ function useHandoffWatch(handedOff,setHandedOff,roomOf,type,enabled=true){
       for(const n of [...handedOff]){
         let row=null;try{row=await readLivePlayerRoom(roomOf(n));}catch{}
         if(stop)return;
-        if(row&&row.payload&&row.payload.type===type){tries.current[n]=0;continue;}
+        if(row&&row.payload&&row.payload.type===type){tries.current[n]=0;if(row.payload.ladderResult)ladderRecordResult(row.payload.ladderResult);continue;}
         const t=(tries.current[n]||0);if(t>=2)continue;
         tries.current[n]=t+1;
         setHandedOff(prev=>{const x=new Set(prev);x.delete(n);return x;});
@@ -15730,11 +16213,10 @@ function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId
   function undoMove(){if(winner!=null&&autoKeyRef.current){ladderUndoAutoRecord(autoKeyRef.current);autoKeyRef.current=null;}setUndoStack(prev=>{if(!prev.length)return prev;const s=prev[prev.length-1];if(s.rallyWins)setRallyWins(s.rallyWins);setRoster(s.roster);setQueue(s.queue);setWinner(s.winner);setRevealed(s.revealed);setEvents(s.events);setStreak(s.streak);setActiveBonuses(s.activeBonuses);setPending(s.pending||{});setPendingChallenge(s.pendingChallenge||{});setForfeited(s.forfeited||{});setUnshown(s.unshown||{});setAwaitingConfirm(null);return prev.slice(0,-1);});}
 
   function applyMove(pos){if(pos>size){return settings.exactFinish?size-(pos-size):size;}return pos;}
+  const slLadderRes=winner==null?null:(()=>{const names=roster.map(p=>p.name);return {key:'sl|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>rallyWins[n]||0).join('-'),game:'Snakes & Ladders'+(courtLabel?' \u2014 '+courtLabel:''),rows:names.map(n=>({player:n,wins:rallyWins[n]||0}))};})();
   useEffect(()=>{
-    if(winner==null)return;
-    const names=roster.map(p=>p.name);
-    const key='sl|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>rallyWins[n]||0).join('-');
-    if(ladderAutoRecordGame(key,'Snakes & Ladders'+(courtLabel?' \u2014 '+courtLabel:''),names.map(n=>({player:n,wins:rallyWins[n]||0}))))autoKeyRef.current=key;
+    if(!slLadderRes)return;
+    if(ladderRecordResult(slLadderRes))autoKeyRef.current=slLadderRes.key;
   },[winner]);
 
   function resetPositions(){setRallyWins({});setRoster(players.map(n=>({name:n,pos:1})));setQueue(players.map((_,i)=>i));setWinner(null);setRevealed(new Set());setEvents([]);setStreak({holder:null,n:0});setPending({});setForfeited({});setUnshown({});setUndoStack([]);}
@@ -15870,7 +16352,7 @@ function SnakesLaddersCourt({players,settings,project=false,courtLabel='',roomId
       queueNames:queue.slice(2).map(i=>roster[i].name),
       winnerName:winner!=null?roster[winner].name:null,
       settings,streak,pending:pendingByName,pendingChallenge:pendingChallengeByName,forfeited:Object.fromEntries(Object.keys(forfeited).filter(k=>roster[k]).map(k=>[roster[k].name,forfeited[k]])),unshown:Object.fromEntries(Object.keys(unshown).filter(k=>roster[k]).map(k=>[roster[k].name,unshown[k]])),challengeSquares,challengeAll,
-      courtLabel,gameKey};
+      courtLabel,gameKey,ladderResult:slLadderRes};
     if(onState)onState(payload);
     if(!project)return;
     writeLivePlayerRoom(roomId||getPersistentLiveRoomId(),'snakesladders',payload);
@@ -16979,6 +17461,7 @@ function DoubleBounceSuiteModule({setScreen,players=[],embedded=false,setSession
     <div className="dbBottomBar">
       <button type="button" className="dbUndoBtn" onClick={undo} disabled={!undoStack.length}>↶ Undo</button>
       <button type="button" className="secondaryBtn" onClick={resetEconomy}>Reset</button>
+      <LadderSaveButton game={'Double Bounce \u2014 '+(game&&game.title||'game')} rows={ladderRowsFromPoints(points)}/>
       {typeof setSession==='function'&&<UniversalModifierEngine title="Universal Modifiers" context="Double Bounce" value={modifier} onChange={setModifier} presentPlayers={presents} hideDoubleBounce={true}/>}
       {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:'Double Bounce — '+game.title,category:'Double Bounce',format:'Resource economy',duration:10,task:rulesLines(),scoring:game.scoring,rationale:'Double bounce as a resource economy — spend to survive, earn to dominate.',coach:'Debrief the decisions — when they spent, when they held, what they earned.',playerFocus:'Spend a bounce to survive; earn it back through pressure.',modifier,layers:['Double Bounce',...(modifier.constraints||[])],rld:4}));}}>Add to Session</button>}
       <><button type="button" className="primaryBtn" onClick={copyPlayerLink}>{projecting?'Player View live ✓ — copy link':'Copy Player Link'}</button><SendLinkButton what="wall display link" title="Double Bounce — wall display link" onSend={()=>{const __f=(copyPlayerLink);if(typeof __f==="function")return __f();return __f;}}/></>
@@ -17965,12 +18448,9 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
     });
   },[activeIds.join('|')]);
   const pairing=queue.slice(0,2);
+  const hsLadderRes=(entities.length>=2&&entities.filter(e=>!e.eliminated).length===1)?(()=>{const names=entities.map(e=>e.name);return {key:'hs|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>ladderWins[n]||0).join('-'),game:'Hangman Squash'+(courtLabel?' \u2014 '+courtLabel:''),rows:names.map(n=>({player:n,wins:ladderWins[n]||0}))};})():null;
   useEffect(()=>{
-    const alive=entities.filter(e=>!e.eliminated);
-    if(entities.length<2||alive.length!==1)return;
-    const names=entities.map(e=>e.name);
-    const key='hs|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>ladderWins[n]||0).join('-');
-    ladderAutoRecordGame(key,'Hangman Squash'+(courtLabel?' \u2014 '+courtLabel:''),names.map(n=>({player:n,wins:ladderWins[n]||0})));
+    if(hsLadderRes)ladderRecordResult(hsLadderRes);
   },[entities]);
 
   function hmSitOut(id,out){const e=entities.find(x=>x.id===id);if(!e||e.eliminated||e.appeal||e.escapePending)return;pushUndo();setEntities(prev=>prev.map(x=>x.id===id?{...x,sitOut:out}:x));}
@@ -18110,7 +18590,7 @@ function HangmanSquashCourt({players=[],teamMode=false,teamOf={},challenge='',se
     const payload={type:'hangmansquash',standard:hmStd,appealBlind,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,courtLabel,queue,
       entities:entities.map(e=>({name:e.name,steps:e.steps,eliminated:e.eliminated,escapePending:e.escapePending,escapeUsed:!!e.escapeUsed,windowResults:e.windowResults,attempted:e.attempted,protect:e.protect||0,appeal:e.appeal||null,appealUsed:!!e.appealUsed,appealUnit:e.appealUnit||'rally',justFreed:e.justFreed||false,recent:e.recent||[],conduct:e.conduct||0,conductFlash:e.conductFlash||false,appealReveal:e.appealReveal||null,appealLostHigh:e.appealLostHigh||false,sitOut:!!e.sitOut})),
       winnerName:winner?winner.name:null,eliminationLog};
-    writeLivePlayerRoom(roomId||getHangmanLiveRoomId(),'hangmansquash',payload);
+    payload.ladderResult=hsLadderRes;writeLivePlayerRoom(roomId||getHangmanLiveRoomId(),'hangmansquash',payload);
   },[appealBlind,project,entities,challenge,seriesLength,requireAttempt,resolutionStyle,pairingMode,eliminationLog,roomId,courtLabel,winner,queue]);
 
   return <div className="hsCourt">
@@ -18474,6 +18954,11 @@ function HangmanTeamCourts({plan,planKey,challenge='',seriesLength=1,requireAtte
   const evsByCourt={};for(let c=0;c<gPlan.k;c++)evsByCourt[c]=myCourts.has(c)?(game.courtEvents[c]||[]):(remote[c]||game.courtEvents[c]||[]);
   const all=[...game.hostEvents,...Object.values(evsByCourt).flat()];
   const {s:st,ignored}=useMemo(()=>hmtReplay(gPlan,all),[JSON.stringify(all),game.gameId]);
+  const hmtLadderKey=(()=>{const alive=(st.teams||[]).filter(t=>!t.eliminated);return (st.teams||[]).length>=2&&alive.length===1?'hmt|'+game.gameId+'|'+alive[0].id:null;})();
+  useEffect(()=>{if(!hmtLadderKey)return;const T=st.teams;const win=T.find(t=>!t.eliminated);const others=T.filter(t=>t!==win).sort((a,b)=>(a.steps||0)-(b.steps||0));
+    const rows=(win.members||[]).map(p=>({player:p,rank:1,wins:null}));let r=1+(win.members||[]).length;
+    others.forEach((t,k)=>{if(k>0&&(t.steps||0)!==(others[k-1].steps||0))r=1+(win.members||[]).length+others.slice(0,k).reduce((n,x)=>n+(x.members||[]).length,0);(t.members||[]).forEach(p=>rows.push({player:p,rank:r,wins:null}));});
+    ladderRecordResult({key:hmtLadderKey,game:'Hangman Squash \u2014 teams across courts',rows});},[hmtLadderKey]);
   /* taking a court back: carry on from what its phone recorded */
   const prevHanded=useRef(new Set(handedIdx));
   useEffect(()=>{const added=[...handedIdx].filter(c=>!prevHanded.current.has(c));added.forEach(c=>hmtQueuedWrite(hmtEvRoomId(base,c),'hmtev',{type:'hmtev',gameId:game.gameId,court:c,events:game.courtEvents[c]||[]}));
@@ -19714,6 +20199,12 @@ function DartsSquash({setSession}={}){
   function rally(w,corner){const n=dtsRally(live,w,corner);if(n!==live){setHist(h=>[...h.slice(-49),live]);setSt(n);}setPick(null);}
   function undo(){setHist(h=>{if(!h.length)return h;setSt(h[h.length-1]);return h.slice(0,-1);});setPick(null);}
   const title=`${DTS_GAMES[g].emoji} ${DTS_GAMES[g].title} — ${DTS_GAMES[g].levels[lv-1]}`;
+  const dtsLadderRes=(playing&&live.winner!=null&&live.players[live.winner])?(()=>{const P=live.players;
+    const val=p=>g==='countdown'?-(Number(p.score)||0):g==='cricket'?(Object.values(p.marks||{}).reduce((a,b)=>a+(Number(b)||0),0)*1000+(Number(p.score)||0)):(p.out?0:(Number(p.lives)||0));
+    const others=P.map((p,i)=>({player:p.name,v:val(p),wins:null,i})).filter(x=>x.i!==live.winner).sort((a,b)=>b.v-a.v);
+    return {key:'dts|'+(court||'')+'|'+P.map(p=>p.name).join(',')+'|'+g+lv+'|'+P.map(p=>[p.score,p.lives,p.out?1:0].join('.')).join(',')+'|'+live.winner,game:'Darts Squash \u2014 '+DTS_GAMES[g].title,
+      rows:[{player:P[live.winner].name,rank:1,wins:null},...ladderRankRows(others,2)]};})():null;
+  useEffect(()=>{if(dtsLadderRes)ladderRecordResult(dtsLadderRes);},[dtsLadderRes&&dtsLadderRes.key]);
   useEffect(()=>{if(!projecting)return;
     writeLivePlayerRoom(getPersistentLiveRoomId(),'darts',{type:'darts',title,court,rules,winLine:dtsWinLine(g,lv),need,st:live,playing});
   },[projecting,JSON.stringify(live),title,court,playing]);
@@ -19834,7 +20325,13 @@ const GAME_LIBRARY=[
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><TechnicalFocusBuilder key="technical-engine" onAddToSession={addAndGo}/>},
   {id:'serveReturn',label:'Serve & Return',category:'Serve & Return',groups:['technique'],route:'serveReturn'},
   {id:'classic',label:'Classic Games',category:'Classic Constrained',groups:['technique'],
-    render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ClassicConditionedBuilder key="classic-engine" onAddToSession={addAndGo}/>},
+    render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ClassicConditionedBuilder key="classic-engine" onAddToSession={addAndGo} onOpenServer={()=>setActiveClassId('serverconstraint')}/>},
+  {id:'shotselection',label:'Shot Selection — Read & Choose',category:'Shot Selection',groups:['perception','pressure'],
+   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionGames key="shot-selection" onAdd={addAndGo} onOpenGuide={()=>setScreen('shotSelection')}/>},
+  {id:'matchplayscorer',label:'Matchplay Scorer',category:'Matchplay',groups:['formats','tools'],
+   render:()=><MatchplayScorer key="matchplay-scorer"/>},
+  {id:'serverconstraint',label:'Server Constraint Games',category:'Server Constraint',groups:['technique','formats'],
+   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ServerConstraintGames key="server-constraint" onAddToSession={addAndGo}/>},
   {id:'classicconstraint',label:'Classic Constraint Games',category:'Classic Constraint',groups:['technique'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ClassicConstraintBuilder key="classicconstraint-engine" onAddToSession={addAndGo}/>},
   {id:'powerplay',label:'Power Play',category:'Power Play',groups:['technique'],
@@ -20736,6 +21233,8 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
         setMatchScore(nextScore);
         writeMatchplayProjection(nextScore,nextCompetitionScores,result);
       }
+      if(winner){try{const pa=displayGames.reduce((t,g)=>t+(Number(g.a)||0),0),pb=displayGames.reduce((t,g)=>t+(Number(g.b)||0),0);
+        ladderAutoRecordGame('mpc|'+scoreId+'|'+match.a+'v'+match.b+'|'+displayGames.map(g=>(g.a||'')+'-'+(g.b||'')).join(','),'Matchplay \u2014 '+match.a+' v '+match.b,[{player:match.a,rank:winner===match.a?1:2,wins:pa},{player:match.b,rank:winner===match.b?1:2,wins:pb}]);}catch{}}
       if(winner) onWinner(winner);
     }
 
@@ -21622,6 +22121,15 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
     return rows.sort((a,b)=>(Number(a.place)||999)-(Number(b.place)||999)||a.name.localeCompare(b.name));
   }
 
+  /* v982: a finished Monrad draw records every player's final place */
+  const monradLadderTable=(monradPlacingRounds&&monradPlacingRounds.length)?getMonradFinalTable():[];
+  const monradLadderKey=(monradLadderTable.length>=2&&monradLadderTable.every(r=>Number(r.place)>0))?'monrad|'+monradLadderTable.map(r=>r.name+':'+r.place).join(','):null;
+  useEffect(()=>{if(!monradLadderKey)return;let sc={};try{sc=monradPlayerScores()||{};}catch{}
+    ladderRecordResult({key:monradLadderKey,game:'Monrad',rows:monradLadderTable.map(r=>({player:r.name,rank:Number(r.place),wins:sc[r.name]?sc[r.name].wins:null}))});},[monradLadderKey]);
+  function nslRecordLadder(){try{(nslActiveFixtures()||[]).forEach(f=>{const A=f.a||{},B=f.b||{};if(!A.name||!B.name||A.name==='BYE'||B.name==='BYE'||isByeName(A.name)||isByeName(B.name))return;
+    const side=nslSemiWinners&&nslStage!=='finals'&&nslSemiWinners[f.court]?nslSemiWinners[f.court]:nslCourtWinnerSide(f.court);if(side!=='a'&&side!=='b')return;
+    const W=side==='a'?A:B,L=side==='a'?B:A;const wp=W.players||[],lp=L.players||[];const N=wp.length+lp.length;
+    ladderAutoRecordGame('nsl|'+(Number(nslMatchEpoch)||0)+'|'+f.court+'|'+A.name+'v'+B.name+'|'+side,'NSL \u2014 '+(f.label||('Court '+f.court))+': '+A.name+' v '+B.name,[...wp.map(p=>({player:p,rank:1,wins:null})),...lp.map(p=>({player:p,rank:N,wins:null}))]);});}catch(e){}}
   function getNslGeneratedTeams(){
 
     const names=[...playerNames].sort((a,b)=>rankForTeamName(a)-rankForTeamName(b)||String(a).localeCompare(String(b)));
@@ -21693,7 +22201,7 @@ function Competition({players=[],initialInvasionFormat='lives',onInvasionFormatC
     setNslCourtLive({});
   }
   function resetNslScores(){if(typeof window!=='undefined'&&!window.confirm('Reset ALL NSSL scores? This clears every court screen and the master display. This cannot be undone.'))return;const ne=(Number(nslMatchEpoch)||0)+1;setNslScores({});setNslPlayoffs({});clearAllNsslCourtRooms(ne);setNslMatchEpoch(ne);}
-  function doEndMatch(){const ne=(Number(nslMatchEpoch)||0)+1;setNslScores({});setNslPlayoffs({});clearAllNsslCourtRooms(ne);setNslMatchEpoch(ne);setNslActivePeriod(1);setNslRoundSeconds(Math.max(0,Number(nslPeriod1)||0)*60);setNslTimerRunning(false);stopNslPowerPlay();setNslEndMatchArmed(false);}
+  function doEndMatch(){nslRecordLadder();const ne=(Number(nslMatchEpoch)||0)+1;setNslScores({});setNslPlayoffs({});clearAllNsslCourtRooms(ne);setNslMatchEpoch(ne);setNslActivePeriod(1);setNslRoundSeconds(Math.max(0,Number(nslPeriod1)||0)*60);setNslTimerRunning(false);stopNslPowerPlay();setNslEndMatchArmed(false);}
   function armEndMatch(){if(nslEndMatchArmed){if(nslEndMatchTimerRef.current)clearTimeout(nslEndMatchTimerRef.current);doEndMatch();}else{setNslEndMatchArmed(true);if(nslEndMatchTimerRef.current)clearTimeout(nslEndMatchTimerRef.current);nslEndMatchTimerRef.current=setTimeout(()=>setNslEndMatchArmed(false),4000);}}
   function resetNslKnockoutScores(){const ne=(Number(nslMatchEpoch)||0)+1;setNslScores({});setNslPlayoffs({});clearAllNsslCourtRooms(ne);setNslMatchEpoch(ne);setNslActivePeriod(1);setNslRoundSeconds(Math.max(0,Number(nslPeriod1)||0)*60);setNslTimerRunning(false);stopNslPowerPlay();}
   function nslCourtWinnerSide(court){const live=nslCourtLive[court];const mp=nsslMatchPointsWithPlayoffs((live&&live.periods)||{},nsslCourtPlayoffMap(nslPlayoffs,court));if(mp.a>mp.b)return 'a';if(mp.b>mp.a)return 'b';const t=(live&&live.totals)||{};if(Number(t.a||0)>Number(t.b||0))return 'a';if(Number(t.b||0)>Number(t.a||0))return 'b';return null;}
@@ -25452,6 +25960,8 @@ function BlindTargetScoreModule({setScreen,players=[],setSession}){
   function winRally(n){if(winner)return;setUndoStack(p=>[...p.slice(-29),{scores:{...scores},winner}]);setScores(prev=>{const v=(prev[n]||0)+1;if(v>=target)setWinner(n);return {...prev,[n]:v};});}
   function undoRally(){setUndoStack(p=>{if(!p.length)return p;const s=p[p.length-1];setScores(s.scores);setWinner(s.winner);return p.slice(0,-1);});}
   function newMatch(){startGame();}
+  useEffect(()=>{if(!winner||!started)return;const others=competitors.filter(n=>n!==winner).map(n=>({player:n,v:scores[n]||0,wins:scores[n]||0})).sort((a,b)=>b.v-a.v);
+    ladderRecordResult({key:'bts|'+competitors.join(',')+'|'+competitors.map(n=>scores[n]||0).join('-')+'|'+target+'|'+winner,game:'Blind Target Score',rows:[{player:winner,rank:1,wins:scores[winner]||0},...ladderRankRows(others,2)]});},[winner]);
   const leadName=competitors.reduce((a,b)=>((scores[b]||0)>(scores[a]||0)?b:a),competitors[0]||'');
   useEffect(()=>{if(!projecting)return;writeLivePlayerRoom(getPersistentLiveRoomId(),'blindtarget',{type:'blindtarget',started,players:competitors.map(n=>({name:n,score:scores[n]||0})),leaderName:leadName,leaderScore:scores[leadName]||0,winnerName:winner});},[projecting,scores,started,winner]);
   const groups=['King of Court','Junior','Tier 1','Tier 2','Tier 3'];
@@ -27202,6 +27712,7 @@ const COACH_ED_PAGES=[
   {screen:'lexicon',title:'CLA Lexicon',sub:'The terms and the researchers, in plain English.'},
   {screen:'creditLearning',title:'Where Did the Improvement Come From?',sub:'Why lessons get the credit.'},
   {screen:'soloPractice',title:'Unopposed Practice',sub:'Solo hitting and ghosting: where they help, and where they don’t.'},
+  {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'The most common camp request, and how to answer it: four questions, four intentions, and the games that train them.'},
   {screen:'perception',title:'Perception',sub:'Reading the game: what players see, and when.'},
   {screen:'visionPerception',title:'Vision & Perception',sub:'Where the eyes go, and why it matters.'},
   {screen:'learningToIntercept',title:'Learning to Intercept',sub:'Meeting the ball: timing and interception.'},
@@ -27767,6 +28278,7 @@ function PokerTablesControl({deckRange,mult}){
       <div className="ptLabel">Session leaderboard</div>
       <div className="ptBoard">{leaderboard(points).map((r,i)=><div key={r.name} className="ptRow">
         <span>{i+1}</span><b style={{flex:1}}>{r.name}</b><span className="ptPts">{r.points}</span></div>)}</div>
+      <div style={{marginTop:8}}><LadderSaveButton game="Poker \u2014 session leaderboard" rows={ladderRowsFromPoints(points)}/></div>
     </div>}
   </div>;
 }
@@ -27786,6 +28298,8 @@ function PokerGameRunner({game,deck,setDeck,deckRange,mult,setMult,mirror,setMir
   const [undo,setUndo]=useState([]);
   const eventGame=!!PF_EVENT_GAMES[game.id];
   const gDeck=game.deck||deckRange;
+  useEffect(()=>{if(!winner||eventGame||!started)return;const others=picked.filter(n=>n!==winner).map(n=>({player:n,v:(targets[n]?(scores[n]||0)/targets[n]:0),wins:scores[n]||0})).sort((a,b)=>b.v-a.v);
+    ladderRecordResult({key:'poker|'+picked.join(',')+'|'+picked.map(n=>(scores[n]||0)+'/'+(targets[n]||0)).join('-')+'|'+winner,game:'Poker \u2014 '+(game.title||game.name||'game'),rows:[{player:winner,rank:1,wins:scores[winner]||0},...ladderRankRows(others,2)]});},[winner]);
 
   function drawOne(){const lo=gDeck[0],hi=gDeck[1];return Math.max(4,(lo+Math.floor(Math.random()*(hi-lo+1)))*mult);}
   function start(){
@@ -27872,6 +28386,7 @@ function PokerGameRunner({game,deck,setDeck,deckRange,mult,setMult,mirror,setMir
 
         <div className="ptChips" style={{marginTop:'11px'}}>
           <button type="button" className="ptChip" onClick={stepBack} disabled={!undo.length}>Undo</button>
+          {eventGame&&started&&<LadderSaveButton className="ptChip" game={'Poker \u2014 '+(game.title||game.name||'game')} rows={ladderRowsFromPoints(Object.fromEntries(picked.map(n=>[n,scores[n]||0])))}/>}
           <button type="button" className="ptChip" onClick={start}>New game · redraw</button>
           {!eventGame&&<button type="button" className="ptChip" onClick={()=>setReveal(reveal?null:picked[0])}>{reveal?'Hide target':'Peek a target'}</button>}
           <button type="button" className="ptChip" onClick={()=>setStarted(false)}>Change setup</button>
@@ -27883,6 +28398,7 @@ function PokerGameRunner({game,deck,setDeck,deckRange,mult,setMult,mirror,setMir
 
 const SEARCH_DESTINATIONS=[
   {label:'Home',sub:'Main menu',kw:'home start',screen:'home'},
+  {label:'Shot Selection: Teach the Read',sub:'Coach education \u00b7 four questions, four intentions, suggested games',kw:'shot selection decision making choice read the game what shot when attack recover buy time pressure finish affordances earn the attack',screen:'shotSelection'},
   {label:'Start Here',sub:'Coach education \u00b7 what Checkerboard Squash is for',kw:'start here purpose principles what is checkerboard for introduction new coach',screen:'purpose'},
   {label:'Why CLA?',sub:'Coach education \u00b7 origins, principles, the science',kw:'why cla constraints led approach science origins bernstein gibson ecological dynamics',screen:'whyCLA'},
   {label:'On Court',sub:'Live tools: player display, court monitor, squad clock, rotations',kw:'on court live player display court monitor squad clock rotation engine',screen:'onCourt'},
@@ -28923,11 +29439,9 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
   const {roster,queue,winner,flow}=g;
   const colorOf=i=>LUDO_COLORS[i%LUDO_COLORS.length];
   const nPieces=roster[0]?roster[0].pieces.length:ludoPieceCount(settings);
+  const ludoLadderRes=winner==null?null:(()=>{const names=roster.map(p=>p.name);return {key:'ludo|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>(g.wins||{})[n]||0).join('-'),game:'Ludo Squash'+(courtLabel?' \u2014 '+courtLabel:''),rows:names.map(n=>({player:n,wins:(g.wins||{})[n]||0}))};})();
   useEffect(()=>{
-    if(winner==null)return;
-    const names=roster.map(p=>p.name);
-    const key='ludo|'+(courtLabel||'court')+'|'+names.join(',')+'|'+names.map(n=>(g.wins||{})[n]||0).join('-');
-    ladderAutoRecordGame(key,'Ludo Squash'+(courtLabel?' \u2014 '+courtLabel:''),names.map(n=>({player:n,wins:(g.wins||{})[n]||0})));
+    if(ludoLadderRes)ladderRecordResult(ludoLadderRes);
   },[winner]);
   useEffect(()=>{
     if(!project)return;
@@ -28943,7 +29457,7 @@ function LudoSquashCourt({players,settings,project=false,courtLabel='',roomId=nu
       capture,latest:(g.events||[])[0]||'',
       choosing:flow&&flow.k==='choose'?{name:roster[flow.p].name,value:flow.value,why:flow.why,options:ludoChoiceList(g).map(o=>({tag:o.tag,text:o.text+(o.after!=null?` (then ${o.after} to Home)`:''),sq:o.sq||null}))}:null,
       engine:g,
-      courtLabel};
+      courtLabel,ladderResult:ludoLadderRes};
     writeLivePlayerRoom(roomId||getLudoLiveRoomId(),'ludosquash',payload);
   },[project,g,courtLabel,roomId,settings]);
 
@@ -29742,6 +30256,11 @@ function NoughtsCrossesCourt({teamA,teamB,mode,requireChallenge=true,scoringMode
   const [nomB,setNomB]=useState(null);
 
   function snapshot(){return {board:board.map(s=>({...s})),rosterA:[...rosterA],rosterB:[...rosterB],scoreA,scoreB,winner,events:[...events],seriesA,seriesB};}
+  const ncNm=x=>typeof x==='string'?x:(x&&x.name)||'';
+  const ncLadderRes=(winner==='A'||winner==='B')?(()=>{const A=rosterA.map(ncNm).filter(Boolean),B=rosterB.map(ncNm).filter(Boolean);const N=A.length+B.length;
+    return {key:'nc|'+(courtLabel||'court')+'|'+teamA.name+':'+A.join(',')+'|'+teamB.name+':'+B.join(',')+'|'+scoreA+'-'+scoreB+'|'+winner,game:'Noughts & Crosses'+(courtLabel?' \u2014 '+courtLabel:''),
+      rows:[...A.map(p=>({player:p,rank:winner==='A'?1:N,wins:null})),...B.map(p=>({player:p,rank:winner==='B'?1:N,wins:null}))]};})():null;
+  useEffect(()=>{if(ncLadderRes)ladderRecordResult(ncLadderRes);},[winner]);
   function undoMove(){setUndoStack(prev=>{if(!prev.length)return prev;const s=prev[prev.length-1];setBoard(s.board);setRosterA(s.rosterA);setRosterB(s.rosterB);setScoreA(s.scoreA);setScoreB(s.scoreB);setWinner(s.winner);setEvents(s.events);setSeriesA(s.seriesA||0);setSeriesB(s.seriesB||0);setPendingRally(null);setNomA(null);setNomB(null);return prev.slice(0,-1);});}
   function resetGame(){setBoard(fixedBoard?ncBoardFromChallenges(fixedBoard):ncDefaultBoard(mode,requireChallenge));setRosterA([...teamA.roster]);setRosterB([...teamB.roster]);setScoreA(0);setScoreB(0);setWinner(null);setEvents([]);setPendingRally(null);setUndoStack([]);setNomA(null);setNomB(null);setSeriesA(0);setSeriesB(0);}
   function randomiseBoard(){if(!requireChallenge||board.some(s=>s.claimedBy))return;const pool=NC_FAMILIES[mode]||[];const picks=ncShuffle(pool).slice(0,9);while(picks.length<9)picks.push('Coach choice');setBoard(picks.map(c=>({challenge:c,claimedBy:null})));}
@@ -29829,7 +30348,7 @@ function NoughtsCrossesCourt({teamA,teamB,mode,requireChallenge=true,scoringMode
       nomA,nomB,nomAName:nomA!=null?board[nomA].challenge:null,nomBName:nomB!=null?board[nomB].challenge:null,
       winnerName:winner?(winner==='draw'?'Draw':(winner==='A'?teamA.name:teamB.name)):null,
       winnerSide:winner,
-      courtLabel};
+      courtLabel,ladderResult:ncLadderRes};
     writeLivePlayerRoom(roomId||getNcLiveRoomId(),'noughtscrosses',payload);
   },[project,board,rosterA,rosterB,scoreA,scoreB,winner,courtLabel,roomId,mode,requireChallenge,scoringMode,bestOf3,seriesA,seriesB,nomA,nomB]);
 
@@ -29913,6 +30432,10 @@ function NoughtsCrossesCourtFFA({players,mode,requireChallenge=true,scoringMode=
   const seriesLocked=bestOf3&&(seriesA>0||seriesB>0);
 
   function snapshot(){return {board:board.map(s=>({...s})),queue:[...queue],scores:[...scores],winner,events:[...events],seriesA,seriesB};}
+  const ncffaLadderRes=(winner!=null&&winner!=='draw'&&players[winner])?(()=>{const others=players.map((p,i)=>({player:p.name,v:Number(scores[i])||0,wins:Number(scores[i])||0,i})).filter(x=>x.i!==winner).sort((a,b)=>b.v-a.v);
+    return {key:'ncffa|'+(courtLabel||'court')+'|'+players.map(p=>p.name).join(',')+'|'+scores.join('-')+'|'+winner,game:'Noughts & Crosses'+(courtLabel?' \u2014 '+courtLabel:''),
+      rows:[{player:players[winner].name,rank:1,wins:Number(scores[winner])||0},...ladderRankRows(others,2)]};})():null;
+  useEffect(()=>{if(ncffaLadderRes)ladderRecordResult(ncffaLadderRes);},[winner]);
   function undoMove(){setUndoStack(prev=>{if(!prev.length)return prev;const s=prev[prev.length-1];setBoard(s.board);setQueue(s.queue);setScores(s.scores);setWinner(s.winner);setEvents(s.events);setSeriesA(s.seriesA||0);setSeriesB(s.seriesB||0);setPendingRally(null);setNomA(null);setNomB(null);return prev.slice(0,-1);});}
   function resetGame(){setBoard(fixedBoard?ncBoardFromChallenges(fixedBoard):ncDefaultBoard(mode,requireChallenge));setQueue(players.map((_,i)=>i));setScores(players.map(()=>0));setWinner(null);setEvents([]);setPendingRally(null);setUndoStack([]);setNomA(null);setNomB(null);setSeriesA(0);setSeriesB(0);}
   function randomiseBoard(){if(!requireChallenge||board.some(s=>s.claimedBy!=null))return;const pool=NC_FAMILIES[mode]||[];const picks=ncShuffle(pool).slice(0,9);while(picks.length<9)picks.push('Coach choice');setBoard(picks.map(c=>({challenge:c,claimedBy:null})));}
@@ -30001,7 +30524,7 @@ function NoughtsCrossesCourtFFA({players,mode,requireChallenge=true,scoringMode=
       nomA,nomB,nomAName:nomA!=null?board[nomA].challenge:null,nomBName:nomB!=null?board[nomB].challenge:null,
       winnerName:winner!=null?(winner==='draw'?'Draw':players[winner].name):null,
       winnerIdx:winner,
-      courtLabel};
+      courtLabel,ladderResult:ncffaLadderRes};
     writeLivePlayerRoom(roomId||getNcLiveRoomId(),'noughtscrosses',payload);
   },[project,board,queue,scores,winner,courtLabel,roomId,mode,requireChallenge,scoringMode,bestOf3,seriesA,seriesB,nomA,nomB]);
 
@@ -31508,20 +32031,44 @@ function ladderAppendEvents(list){
 }
 
 function ladderUndoAutoRecord(key){if(!key)return;try{const st=ladderLoadStore();st.events=(st.events||[]).filter(e=>e.autoKey!==key);st.autoKeys=(st.autoKeys||[]).filter(k=>k!==key);ladderSaveStore(st);}catch{}}
-function ladderAutoRecordGame(key,gameName,tallies){
+/* v980 (coach, 29 Dec 20:18–20:22): every recorded score feeds the Performance Ladder through this one recorder (P6).
+   Rows may carry an explicit rank (team games, board winners); without one, rows rank by wins as before.
+   wins:null = no rally share for that game. Placeholder names (Player A, Player 1, P1) are never recorded.
+   The ladder page's "Record games automatically" switch (store.autoRecord) pauses all of it. */
+function ladderAutoOn(){try{const st=JSON.parse(localStorage.getItem(LADDER_KEY));return !(st&&st.autoRecord===false);}catch{return true;}}
+const LADDER_PLACEHOLDER_RE=/^(Player [A-Z0-9]{1,2}|P\d+)$/;
+function ladderAutoRecordGame(key,gameName,tallies,opts){
+  if(!(opts&&opts.force)&&!ladderAutoOn())return false;
   const rows=(tallies||[]).filter(r=>r&&r.player);
   if(rows.length<2)return false;
+  if(rows.some(r=>LADDER_PLACEHOLDER_RE.test(String(r.player).trim())))return false;
   const store=ladderLoadStore();
   const done=Array.isArray(store.autoKeys)?store.autoKeys:[];
   if(done.includes(key))return false;
-  const ranked=[...rows].sort((a,b)=>(b.wins-a.wins)||String(a.player).localeCompare(String(b.player)));
+  const hasRank=rows.some(r=>r.rank!=null&&isFinite(Number(r.rank)));
+  const w=r=>r.wins==null?-1:(Number(r.wins)||0);
+  const ranked=[...rows].sort((a,b)=>(hasRank?(Number(a.rank)-Number(b.rank)):0)||(w(b)-w(a))||String(a.player).localeCompare(String(b.player)));
   ladderAppendEvents([{type:'ranked',game:gameName||'Scored game',weight:1,auto:true,autoKey:key,
-    entries:ranked.map((r,i)=>({player:r.player,rank:i+1,wins:Math.max(0,Number(r.wins)||0)}))}]);
+    entries:ranked.map((r,i)=>({player:r.player,rank:hasRank?Number(r.rank):i+1,wins:r.wins==null?null:Math.max(0,Number(r.wins)||0)}))}]);
   const next=ladderLoadStore();
   next.autoKeys=[...done,key].slice(-400);
   ladderSaveStore(next);
   return true;
 }
+function ladderRecordResult(res){if(!res||!res.key)return false;try{return ladderAutoRecordGame(res.key,res.game,res.rows);}catch{return false;}}
+/* standard competition ranking from a score (higher is better): equal scores share a rank */
+/* v982: games scored as running points (no finish line) save with one shared button; a manual save works even when automatic recording is paused. */
+function ladderRowsFromPoints(map){const list=Object.entries(map||{}).filter(([n])=>n).map(([n,v])=>({player:n,v:Number(v)||0,wins:Math.max(0,Number(v)||0)})).sort((a,b)=>b.v-a.v);return ladderRankRows(list,1);}
+function LadderSaveButton({game,rows,className}){
+  const sig=JSON.stringify(rows||[]);const [saved,setSaved]=useState(null);
+  const ok=(rows||[]).filter(r=>r&&r.player).length>=2;if(!ok)return null;
+  const done=saved&&saved.sig===sig;
+  return <span className="ladSaveWrap" style={{display:'inline-flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
+    <button type="button" className={className||'secondaryBtn'} disabled={done&&saved.ok} onClick={()=>{const r=ladderAutoRecordGame('save|'+makeLocalId(),game,rows,{force:true});setSaved({sig,ok:r});}}>{done&&saved.ok?'✓ Saved to the Performance Ladder':'✓ Save to the Performance Ladder'}</button>
+    {done&&!saved.ok&&<span className="mutedText" style={{fontSize:'.82rem'}}>Not saved: use real player names (not Player A or P1).</span>}
+  </span>;
+}
+function ladderRankRows(list,first){const out=[];let rank=first;list.forEach((x,k)=>{if(k>0&&x.v!==list[k-1].v)rank=first+k;out.push({player:x.player,rank,wins:x.wins==null?null:x.wins});});return out;}
 function ladderCanonName(name,aliases){
   const raw=String(name||'').trim();
   if(!raw)return '';
@@ -31904,7 +32451,7 @@ function SeasonLadder({setScreen}){
   const leader=board.filter(r=>r.eligible)[0]||board[0]||null;
   return <div className="gameCard ladWrap">
     <LadderStyles/>
-    <div className="moduleHead"><div><h1>Performance Ladder™</h1><p className="mutedText">Season-long points from every recorded rotation and ranked game. One table, one annual award.</p></div>{setScreen&&<button type="button" className="homeBtn" onClick={()=>setScreen('home')}>HOME</button>}</div>
+    <div className="moduleHead"><div><h1>Performance Ladder™</h1><p className="mutedText">Season-long points from every recorded rotation and ranked game. One table, one annual award.</p><p className="mutedText ladCredit" style={{margin:'2px 0 0',fontSize:'.85rem'}}>Performance Ladder idea: Rich King.</p></div>{setScreen&&<button type="button" className="homeBtn" onClick={()=>setScreen('home')}>HOME</button>}</div>
 
     <div className="ladTabRow">
       {[['ladder','Ladder'],['rotations','Rotation Recorder'],['log','Log a Game'],['sessions','Sessions'],['players','Players'],['season','Season']].map(([id,label])=>
@@ -31913,6 +32460,8 @@ function SeasonLadder({setScreen}){
 
     {tab==='ladder'&&<div className="ladPanel">
       <h4>{store.seasonName} — season table</h4>
+          <div className="ladChipRow" style={{alignItems:'center',margin:'0 0 10px'}}><button type="button" className={store.autoRecord===false?'ladChip ladAutoBtn':'ladChip on ladAutoBtn'} onClick={()=>update(st=>({...st,autoRecord:st.autoRecord===false}))}>{store.autoRecord===false?'○ Automatic recording paused':'● Recording games automatically'}</button>
+            <span className="mutedText" style={{fontSize:'.82rem'}}>{store.autoRecord===false?'Finished games are not being saved. Turn it back on before the session.':'Matchplay, the board games and the other scored games save their results here when they finish, including games scored on court phones.'}</span></div>
       {leader&&<p className="ladLead">Leading: <b style={{color:'#6eaac8'}}>{leader.player}</b> on {leader.total} points{store.minSessions>0?' · minimum '+store.minSessions+' sessions to qualify':''}</p>}
       {!board.length&&<p className="ladLead">Nothing recorded yet. Use the <b>Rotation Recorder</b> tab, turn on <b>Record to Performance Ladder</b> in the Rotation Engine, or log a ranked game from the Log a Game tab.</p>}
       {board.length>0&&<div style={{overflowX:'auto',marginTop:'10px'}}><table className="ladTable">
@@ -32420,6 +32969,7 @@ const puBoardParam=useMemo(()=>getPuBoardFromUrl(),[]);
 const pokerScoreParam=useMemo(()=>getPokerScoreFromUrl(),[]);
 const pokerTablesParam=useMemo(()=>getPokerTablesFromUrl(),[]);
 const slScoreParam=useMemo(()=>getSlScoreFromUrl(),[]);
+  const mpScoreParam=useMemo(()=>getMpScoreFromUrl(),[]);
 const slRaceParam=useMemo(()=>getSlRaceFromUrl(),[]);
 const ludoScoreParam=useMemo(()=>getLudoScoreFromUrl(),[]);
 const ludoRaceParam=useMemo(()=>getLudoRaceFromUrl(),[]);
@@ -32490,7 +33040,7 @@ if(puCourtParam){return <div className="playerDisplayPage puScPage"><style>{`.pl
 if(puBoardParam){return <PatienceUrgencyBoard host={puBoardParam.host} courtCount={puBoardParam.courtCount}/>;}
 if(pokerScoreParam){return <PokerCourtScorer court={pokerScoreParam.court} host={pokerScoreParam.host}/>;}
 if(pokerTablesParam){return <PokerTablesDisplay host={pokerTablesParam.host} courtCount={pokerTablesParam.courtCount}/>;}
-if(slScoreParam){return <SnakesLaddersCourtScorer court={slScoreParam.court} host={slScoreParam.host} mirror={slScoreParam.mirror}/>;}
+if(mpScoreParam){return <MatchplayCourtScorer court={mpScoreParam.court} host={mpScoreParam.host}/>;}if(slScoreParam){return <SnakesLaddersCourtScorer court={slScoreParam.court} host={slScoreParam.host} mirror={slScoreParam.mirror}/>;}
 if(slRaceParam){return <SnakesLaddersRaceDisplay host={slRaceParam.host} courtCount={slRaceParam.courtCount}/>;}
 if(ludoScoreParam){return <LudoSquashCourtScorer court={ludoScoreParam.court} host={ludoScoreParam.host}/>;}
 if(ludoRaceParam){return <LudoSquashRaceDisplay host={ludoRaceParam.host} courtCount={ludoRaceParam.courtCount}/>;}
@@ -32694,7 +33244,7 @@ body .sessionActionButtons .secondaryBtn,body .sessionActionButtons .primaryBtn~
       {screen==='paradigms'&&<CoachingParadigms setScreen={go}/>}
       {screen==='coachEducation'&&<CoachEducationHub setScreen={go}/>}
       {HUB_PAGES[screen]&&<ReadingHub {...HUB_PAGES[screen]} setScreen={go}/>}
-      {screen==='ltad'&&<LTADModule setScreen={go}/>}
+      {screen==='ltad'&&<LTADModule setScreen={go}/>}{screen==='shotSelection'&&<ShotSelectionGuide setScreen={go} setSession={setSession}/>}
       {screen==='periodisation'&&<PeriodisationModule setScreen={go}/>}
       {screen==='parents'&&<ParentEducation setScreen={go}/>}
       {screen==='creditLearning'&&<CreditForLearningScreen setScreen={go}/>}
