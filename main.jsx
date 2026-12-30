@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v987 Pillars or Cake';
+const APP_VERSION='v989 All Winners';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -8445,7 +8445,7 @@ const CCFF_LINES={'Service line':'Play above the line: every shot must hit the f
 const CCFF_LINE_KEYS=Object.keys(CCFF_LINES);
 const CCFF_ONSIDE_STEPS=['1','2','3','4','5'];
 const CCFF_OFFSIDE_PRICE={'Lose the rally':'you lose the rally','Opponent +1':'your opponent scores +1','Opponent +2':'your opponent scores +2','Minus 1':'you lose 1 point'};
-const CCFF_DEFAULTS={ssShots:'Drop, kill, boast or volley to the front',ssTrigger:'Opponent behind the striker or off the T Zone',ssRally:1,ssBonus:1,ssUnearned:'Minus 1, play on',ssWho:'Both players',ssToast:'Corners (1/1, 2/2, 3/3, 4/4) or tight to the wall',ssRecover:'Back in the T Zone before the opponent strikes',ssRecBonus:1,ssFail:'Minus 1, play on',ssWho2:'Both players',ssRally2:1,trTurn:'90 seconds',pdLine:'Service line',pdWidth:'Any width',pdSide:'Right side',rdMin:4,rdRally:1,abSide:'Right side',abBonus:3,abKillBonus:3,abKillWin:6,abPdWin:6,abCross:1,abDrop:3,abKill:'In the service box',abRally:1,corWidth:'Medium',corBonus:1,corRally:1,corInt:1,nbwBonus:1,tzRally:1,tzSize:'Large',tzGo:'No',pdRally:1,pdMiss:'Lose the rally',pdWho:'Both players',pdOrder:'Ordered',pdAbove:'Second bounce behind the short line',pdMixTest:'First bounce behind the short line',pkMixTest:'In front of the short line',pdBonusTest:'First bounce behind the service box',pkBonusTest:'In front of the short line',pdBonus:1,pkBonus:1,pdBank:'Every one',pdWin:2,pkWin:2,pdDok:1,pdDokWin:2,rtaRally:1,rtaBonus:2,rtaAfter:'Drives only',onStep:'1',onNoVolley:'No',onRally:1,onOff:'Lose the rally',onX:1,onXwin:3,onSwin:3,xwin:6,lineW:'Service line',punish:6,volleyExtra:3,lineP:'Service line',lineT:'Service line',lineF:'Service line',lineL:'Service line',toll:1,lunge1:1,lunge2:2,lunge3:3,functional:2,licence:2,window:2,giftWin:3};
+const CCFF_DEFAULTS={ssShots:'Drop, kill, boast or volley to the front',ssTrigger:'Opponent behind the striker or off the T Zone',ssRally:1,ssBonus:1,ssUnearned:'Minus 1, play on',ssWho:'Both players',ssToast:'Corners (1/1, 2/2, 3/3, 4/4) or tight to the wall',ssRecover:'Back in the T Zone before the opponent strikes',ssRecBonus:1,ssFail:'Minus 1, play on',ssWho2:'Both players',ssRally2:1,nk1Rally:1,nk1Nick:3,nk1Near:1,nk1Win:4,nk2Trigger:'Opponent behind the striker or off the T Zone',nk2Rally:1,nk2Nick:3,nk2Unearned:'Show it, then grow it',nk2Win:4,nk3Width:'One racket head',nk3Where:'Both front corners',nk3Rally:1,nk3Strip:2,nk3Nick:3,nk3Win:4,trTurn:'90 seconds',pdLine:'Service line',pdWidth:'Any width',pdSide:'Right side',rdMin:4,rdRally:1,abSide:'Right side',abBonus:3,abKillBonus:3,abKillWin:6,abPdWin:6,abCross:1,abDrop:3,abKill:'In the service box',abRally:1,corWidth:'Medium',corBonus:1,corRally:1,corInt:1,nbwBonus:1,tzRally:1,tzSize:'Large',tzGo:'No',pdRally:1,pdMiss:'Lose the rally',pdWho:'Both players',pdOrder:'Ordered',pdAbove:'Second bounce behind the short line',pdMixTest:'First bounce behind the short line',pkMixTest:'In front of the short line',pdBonusTest:'First bounce behind the service box',pkBonusTest:'In front of the short line',pdBonus:1,pkBonus:1,pdBank:'Every one',pdWin:2,pkWin:2,pdDok:1,pdDokWin:2,rtaRally:1,rtaBonus:2,rtaAfter:'Drives only',onStep:'1',onNoVolley:'No',onRally:1,onOff:'Lose the rally',onX:1,onXwin:3,onSwin:3,xwin:6,lineW:'Service line',punish:6,volleyExtra:3,lineP:'Service line',lineT:'Service line',lineF:'Service line',lineL:'Service line',toll:1,lunge1:1,lunge2:2,lunge3:3,functional:2,licence:2,window:2,giftWin:3};
 const CCFF_GAMES=[
     {id:'ccff-winner',key:'winner',title:'1 · Crosscourt Winner',rld:3,tag:'Try the crosscourt — no risk',
      from:'Players try crosscourts freely: a crosscourt winner earns a big bonus, and one that fails costs nothing beyond the rally. Above the line, winners are hard, so only a functional crosscourt — wide, deep, past the opponent — pays. Bringing the line down makes winners easier and asks more of the crosscourt.',
@@ -8866,7 +8866,7 @@ function PowerDriverFamily({onAdd,label,openFamily,setScreen}){
     {series==='k'&&<p style={{marginTop:10}}><strong>A kill</strong> is low on the front wall and dies in the front, before the short line. These games build up to it in steps.</p>}
     <div className="buttonRow" style={{flexWrap:'wrap',marginTop:'8px'}}><button type="button" className="secondaryBtn" style={{padding:'4px 10px'}} onClick={()=>openShots('increase')}>Read: the penetrating drive (Shots) →</button><button type="button" className="secondaryBtn" style={{padding:'4px 10px'}} onClick={()=>openShots('finish')}>Read: the kill (Shots) →</button></div></div>}/>;
 }
-function ccffCard(g,v,category){return {id:g.id,title:g.title.replace(/^\d+ · /,''),category:category||'Cross Court Friend or Foe',format:g.format||'Constrained game — crosscourt discipline',duration:g.duration||8,rld:g.rld,task:ccffRule(g,v),rationale:g.from,coach:g.coach,playerFocus:g.focus,scoring:g.score(v),...(g.anti?{antiGaming:g.anti}:{}),layers:g.layers||['Decision Making','Shot Selection','Attacking Conversion']};}
+function ccffCard(g,v,category){return {...(g.player?{player:g.player(v)}:{}),id:g.id,title:g.title.replace(/^\d+ · /,''),category:category||'Cross Court Friend or Foe',format:g.format||'Constrained game — crosscourt discipline',duration:g.duration||8,rld:g.rld,task:ccffRule(g,v),rationale:g.from,coach:g.coach,playerFocus:g.focus,scoring:g.score(v),...(g.anti?{antiGaming:g.anti}:{}),layers:g.layers||['Decision Making','Shot Selection','Attacking Conversion']};}
 
 const DBL_TRAM=['one racquet length from the side wall','three-quarters of a racquet length from the side wall','half a racquet length from the side wall'];
 const DBL_DEAD=['No tape — the painted short line is the line','Tape halfway between the short line and the front wall','Tape a quarter of the way back from the front wall'];
@@ -9039,7 +9039,7 @@ function CrossCourtFriendOrFoeFamily({onAdd,label='Add To Session',openFamily,ga
     {g.anti&&<div className="infoBox"><strong>Anti-gaming</strong><p>{g.anti}</p></div>}
     <div style={{display:'flex',alignItems:'center',gap:'10px',margin:'6px 0',flexWrap:'wrap'}}>{g.stepper.map(st=>st.type==='select'
       ? <label key={st.k} style={{display:'flex',alignItems:'center',gap:'6px'}}><span className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{st.label}</span><select value={v[st.k]} onChange={e=>setCc(prev=>({...prev,[st.k]:e.target.value}))}>{st.options.map(o=><option key={o} value={o}>{o}</option>)}</select></label>
-      : <span key={st.k} style={{display:'flex',alignItems:'center',gap:'6px'}}><span className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{st.label}</span><PointStepper value={v[st.k]} min={st.min} max={st.max} sign={st.sign} onChange={val=>setCc(prev=>({...prev,[st.k]:val}))}/></span>)}</div>
+      : <span key={st.k} style={{display:'flex',alignItems:'center',gap:'6px'}}><span className="mutedText" style={{fontSize:'0.82rem',fontWeight:700}}>{st.label}</span><PointStepper value={v[st.k]} min={st.min} max={st.max} sign={st.sign} fmt={st.fmt} onChange={val=>setCc(prev=>({...prev,[st.k]:val}))}/></span>)}</div>
     <div className="infoBox"><strong>Coach Help</strong><p>{g.coach}</p><CoachCCQ id={g.id}/></div>
     <button type="button" className="primaryBtn" onClick={(e)=>{e.preventDefault();onAdd(ccffCard(g,v,category));}}>{label}</button>
   </div>;})}
@@ -11299,11 +11299,115 @@ const SS_LIB_GAMES=[
      {k:'ssFail',label:'Failed winner from the toast',type:'select',options:['Minus 1, play on','Minus 2, play on','Rally lost','No penalty']},
      {k:'ssWho2',label:'Who carries it',type:'select',options:['Both players','Player A only']}]},
 ];
-function ShotSelectionLibrary({onAdd,openGuide}){
-  return <CrossCourtFriendOrFoeFamily onAdd={onAdd} games={SS_LIB_GAMES} category="Shot Selection" showReset
+/* v988 (coach, 30 Dec 14:20–14:40): "I want to design some games that encourage finding the nick winner. Can you see if there is anything in the coaching literature?" → "Ok also put in a summary for literature on the nick".
+   Find the Nick: games 1–3 full versions (shared family page, P6), games 4–5 quick versions; literature summary on the Shot Selection guide (anchor ss-nick).
+   Design rules (coach-approved draft): reward the path, not only the roll; score the choice, not the luck; make the target findable, then shrink it; nick points only from shot 4 so rallies stay long; Show it, then grow it. */
+const NICK_ANCHOR='ss-nick';
+const SHOW_GROW_ANCHOR='ltad-show-grow';
+const nkOrd=n=>{n=Number(n)||4;return n+(n===1?'st':n===2?'nd':n===3?'rd':'th');};
+const nkPts=n=>Number(n)===1?'1 point':(Number(n)||0)+' points';
+const NK_TRIGGER_TXT={'Opponent behind the striker or off the T Zone':'the opponent is behind the striker or off the T Zone at contact','Opponent behind the striker':'the opponent is behind the striker at contact','Opponent off the T Zone':'the opponent is off the T Zone at contact'};
+const NK_TRIGGER_KID={'Opponent behind the striker or off the T Zone':'behind or off the T','Opponent behind the striker':'behind the striker','Opponent off the T Zone':'off the T'};
+const NK_UNEARNED_TXT=x=>x==='Rally lost'?'An unearned attempt loses the rally, even when it rolls out.'
+  :x==='Minus 2, play on'?'An unearned attempt costs 2 points, even when it wins the rally; the rally carries on.'
+  :x==='Minus 1, play on'?'An unearned attempt costs 1 point, even when it wins the rally; the rally carries on.'
+  :'Show it, then grow it: for the first 5 minutes an unearned attempt loses the rally (show it); after that it costs 1 point and the rally carries on (grow it).';
+const NK_UNEARNED_KID=x=>x==='Rally lost'?'Unearned attempt: rally lost.':x==='Minus 2, play on'?'Unearned attempt: minus 2, play on.':x==='Minus 1, play on'?'Unearned attempt: minus 1, play on.':'Unearned attempt: rally lost first 5 minutes, then minus 1.';
+const NK_STRIP_SIDE={'Both front corners':'along both side walls','Forehand side':'along the forehand side wall','Backhand side':'along the backhand side wall'};
+const NK_BALL_CHECK='Ball check: both players must agree the ball rolled out of the nick. If they don’t, it counts as a normal winner.';
+const NICK_LIB_GAMES=[
+  {id:'ss-nick-near',title:'Nick or Near',rld:3,duration:10,boastRule:false,format:'Find the Nick — reward the path',
+   tag:'A rolling nick scores big; a kill that hits the side wall before the floor scores a bonus',
+   from:'Even professionals can’t hit the nick on demand: the ball only rolls out when it strikes the wall in a very narrow height band (Ravisankar et al., 2025). So the game rewards the path that finds the nick, low and into the side wall, as well as the roll. A kill that misses the nick but hits the side wall before the floor rarely sits up (Yarrow & Harrison), so players keep attempting without needing luck.',
+   rule:v=>`Play normal rallies. From the ${nkOrd(v.nk1Win)} shot of the rally (the serve is shot 1): a rally won with a rolling nick scores ${nkPts(v.nk1Nick)}. A kill to the front that hits the side wall before the floor (a near nick) scores a ${nkPts(v.nk1Near)} bonus, even if the rally carries on. ${NK_BALL_CHECK}`,
+   score:v=>`Win the rally: +${v.nk1Rally||1}. Rally won with a rolling nick: ${nkPts(v.nk1Nick)} instead. Near nick: +${v.nk1Near} bonus, the rally carries on. Nick points count from the ${nkOrd(v.nk1Win)} shot.`,
+   anti:'The opponent calls the near nick: side wall first, then the floor. Both players see a nick roll out. If they disagree, it counts as a normal rally win.',
+   coach:'Reward the path; the nick follows. After a miss, ask whether it still died. Players who go for the nick from anywhere are gambling: ask what the ball gave them.',
+   focus:'Low and into the side wall.',
+   layers:['Attacking Conversion','Shot Selection','Decision Making'],
+   player:v=>`1. Play a normal rally.\n2. Rally won with a rolling nick scores ${v.nk1Nick}.\n3. Kill hitting side wall before floor: ${v.nk1Near} bonus.\n4. Bonus counts even if the rally carries on.\n5. Nick points count from shot ${v.nk1Win}.`,
+   stepper:[{k:'nk1Rally',label:'Rally win',min:1,max:3,sign:'+'},{k:'nk1Nick',label:'Rolling nick',min:1,max:5,sign:''},
+     {k:'nk1Near',label:'Near nick bonus',min:0,max:3,sign:'+'},{k:'nk1Win',label:'Nick points count from',min:2,max:6,fmt:n=>'Shot '+n}]},
+  {id:'ss-earn-nick',title:'Earn the Nick',rld:4,duration:10,boastRule:false,format:'Find the Nick — when the nick is on',
+   tag:'A nick attempt only counts when the opponent is behind or off the T',
+   from:'The coaching texts train how to hit the nick, but not when it is on. Here the choice is scored, not the luck: an earned attempt that misses costs nothing extra, because the decision was right; an unearned attempt always costs, even when it rolls out. Players learn to move the opponent back first, then go for the nick.',
+   rule:v=>`Play normal rallies. A nick attempt (a kill or a volley aimed at the nick) is earned when ${NK_TRIGGER_TXT[v.nk2Trigger]||NK_TRIGGER_TXT['Opponent behind the striker or off the T Zone']}. From the ${nkOrd(v.nk2Win)} shot of the rally: an earned nick winner scores ${nkPts(v.nk2Nick)}. An earned attempt that misses has no extra penalty: the choice was right. ${NK_UNEARNED_TXT(v.nk2Unearned)} ${NK_BALL_CHECK}`,
+   score:v=>`Win the rally: +${v.nk2Rally||1}. Earned nick winner: ${nkPts(v.nk2Nick)} instead. Earned attempt that misses: no extra penalty. ${NK_UNEARNED_TXT(v.nk2Unearned)}`,
+   anti:'The opponent calls “not earned” when they were on the T and in front at contact. If the players disagree, play a let.',
+   coach:'A good decision is never punished when the shot fails; a bad decision always costs. Ask: where was the opponent when you went for it? What did you play to move them back first?',
+   focus:'Move them back first, then go for the nick.',
+   layers:['Decision Making','Shot Selection','Attacking Conversion'],
+   player:v=>`1. Nick attempt earned when opponent is ${NK_TRIGGER_KID[v.nk2Trigger]||'behind or off the T'}.\n2. Earned nick winner scores ${v.nk2Nick}.\n3. Earned attempt that misses: no extra penalty.\n4. ${NK_UNEARNED_KID(v.nk2Unearned)}\n5. Nick points count from shot ${v.nk2Win}.`,
+   stepper:[{k:'nk2Trigger',label:'Attempt is earned when',type:'select',options:['Opponent behind the striker or off the T Zone','Opponent behind the striker','Opponent off the T Zone']},
+     {k:'nk2Rally',label:'Rally win',min:1,max:3,sign:'+'},{k:'nk2Nick',label:'Earned nick winner',min:1,max:5,sign:''},
+     {k:'nk2Unearned',label:'Unearned attempt',type:'select',options:['Show it, then grow it','Minus 1, play on','Minus 2, play on','Rally lost']},
+     {k:'nk2Win',label:'Nick points count from',min:2,max:6,fmt:n=>'Shot '+n}]},
+  {id:'ss-nick-strip',title:'Nick Strip',rld:2,duration:10,boastRule:false,format:'Find the Nick — a target big enough to find',
+   tag:'A taped strip along the side wall makes the nick findable; narrow it as players improve',
+   from:'The true nick is a very small target. A taped strip along the join between the side wall and the floor gives younger and developing players a target they can find, and shows them where the nick is. As players improve, the strip gets narrower until only the nick is left.',
+   rule:v=>`Tape a strip on the floor ${NK_STRIP_SIDE[v.nk3Where]||NK_STRIP_SIDE['Both front corners']}, from the front wall to the back of the service box, ${(v.nk3Width||'One racket head').toLowerCase()} wide. Play normal rallies. From the ${nkOrd(v.nk3Win)} shot of the rally: a ball whose first bounce lands in the strip scores a ${nkPts(v.nk3Strip)} bonus, even if the rally carries on. A rally won with a rolling nick scores ${nkPts(v.nk3Nick)}. Narrow the strip as players improve. The strip is an approximation: reduce or expand it to suit the players’ level, the attentional focus and the outcome being developed.`,
+   score:v=>`Win the rally: +${v.nk3Rally||1}. First bounce in the strip: +${v.nk3Strip} bonus, the rally carries on. Rally won with a rolling nick: ${nkPts(v.nk3Nick)} instead. Points count from the ${nkOrd(v.nk3Win)} shot.`,
+   anti:'Both players watch the first bounce. On the line counts as in. If they disagree, no bonus.',
+   coach:'Start wide so players find the strip often, then narrow it. Ask which height on the front wall found the strip. Players who aim at the floor land short; aim at the join.',
+   focus:'Aim at the join, not the floor.',
+   layers:['Attacking Conversion','Technical Execution','Shot Selection'],
+   player:v=>`1. First bounce in the strip scores ${v.nk3Strip} bonus.\n2. Rally won with a rolling nick scores ${v.nk3Nick}.\n3. Bonus counts even if the rally carries on.\n4. Points count from shot ${v.nk3Win}.\n5. Strip gets narrower as players improve.`,
+   stepper:[{k:'nk3Width',label:'Strip width',type:'select',options:['One racket head','Half a racket head','Two ball widths']},
+     {k:'nk3Where',label:'Strip',type:'select',options:['Both front corners','Forehand side','Backhand side']},
+     {k:'nk3Rally',label:'Rally win',min:1,max:3,sign:'+'},{k:'nk3Strip',label:'Strip bonus',min:1,max:3,sign:'+'},
+     {k:'nk3Nick',label:'Rolling nick',min:1,max:5,sign:''},{k:'nk3Win',label:'Points count from',min:2,max:6,fmt:n=>'Shot '+n}]},
+];
+const NICK_QUICK_GAMES=[
+  {id:'nick-loose-ball',rld:4,title:'Loose Ball, Nick Chance',category:'Find the Nick',format:'Find the Nick',duration:10,
+   task:'Play a normal game. A loose ball is one above the service line that lands short of the back of the service box. A nick winner off a loose ball, volleyed or after the bounce, scores 2 points instead of 1. Nick points count from the 4th shot of the rally.',
+   scoring:'Point-a-rally. Nick winner off a loose ball: 2 points. Both players must agree the ball rolled out; if not, it counts as a normal winner.',
+   rationale:'Coaching texts name the volley kill, straight or crosscourt, as the shot to punish a loose drive or a loose serve (Yarrow & Harrison). Rewarding the nick off a loose ball trains taking the ball early, before it reaches the back.',
+   coach:'Ask: was that ball loose? Did you take it early, or let it reach the back?',
+   player:'1. Loose ball: above the service line, landing short.\n2. Nick winner off a loose ball scores 2.\n3. Both players agree it rolled out.\n4. Nick points count from the 4th shot.'},
+  {id:'nick-targets',rld:4,title:'Nick Targets',category:'Find the Nick',format:'Find the Nick',duration:10,
+   task:'Play a normal game. Two target nicks score a bonus: a crosscourt length that finds the side-wall nick about two feet behind the service box, and a boast that finds the nick on the far side wall at the front (the three-wall nick). The bonus counts even if the rally carries on. Points count from the 4th shot of the rally.',
+   scoring:'Point-a-rally. Target nick found: +1 bonus, even if the rally carries on. Both players must agree the ball found the nick.',
+   rationale:'Richard Millman names these two nicks as targets worth working on. The crosscourt into the nick behind the service box often runs on into the back-wall nick. They bring the nick into length and the boast, not only the front-court finish.',
+   coach:'Ask: was there time for the target, or should that ball have been length?',
+   player:'1. Crosscourt into the nick behind the service box: +1.\n2. Boast into the far nick at the front: +1.\n3. Bonus counts even if the rally carries on.\n4. Points count from the 4th shot.'},
+];
+function NickResearch({setScreen,openLib}){
+  const rally=()=>{try{window.__ltadAnchor=SHOW_GROW_ANCHOR;}catch{}setScreen&&setScreen('ltad');};
+  return <>
+    <p><strong>How often it wins.</strong> In 32 professional matches at the 2023 Tournament of Champions, about 8.7% of points were won with a nick, and not all of those rolled out (Ravisankar et al., 2025). The nick is a rare finish, even at the top.</p>
+    <p><strong>What makes it roll.</strong> In a laboratory study, the ball rolled out of the nick only when it struck the wall in a narrow band, about 0.6 to 0.75 of the ball’s diameter above the floor (roughly 2.5 cm for a standard ball), travelling at about right angles to the wall and coming down. A softer, warmer ball helped. The study fired balls from an air cannon, not a racket, so its advice to players is the authors’ suggestion rather than a tested result (Ravisankar et al., 2025). The window is so narrow that even professionals can’t hit the nick on demand.</p>
+    <p><strong>All winners, by level (not only nicks).</strong> One analysis found that professionals won 61% of their points with a winner of any kind, against 46% for intermediate players. The backhand drop was the biggest source of both winners and unforced errors: high risk, high reward (preprint, 2025). Finishing well separates the levels, and going for a winner at the wrong time costs the most.</p>
+    <p><strong>What the coaching texts say.</strong> Hit the kill with slice. If it misses the nick, it should still hit the side wall before the floor, so it doesn’t sit up; the volley kill is the shot to punish a loose drive or a loose serve (Yarrow &amp; Harrison, <em>Squash: Steps to Success</em>). Richard Millman names two target nicks: the crosscourt into the nick about two feet behind the service box, and the boast into the three-wall nick. Coaches also warn that a nick hit in fed practice is a different shot from one in a match.</p>
+    <p><strong>What is missing: games.</strong> Almost everything published is fed practice: feed, attempt, count. The only game found in this search gave 3 points for any winning shot (The Squash Company). Nothing trains when the nick is on.</p>
+    <h3>What this means for game design</h3>
+    <ol>
+      <li><strong>Reward the path, not only the roll.</strong> Low and into the side wall scores, even when it misses. <em>Nick or Near.</em></li>
+      <li><strong>Score the choice, not the luck.</strong> An earned attempt that misses costs nothing extra; an unearned one always costs. <em>Earn the Nick.</em></li>
+      <li><strong>Make the target findable, then shrink it.</strong> A taped strip for younger and developing players, narrowed as they improve. <em>Nick Strip.</em></li>
+      <li><strong>Keep rallies long.</strong> Nick points count only from the 4th shot, so nobody goes for it off the serve or the return.</li>
+      <li><strong>Show it, then grow it.</strong> A short block where an unearned attempt loses the rally, then negative scoring with the same focus.</li>
+    </ol>
+    <p className="ltadNote">The physics shows that the true nick is partly luck, even for professionals. Players who hunt it every rally lose more than they win. Train the choice and the path; the nick comes from those.</p>
+    <div className="ltadLinks">
+      {openLib&&<button type="button" className="secondaryBtn" onClick={openLib}>Find the Nick: full versions in the Game Library →</button>}
+      <button type="button" className="secondaryBtn" onClick={rally}>Show it, then grow it →</button>
+    </div>
+  </>;
+}
+const NICK_SOURCES=<>Ravisankar, M., et al. (2025). The mechanics of the squash nick shot. <em>Proceedings of the National Academy of Sciences</em>, 122, e2505715122 (preprint arXiv:2503.03906). Probabilistic analysis of various squash shots and skill study of different levels of squash players and teams (2025). Preprint, arXiv:2512.02210. Yarrow, P., &amp; Harrison, A. <em>Squash: Steps to Success</em> (2nd ed.). Human Kinetics. Millman, R. Coaching articles on targets. <em>Squash Magazine</em>.</>;
+
+function ShotSelectionLibrary({onAdd,openGuide,openNick}){
+  return <><CrossCourtFriendOrFoeFamily onAdd={onAdd} games={SS_LIB_GAMES} category="Shot Selection" showReset
     intro={<div className="gameCard"><div className="categoryTag">Shot Selection</div><h2>Read &amp; Choose</h2>
       <p>Games where the right shot depends on the situation: where the opponent is, where the player is, how much time there is, and what the last ball gave. Values below are starting defaults; set them for your group.</p>
-      {openGuide&&<div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openGuide}>Read the coach guide: Shot selection →</button></div>}</div>}/>;
+      {openGuide&&<div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openGuide}>Read the coach guide: Shot selection →</button></div>}</div>}/>
+    <CrossCourtFriendOrFoeFamily onAdd={onAdd} games={NICK_LIB_GAMES} category="Find the Nick" showReset
+      intro={<div className="gameCard nickIntro" id="lib-find-the-nick"><div className="categoryTag">Find the Nick</div><h2>Find the Nick</h2>
+        <p>The nick is the one shot that can’t be returned, but it is rare and partly luck, even for professionals. These games reward the path that finds it and the choice of when to go for it, not the lucky roll. Nick points count only from the 4th shot, so rallies stay long. Values below are starting defaults; set them for your group.</p>
+        {openNick&&<div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openNick}>Read: Finding the nick, what the research says →</button></div>}</div>}/>
+    <div className="gameCard"><div className="categoryTag">Find the Nick</div><h2>Quick versions</h2><p>Two more nick games with simple rules.</p></div>
+    <ShotSelectionGames games={NICK_QUICK_GAMES} tag="Find the Nick · Quick version" onAdd={onAdd} compact/>
+  </>;
 }
 const SS_EXISTING=[
   {intent:'Recover',cls:'atl',name:'ATL / BTL',why:'The attack-versus-defence frame: the defender buys time with height while the attacker builds and finishes low.'},
@@ -11321,13 +11425,13 @@ const SS_EXISTING=[
   {intent:'Reading the opponent',cls:'readtheconstraint',name:'Read the Constraint',why:'Spot what the opponent can and can’t do, and choose against it.'},
   {intent:'Reading the opponent',cls:'teamrally',name:'Team Rally — Never the Same Zone',why:'Every shot has to find a new zone, so players look before they hit.'},
 ];
-function ShotSelectionGames({onAdd,onOpenGuide,compact}){
+function ShotSelectionGames({onAdd,onOpenGuide,compact,games=SS_NEW_GAMES,tag='Shot Selection · Quick version'}){
   const [msg,setMsg]=useState('');
   return <div className="ssGames">
     {!compact&&<div className="libraryStageIntro"><h2>Shot Selection — Read &amp; Choose</h2><p>Games where the right shot depends on the situation: where the opponent is, where the player is, how much time there is, and what the last ball gave.</p>
       {onOpenGuide&&<button type="button" className="secondaryBtn" onClick={onOpenGuide}>Read the coach guide: Shot selection →</button>}</div>}
-    {SS_NEW_GAMES.map(g=><div key={g.id} className="gameCard">
-      <div className="categoryTag">Shot Selection · Quick version</div>
+    {games.map(g=><div key={g.id} className="gameCard">
+      <div className="categoryTag">{tag}</div>
       <h3 style={{margin:'2px 0 6px'}}>{g.title}</h3>
       <div style={{margin:'0 0 6px'}}><RLDBadge level={g.rld}/></div>
       <p style={{margin:'0 0 6px'}}><strong>Task:</strong> {g.task}</p>
@@ -11343,6 +11447,7 @@ function ShotSelectionGuide({setScreen,setSession}){
   const open=cls=>{try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,cls);}catch(e){}setScreen('games');};
   const add=card=>{if(setSession)setSession(prev=>[...(prev||[]),card]);};
   const intents=[...new Set(SS_EXISTING.map(x=>x.intent))];
+  React.useEffect(()=>{let a=null;try{a=window.__ssAnchor;window.__ssAnchor=null;}catch{}if(!a)return;const t=setTimeout(()=>{const el=document.getElementById(a);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});},80);return ()=>clearTimeout(t);},[]);
   return <div className="page ltadPage ssPage"><style>{LTAD_CSS}</style>
     <div className="pageTop"><div><h1>Shot selection: teach the read</h1><p className="mutedText">The most common request at camps, and how to answer it</p></div><button className="secondaryBtn" onClick={()=>setScreen('home')}>Home</button></div>
     <div className="ltadCol">
@@ -11395,8 +11500,14 @@ function ShotSelectionGuide({setScreen,setSession}){
           <ul>{SS_EXISTING.filter(x=>x.intent===it).map(x=><li key={x.cls+x.name}><button type="button" className="secondaryBtn" style={{padding:'3px 10px',marginRight:8}} onClick={()=>open(x.cls)}>{x.name} →</button>{x.why}</li>)}</ul>
         </div>)}
       </section>
+      <section className="ltadSec" id={NICK_ANCHOR}><h2>Finding the nick: what the research says</h2>
+        <NickResearch setScreen={setScreen} openLib={()=>open('shotselection')}/>
+        <h3>Find the Nick: quick versions</h3>
+        <p>Two more nick games with simple rules. The full versions of Nick or Near, Earn the Nick and Nick Strip, with settings, are in the Game Library.</p>
+        <ShotSelectionGames games={NICK_QUICK_GAMES} tag="Find the Nick · Quick version" onAdd={setSession?add:null} compact/>
+      </section>
     </div>
-    <p className="ltadSrc">Sources: Araújo, D., Davids, K., &amp; Hristovski, R. (2006). The ecological dynamics of decision making in sport. <em>Psychology of Sport and Exercise</em>, 7(6), 653–676. Pinder, R. A., Davids, K., Renshaw, I., &amp; Araújo, D. (2011). Representative learning design and functionality of research and practice in sport. <em>Journal of Sport &amp; Exercise Psychology</em>, 33(1), 146–155. Vučković, G., James, N., Hughes, M., Murray, S., Sporiš, G., &amp; Perš, J. (2013). The effect of court location and available time on the tactical shot selection of elite squash players. <em>Journal of Sports Science and Medicine</em>, 12, 66–73. Murray, S., James, N., Perš, J., Mandeljc, R., &amp; Vučković, G. (2018). Using a situation awareness approach to determine decision-making behaviour in squash. <em>Journal of Sports Sciences</em>, 36(12), 1415–1422. Abernethy, B. (1990). Expertise, visual search, and information pick-up in squash. <em>Perception</em>, 19(1), 63–77.</p>
+    <p className="ltadSrc">Sources: Araújo, D., Davids, K., &amp; Hristovski, R. (2006). The ecological dynamics of decision making in sport. <em>Psychology of Sport and Exercise</em>, 7(6), 653–676. Pinder, R. A., Davids, K., Renshaw, I., &amp; Araújo, D. (2011). Representative learning design and functionality of research and practice in sport. <em>Journal of Sport &amp; Exercise Psychology</em>, 33(1), 146–155. Vučković, G., James, N., Hughes, M., Murray, S., Sporiš, G., &amp; Perš, J. (2013). The effect of court location and available time on the tactical shot selection of elite squash players. <em>Journal of Sports Science and Medicine</em>, 12, 66–73. Murray, S., James, N., Perš, J., Mandeljc, R., &amp; Vučković, G. (2018). Using a situation awareness approach to determine decision-making behaviour in squash. <em>Journal of Sports Sciences</em>, 36(12), 1415–1422. Abernethy, B. (1990). Expertise, visual search, and information pick-up in squash. <em>Perception</em>, 19(1), 63–77. {NICK_SOURCES}</p>
   </div>;
 }
 
@@ -14562,7 +14673,7 @@ function UniversalPenaltyPanel({onAddToSession,setScreen}){
   const rules=activeRules();
   return <CollapsibleLayer num="6" title="Negative Scoring" subtitle="This game only — deduct points for named faults" color="red" defaultOpen={false}>
     <div className="universalDbHeader">
-      <div><p>Punish specific faults by taking points off — or, for a rule that must not be broken at all, step past −5 to <span style={{fontWeight:800,color:'#f0c96a'}}>Forfeit rally</span>, and the rally is lost outright when it happens.</p><p className="mutedText" style={{fontSize:'0.85rem'}}>These penalties attach to the game when you tap Add To Session (or Save Changes when editing a game in Session Builder), and then clear — they do not carry over to other games.</p><RallyLengthPointer lead="Flow or consequence: Negative Scoring notes the error and lets the rally continue."/></div>
+      <div><p>Punish specific faults by taking points off — or, for a rule that must not be broken at all, step past −5 to <span style={{fontWeight:800,color:'#f0c96a'}}>Forfeit rally</span>, and the rally is lost outright when it happens.</p><p className="mutedText" style={{fontSize:'0.85rem'}}>These penalties attach to the game when you tap Add To Session (or Save Changes when editing a game in Session Builder), and then clear — they do not carry over to other games.</p><RallyLengthPointer lead="Flow or consequence: Negative Scoring notes the error and lets the rally continue. Show it, then grow it: about 5 minutes of Forfeit rally to show the point, then Negative Scoring with the same focus."/></div>
       <button type="button" className={enabled?'primaryBtn':'secondaryBtn'} onClick={(e)=>{e.preventDefault();setEnabled(!enabled);}}>{enabled?'Negative Scoring On':'Enable Negative Scoring'}</button>
     </div>
     {enabled&&<>
@@ -19722,6 +19833,9 @@ const CCQ={
   'teamrally':{sets:[{clue:"Listen to the last two numbers called. They tell you where you can't go.",challenge:"Can you pick a zone that also gives your partner an easy next shot?",question:"Which zone did you end up using most, and why do you think that was?"}]},
   'hangman':{sets:[{clue:"Keep an eye on the board. How close you and your opponents are to the end changes what's worth risking.",challenge:"Can you still play your own game when you're one step from the end?",question:"When you got close to the end, did your shots change? What made you change them?"}]},
   'snakesladders':{sets:[{role:'With a challenge square',clue:"Remind yourself what the challenge is before the rally, then watch for the ball that gives you the chance.",challenge:"Can you create the chance for the challenge, rather than wait for it to come?",question:"When you managed the challenge, what happened just before that gave you the chance?"}]},
+  'ss-nick-near':{sets:[{clue:"Low and into the side wall, even when it misses.",challenge:"Find the shot that dies, then find the nick.",question:"When it missed, did it still die?"}]},
+  'ss-earn-nick':{sets:[{clue:"Look where the opponent is before choosing.",challenge:"Make the opponent go back first, then go short.",question:"Where was the opponent when you went for it?"}]},
+  'ss-nick-strip':{sets:[{clue:"Aim at the join, not the floor.",challenge:"Make the ball land in the strip.",question:"Which height on the front wall found the strip?"}]},
   'ccff-winner':{sets:[{clue:"Before you go crosscourt, notice where your opponent is standing.",challenge:"Can you find a crosscourt that gets past your opponent, not just to them?",question:"What made your winning crosscourt work: width, height, pace, or where your opponent was standing?"}]},
   'ccff-punish':{sets:[{clue:"Watch your opponent as they get ready to hit. Is a crosscourt coming?",challenge:"Can you be ready for the crosscourt early enough to take it before it reaches the back?",question:"What did you see that told you the crosscourt was coming?"}]},
   'onside':{sets:[{clue:"As you get ready to hit, look at your opponent's feet: are they on your side of the court or theirs?",challenge:"Can you spot when your opponent leaves the crosscourt open, and take it?",question:"When you went crosscourt, which side was your opponent on?"}]},
@@ -20376,7 +20490,7 @@ const GAME_LIBRARY=[
   {id:'classic',label:'Classic Games',category:'Classic Constrained',groups:['technique'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ClassicConditionedBuilder key="classic-engine" onAddToSession={addAndGo} onOpenServer={()=>setActiveClassId('serverconstraint')}/>},
   {id:'shotselection',label:'Read & Choose (Shot Selection)',category:'Shot Selection',groups:['perception','pressure'],
-   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionLibrary key="shot-selection" onAdd={addAndGo} openGuide={()=>setScreen('shotSelection')}/>},
+   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionLibrary key="shot-selection" onAdd={addAndGo} openGuide={()=>setScreen('shotSelection')} openNick={()=>{try{window.__ssAnchor=NICK_ANCHOR;}catch{}setScreen('shotSelection');}}/>},
   {id:'matchplayscorer',label:'Matchplay Scorer',category:'Matchplay',groups:['formats','tools'],
    render:()=><MatchplayScorer key="matchplay-scorer"/>},
   {id:'serverconstraint',label:'Server Constraint Games',category:'Server Constraint',groups:['technique','formats'],
@@ -27645,6 +27759,26 @@ function LTADModule({setScreen}){
             <li><strong>Consequence:</strong> the error ends the rally (Hard consequence, or Forfeit rally). Recommended for higher-level players, depending on the coaching focus.</li>
             <li><strong>Let the rally make the point.</strong> A Hard consequence makes a point, but the best designed games let the rally make it. A player who fails to recover to the T has often played a loose ball, so the opponent takes the next shot from the T and the rally tilts away. Without a marker, the player gets away with it and never knows why the rally turned. Moving from Forfeit rally to Negative Scoring notes the error while play continues, so the player sees the link. The constraints do the teaching.</li>
           </ul></li>
+        <li id="ltad-show-grow"><strong>Show it, then grow it.</strong> Open each new focus with a short consequence block, then switch to flow with the same focus.
+          <ul>
+            <li><strong>Show it (about 5 minutes):</strong> a loose ball loses the rally. Players quickly feel the difference between loose and accurate.</li>
+            <li><strong>Grow it (the rest of the block):</strong> keep the same focus and switch to Negative Scoring. Loose balls are marked, but the rally continues, so players get many more chances to find the accurate solution.</li>
+          </ul>
+          <p style={{margin:'12px 0 4px'}}><strong>By level</strong></p>
+          <div className="ltadTblWrap"><table className="ltadTbl"><thead><tr><th>Level</th><th>Show it (consequence)</th><th>Grow it (flow)</th></tr></thead><tbody>
+            <tr><td>Learners</td><td>About 5 minutes, with one simple rule</td><td>Negative Scoring or no bonus. Keep rallies long.</td></tr>
+            <tr><td>Developing</td><td>About 5 minutes</td><td>Negative Scoring, with errors marked</td></tr>
+            <tr><td>Advanced</td><td>About 5 minutes, or longer blocks to hold a pattern under pressure</td><td>Negative Scoring, with consequence when the focus calls for it</td></tr>
+          </tbody></table></div>
+          <p style={{margin:'12px 0 4px'}}><strong>By season phase (advanced players)</strong></p>
+          <div className="ltadTblWrap"><table className="ltadTbl"><thead><tr><th>Phase</th><th>Show it</th><th>Grow it</th></tr></thead><tbody>
+            <tr><td>Off-season</td><td>Short</td><td>Mostly flow: explore, try new solutions, keep mistakes cheap</td></tr>
+            <tr><td>Mid-cycle</td><td>Short, plus some consequence blocks</td><td>Mixed</td></tr>
+            <tr><td>Building to competition</td><td>Longer consequence blocks</td><td>Less flow, so practice gets closer to the match</td></tr>
+            <tr><td>Competition week</td><td>Short or none</td><td>Flow, for rhythm and confidence</td></tr>
+          </tbody></table></div>
+          <p className="ltadQ" style={{marginTop:12}}>A hard consequence makes the point quickly. Flow lets the rally keep making it.</p>
+        </li>
         <li>Move the lines as players develop. When rallies hold up, widen the court, lower the tin or free the serve, one step at a time. If rallies drop back to one or two shots, go back a step.</li>
       </ol>
       <div className="ltadLinks">
@@ -27825,7 +27959,7 @@ const AREA_PAGES={
     intro:'Reading the situation and choosing: where the opponent is, where the player is, and how much time there is.',
     items:[
       {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'Four questions, four intentions, and the games that train them.'},
-      {lib:'shotselection',title:'Read & Choose',sub:'Earn the Attack and Buy Time, with settings.'},
+      {lib:'shotselection',title:'Read & Choose',sub:'Earn the Attack, Buy Time and Find the Nick, with settings.'},
       {lib:'tacticalIntentions',title:'Pattern Lab',sub:'Patterns of play reframed through Checkerboard zones and constraints.'},
       {lib:'tacticalpressure',title:'Tactical Pressure (Poached Egg)',sub:'Where the ball is struck sets the intention.'},
       {lib:'courtgeometry',title:'Court Geometry',sub:'Change the shape of the court; the play reorganises around it.'},
@@ -28557,6 +28691,9 @@ const SEARCH_DESTINATIONS=[
   {label:'Ghosting',sub:'Coach tools \u00b7 movement without the ball',kw:'ghosting movement footwork without ball solo',screen:'ghosting'},
   {label:'Rally Band',sub:'Coach tools \u00b7 shots in the band',kw:'rally band band count height consistency',screen:'rallyBand'},
   {label:'Shot Selection: Teach the Read',sub:'Coach education \u00b7 four questions, four intentions, suggested games',kw:'shot selection decision making choice read the game what shot when attack recover buy time pressure finish affordances earn the attack',screen:'shotSelection'},
+  {label:'Find the Nick',sub:'Game Library \u00b7 nick games, full versions with settings',kw:'nick nick shot kill winner finish roll rolling nick strip earn the nick near targets',screen:'games',classId:'shotselection'},
+  {label:'Finding the nick: what the research says',sub:'Coach education \u00b7 Shot Selection guide',kw:'nick research literature physics roll rolling kill winner tournament of champions find the nick',screen:'shotSelection',ssAnchor:'ss-nick'},
+  {label:'Show it, then grow it',sub:'Coach education \u00b7 flow or consequence, by level and season',kw:'show it grow it flow consequence negative scoring forfeit rally hard consequence loose accurate season off-season mid-cycle competition',screen:'ltad',ltadAnchor:'ltad-show-grow'},
   {label:'Start Here',sub:'Coach education \u00b7 what Checkerboard Squash is for',kw:'start here purpose principles what is checkerboard for introduction new coach',screen:'purpose'},
   {label:'Why CLA?',sub:'Coach education \u00b7 origins, principles, the science',kw:'why cla constraints led approach science origins bernstein gibson ecological dynamics',screen:'whyCLA'},
   {label:'On Court',sub:'Live tools: player display, court monitor, squad clock, rotations',kw:'on court live player display court monitor squad clock rotation engine',screen:'onCourt'},
@@ -28664,6 +28801,8 @@ function buildSearchIndex(){
   pushGames(typeof TACTICAL_INTENTION_GAMES!=='undefined'&&TACTICAL_INTENTION_GAMES,'Tactical Intentions',{screen:'tacticalIntentions'});
   pushGames(typeof PATTERN_LAB_READY_GAMES!=='undefined'&&PATTERN_LAB_READY_GAMES,'Pattern Lab',{screen:'tacticalIntentions'});
   pushGames(typeof TP_GAMES!=='undefined'&&TP_GAMES,'Tactical Pressure',{screen:'games',classId:'tacticalpressure'});
+  pushGames(typeof NICK_LIB_GAMES!=='undefined'&&NICK_LIB_GAMES,'Find the Nick',{screen:'games',classId:'shotselection'});
+  pushGames(typeof NICK_QUICK_GAMES!=='undefined'&&NICK_QUICK_GAMES,'Find the Nick \u00b7 Quick version',{screen:'shotSelection',ssAnchor:'ss-nick'});
   pushGames(typeof DISRUPTION_ROTATIONS!=='undefined'&&DISRUPTION_ROTATIONS,'Disruption Rotations',{screen:'games',classId:'rotations'});
   const libCat={};try{GAME_LIBRARY.forEach(e=>{if(!e.route)libCat[e.category]=e.id;});}catch{}
   try{(standardGames()||[]).forEach(g=>{if(g&&g.title)idx.push({label:g.title,sub:(g.category||'Game')+' · Library',kw:g.title+' '+(g.category||'')+' '+(g.task||''),screen:'games',...(libCat[g.category]?{classId:libCat[g.category]}:{})});});}catch{}
@@ -33149,6 +33288,7 @@ React.useEffect(()=>{const h=(e)=>{try{if(e&&e.detail)go(e.detail);}catch(err){}
 function runSearch(item){
   setSearchOpen(false);setSearchQ('');
   if(item.classId){try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,item.classId);}catch{}}
+  try{if(item.ltadAnchor)window.__ltadAnchor=item.ltadAnchor;if(item.ssAnchor)window.__ssAnchor=item.ssAnchor;}catch{}
   const target=item.screen||'home';
   if(target===screen){if(item.classId){setBackStack(prev=>[...prev,screen].slice(-30));setScreen('home');setTimeout(()=>setScreen('games'),0);}return;}
   go(target);
