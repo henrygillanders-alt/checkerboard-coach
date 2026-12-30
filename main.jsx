@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v989 All Winners';
+const APP_VERSION='v990 Nick Entry';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -11396,17 +11396,23 @@ function NickResearch({setScreen,openLib}){
 }
 const NICK_SOURCES=<>Ravisankar, M., et al. (2025). The mechanics of the squash nick shot. <em>Proceedings of the National Academy of Sciences</em>, 122, e2505715122 (preprint arXiv:2503.03906). Probabilistic analysis of various squash shots and skill study of different levels of squash players and teams (2025). Preprint, arXiv:2512.02210. Yarrow, P., &amp; Harrison, A. <em>Squash: Steps to Success</em> (2nd ed.). Human Kinetics. Millman, R. Coaching articles on targets. <em>Squash Magazine</em>.</>;
 
-function ShotSelectionLibrary({onAdd,openGuide,openNick}){
+function ShotSelectionLibrary({onAdd,openGuide,openNickLib}){
   return <><CrossCourtFriendOrFoeFamily onAdd={onAdd} games={SS_LIB_GAMES} category="Shot Selection" showReset
     intro={<div className="gameCard"><div className="categoryTag">Shot Selection</div><h2>Read &amp; Choose</h2>
       <p>Games where the right shot depends on the situation: where the opponent is, where the player is, how much time there is, and what the last ball gave. Values below are starting defaults; set them for your group.</p>
       {openGuide&&<div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openGuide}>Read the coach guide: Shot selection →</button></div>}</div>}/>
-    <CrossCourtFriendOrFoeFamily onAdd={onAdd} games={NICK_LIB_GAMES} category="Find the Nick" showReset
+    {openNickLib&&<div className="gameCard"><div className="categoryTag">Also in this series</div><h2>Find the Nick</h2><p>Five games that reward the path to the nick and the choice of when to go for it, not the lucky roll.</p><div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openNickLib}>Open Find the Nick →</button></div></div>}
+  </>;
+}
+/* v990 (coach, 30 Dec 15:01 "I don’t see read and choose" → 15:02 "Yes"): Find the Nick has its own Games Library entry (class findthenick). */
+function FindTheNickLibrary({onAdd,openNick,openReadChoose}){
+  return <><CrossCourtFriendOrFoeFamily onAdd={onAdd} games={NICK_LIB_GAMES} category="Find the Nick" showReset
       intro={<div className="gameCard nickIntro" id="lib-find-the-nick"><div className="categoryTag">Find the Nick</div><h2>Find the Nick</h2>
         <p>The nick is the one shot that can’t be returned, but it is rare and partly luck, even for professionals. These games reward the path that finds it and the choice of when to go for it, not the lucky roll. Nick points count only from the 4th shot, so rallies stay long. Values below are starting defaults; set them for your group.</p>
         {openNick&&<div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openNick}>Read: Finding the nick, what the research says →</button></div>}</div>}/>
     <div className="gameCard"><div className="categoryTag">Find the Nick</div><h2>Quick versions</h2><p>Two more nick games with simple rules.</p></div>
     <ShotSelectionGames games={NICK_QUICK_GAMES} tag="Find the Nick · Quick version" onAdd={onAdd} compact/>
+    {openReadChoose&&<div className="gameCard"><div className="categoryTag">Also in this series</div><h2>Read &amp; Choose</h2><p>Earn the Attack and Buy Time: the right shot depends on where the opponent is and how much time there is.</p><div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openReadChoose}>Open Read &amp; Choose →</button></div></div>}
   </>;
 }
 const SS_EXISTING=[
@@ -11501,7 +11507,7 @@ function ShotSelectionGuide({setScreen,setSession}){
         </div>)}
       </section>
       <section className="ltadSec" id={NICK_ANCHOR}><h2>Finding the nick: what the research says</h2>
-        <NickResearch setScreen={setScreen} openLib={()=>open('shotselection')}/>
+        <NickResearch setScreen={setScreen} openLib={()=>open('findthenick')}/>
         <h3>Find the Nick: quick versions</h3>
         <p>Two more nick games with simple rules. The full versions of Nick or Near, Earn the Nick and Nick Strip, with settings, are in the Game Library.</p>
         <ShotSelectionGames games={NICK_QUICK_GAMES} tag="Find the Nick · Quick version" onAdd={setSession?add:null} compact/>
@@ -20490,7 +20496,9 @@ const GAME_LIBRARY=[
   {id:'classic',label:'Classic Games',category:'Classic Constrained',groups:['technique'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ClassicConditionedBuilder key="classic-engine" onAddToSession={addAndGo} onOpenServer={()=>setActiveClassId('serverconstraint')}/>},
   {id:'shotselection',label:'Read & Choose (Shot Selection)',category:'Shot Selection',groups:['perception','pressure'],
-   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionLibrary key="shot-selection" onAdd={addAndGo} openGuide={()=>setScreen('shotSelection')} openNick={()=>{try{window.__ssAnchor=NICK_ANCHOR;}catch{}setScreen('shotSelection');}}/>},
+   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionLibrary key="shot-selection" onAdd={addAndGo} openGuide={()=>setScreen('shotSelection')} openNickLib={()=>setActiveClassId('findthenick')}/>},
+  {id:'findthenick',label:'Find the Nick',category:'Find the Nick',groups:['perception','technique'],
+   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><FindTheNickLibrary key="find-the-nick" onAdd={addAndGo} openNick={()=>{try{window.__ssAnchor=NICK_ANCHOR;}catch{}setScreen('shotSelection');}} openReadChoose={()=>setActiveClassId('shotselection')}/>},
   {id:'matchplayscorer',label:'Matchplay Scorer',category:'Matchplay',groups:['formats','tools'],
    render:()=><MatchplayScorer key="matchplay-scorer"/>},
   {id:'serverconstraint',label:'Server Constraint Games',category:'Server Constraint',groups:['technique','formats'],
@@ -27951,6 +27959,7 @@ const AREA_PAGES={
       {lib:'technical',title:'Technical games and technical constraints',sub:'Diagnostic games and constraints that bring a technical point into the rally.'},
       {screen:'shots',title:'Shots',sub:'Each shot: what it is for and how to read it.'},
       {screen:'analogies',title:'Analogy Library',sub:'External-focus cues for each shot.'},
+      {lib:'findthenick',title:'Find the Nick',sub:'Games that reward the path to the nick: low and into the side wall.'},
       {screen:'differential',title:'Differential Learning',sub:'Variation on purpose: change the task every repetition.'},
       {screen:'rallyBand',title:'Rally Band',sub:'Shots in the band, counted.'},
       {screen:'trafficLight',title:'Traffic Light Zones',sub:'Front-wall height bands and the purpose of each.'},
@@ -27959,7 +27968,8 @@ const AREA_PAGES={
     intro:'Reading the situation and choosing: where the opponent is, where the player is, and how much time there is.',
     items:[
       {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'Four questions, four intentions, and the games that train them.'},
-      {lib:'shotselection',title:'Read & Choose',sub:'Earn the Attack, Buy Time and Find the Nick, with settings.'},
+      {lib:'shotselection',title:'Read & Choose',sub:'Earn the Attack and Buy Time, with settings.'},
+      {lib:'findthenick',title:'Find the Nick',sub:'Five games for the nick: the path, the choice, and when to go for it.'},
       {lib:'tacticalIntentions',title:'Pattern Lab',sub:'Patterns of play reframed through Checkerboard zones and constraints.'},
       {lib:'tacticalpressure',title:'Tactical Pressure (Poached Egg)',sub:'Where the ball is struck sets the intention.'},
       {lib:'courtgeometry',title:'Court Geometry',sub:'Change the shape of the court; the play reorganises around it.'},
@@ -28691,7 +28701,7 @@ const SEARCH_DESTINATIONS=[
   {label:'Ghosting',sub:'Coach tools \u00b7 movement without the ball',kw:'ghosting movement footwork without ball solo',screen:'ghosting'},
   {label:'Rally Band',sub:'Coach tools \u00b7 shots in the band',kw:'rally band band count height consistency',screen:'rallyBand'},
   {label:'Shot Selection: Teach the Read',sub:'Coach education \u00b7 four questions, four intentions, suggested games',kw:'shot selection decision making choice read the game what shot when attack recover buy time pressure finish affordances earn the attack',screen:'shotSelection'},
-  {label:'Find the Nick',sub:'Game Library \u00b7 nick games, full versions with settings',kw:'nick nick shot kill winner finish roll rolling nick strip earn the nick near targets',screen:'games',classId:'shotselection'},
+  {label:'Find the Nick',sub:'Game Library \u00b7 nick games, full versions with settings',kw:'nick nick shot kill winner finish roll rolling nick strip earn the nick near targets',screen:'games',classId:'findthenick'},
   {label:'Finding the nick: what the research says',sub:'Coach education \u00b7 Shot Selection guide',kw:'nick research literature physics roll rolling kill winner tournament of champions find the nick',screen:'shotSelection',ssAnchor:'ss-nick'},
   {label:'Show it, then grow it',sub:'Coach education \u00b7 flow or consequence, by level and season',kw:'show it grow it flow consequence negative scoring forfeit rally hard consequence loose accurate season off-season mid-cycle competition',screen:'ltad',ltadAnchor:'ltad-show-grow'},
   {label:'Start Here',sub:'Coach education \u00b7 what Checkerboard Squash is for',kw:'start here purpose principles what is checkerboard for introduction new coach',screen:'purpose'},
@@ -28801,7 +28811,7 @@ function buildSearchIndex(){
   pushGames(typeof TACTICAL_INTENTION_GAMES!=='undefined'&&TACTICAL_INTENTION_GAMES,'Tactical Intentions',{screen:'tacticalIntentions'});
   pushGames(typeof PATTERN_LAB_READY_GAMES!=='undefined'&&PATTERN_LAB_READY_GAMES,'Pattern Lab',{screen:'tacticalIntentions'});
   pushGames(typeof TP_GAMES!=='undefined'&&TP_GAMES,'Tactical Pressure',{screen:'games',classId:'tacticalpressure'});
-  pushGames(typeof NICK_LIB_GAMES!=='undefined'&&NICK_LIB_GAMES,'Find the Nick',{screen:'games',classId:'shotselection'});
+  pushGames(typeof NICK_LIB_GAMES!=='undefined'&&NICK_LIB_GAMES,'Find the Nick',{screen:'games',classId:'findthenick'});
   pushGames(typeof NICK_QUICK_GAMES!=='undefined'&&NICK_QUICK_GAMES,'Find the Nick \u00b7 Quick version',{screen:'shotSelection',ssAnchor:'ss-nick'});
   pushGames(typeof DISRUPTION_ROTATIONS!=='undefined'&&DISRUPTION_ROTATIONS,'Disruption Rotations',{screen:'games',classId:'rotations'});
   const libCat={};try{GAME_LIBRARY.forEach(e=>{if(!e.route)libCat[e.category]=e.id;});}catch{}
