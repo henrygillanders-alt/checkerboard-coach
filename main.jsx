@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v982 Ladder Links 2';
+const APP_VERSION='v985 Development Areas';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -4745,7 +4745,7 @@ function WhyCLAScreen({setScreen}){
       {t:'p',v:'Lee et al. (2014) compared prescriptive technical instruction with a single analogy for the novice forehand. After training, the prescriptive group\u2019s movements had collapsed to 3 clusters; the analogy group had expanded to 8 — more diverse, more adaptable solutions to the same problem.'},
       {t:'p',v:'The same function achieved by different combinations of parts is biological degeneracy — and it is the goal, not a fault.'},
       {t:'beat',v:'One image. Zero body parts. Never translate the analogy back into joint positions.'},
-      {t:'p',v:'The Analogy Library (Home → More Stuff) carries the squash starter set.'},
+      {t:'p',v:'The Analogy Library (Coach Education → Analogy Library, or the Technical area) carries the squash starter set.'},
     ]},
     {id:'d3-credibility',title:'Source Credibility — The Standard for Every Citation',blocks:[
       {t:'p',v:'Eaton\u2019s (2018) hierarchy is the internal standard for anything cited in this app.'},
@@ -6892,6 +6892,10 @@ return <div className="homeGrid homeGridV99h52">
 .playerPlansHomeCard{border:1px solid #6fae8b !important;background:#0d1722 !important;}
 .playerPlansHomeCard h2{color:#eaf4fb !important;}
 .moreStuffCard{border:1px dashed #3f6a93 !important;background:#0c1826 !important;}
+.homeAreaRow{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.homeAreaRow .homeAreaTile{min-height:0;padding:16px 10px}
+.homeAreaRow .homeAreaTile h2{margin:0;font-size:1.25rem}
+@media (max-width:700px){.homeAreaRow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .moreStuffCard h2{color:#9cc4ec !important;}
 .moreSectionLabel{grid-column:1/-1;color:#7f9bb5;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin:14px 4px 2px}
 ${homeGradedTileCss()}`}</style>
@@ -6902,9 +6906,10 @@ ${homeGradedTileCss()}`}</style>
         <strong>COACH EDUCATION</strong>
         <p>Start Here · Why CLA? · RLD · The Athlete Pathway · Periodisation · and more</p>
       </button>
+      <div className="homeAreaRow">{AREA_ORDER.map(k=><button key={k} type="button" className="homeCard homeTitleOnly homeAreaTile" style={{borderTop:'4px solid '+AREA_PAGES[k].color}} onClick={()=>setScreen(k)}><h2>{AREA_PAGES[k].title}</h2></button>)}</div>
 
       {}
-      <button className="tile green homeTitleOnly" onClick={()=>setScreen('players')}><h2>Players</h2><span className="homeTileSubtitle">Register · development · breakthroughs · mental performance</span></button>
+      <button className="tile green homeTitleOnly" onClick={()=>setScreen('players')}><h2>Players</h2><span className="homeTileSubtitle">Register · development · breakthroughs</span></button>
       <button className="homeCard checkerboardHomeCard homeTitleOnly" onClick={()=>setScreen('checkerboard')}><h2>Checkerboard</h2><span className="homeTileSubtitle">Flagship challenge protocol · allocate per player</span></button>
       <button className="homeCard gamesLibraryHomeCard homeTitleOnly" onClick={()=>setScreen('gamesLibrary')}><h2>Games Library</h2><span className="homeTileSubtitle">Every game in one place</span></button>
       <button className="tile blue homeTitleOnly" onClick={()=>setScreen('sessions')}><h2>Sessions</h2><span className="homeTileSubtitle">Build and run a session · Plug & Play · warm-ups</span></button>
@@ -8438,7 +8443,7 @@ const CCFF_LINES={'Service line':'Play above the line: every shot must hit the f
 const CCFF_LINE_KEYS=Object.keys(CCFF_LINES);
 const CCFF_ONSIDE_STEPS=['1','2','3','4','5'];
 const CCFF_OFFSIDE_PRICE={'Lose the rally':'you lose the rally','Opponent +1':'your opponent scores +1','Opponent +2':'your opponent scores +2','Minus 1':'you lose 1 point'};
-const CCFF_DEFAULTS={trTurn:'90 seconds',pdLine:'Service line',pdWidth:'Any width',pdSide:'Right side',rdMin:4,rdRally:1,abSide:'Right side',abBonus:3,abKillBonus:3,abKillWin:6,abPdWin:6,abCross:1,abDrop:3,abKill:'In the service box',abRally:1,corWidth:'Medium',corBonus:1,corRally:1,corInt:1,nbwBonus:1,tzRally:1,tzSize:'Large',tzGo:'No',pdRally:1,pdMiss:'Lose the rally',pdWho:'Both players',pdOrder:'Ordered',pdAbove:'Second bounce behind the short line',pdMixTest:'First bounce behind the short line',pkMixTest:'In front of the short line',pdBonusTest:'First bounce behind the service box',pkBonusTest:'In front of the short line',pdBonus:1,pkBonus:1,pdBank:'Every one',pdWin:2,pkWin:2,pdDok:1,pdDokWin:2,rtaRally:1,rtaBonus:2,rtaAfter:'Drives only',onStep:'1',onNoVolley:'No',onRally:1,onOff:'Lose the rally',onX:1,onXwin:3,onSwin:3,xwin:6,lineW:'Service line',punish:6,volleyExtra:3,lineP:'Service line',lineT:'Service line',lineF:'Service line',lineL:'Service line',toll:1,lunge1:1,lunge2:2,lunge3:3,functional:2,licence:2,window:2,giftWin:3};
+const CCFF_DEFAULTS={ssShots:'Drop, kill, boast or volley to the front',ssTrigger:'Opponent behind the striker or off the T Zone',ssRally:1,ssBonus:1,ssUnearned:'Minus 1, play on',ssWho:'Both players',ssToast:'Corners (1/1, 2/2, 3/3, 4/4) or tight to the wall',ssRecover:'Back in the T Zone before the opponent strikes',ssRecBonus:1,ssFail:'Minus 1, play on',ssWho2:'Both players',ssRally2:1,trTurn:'90 seconds',pdLine:'Service line',pdWidth:'Any width',pdSide:'Right side',rdMin:4,rdRally:1,abSide:'Right side',abBonus:3,abKillBonus:3,abKillWin:6,abPdWin:6,abCross:1,abDrop:3,abKill:'In the service box',abRally:1,corWidth:'Medium',corBonus:1,corRally:1,corInt:1,nbwBonus:1,tzRally:1,tzSize:'Large',tzGo:'No',pdRally:1,pdMiss:'Lose the rally',pdWho:'Both players',pdOrder:'Ordered',pdAbove:'Second bounce behind the short line',pdMixTest:'First bounce behind the short line',pkMixTest:'In front of the short line',pdBonusTest:'First bounce behind the service box',pkBonusTest:'In front of the short line',pdBonus:1,pkBonus:1,pdBank:'Every one',pdWin:2,pkWin:2,pdDok:1,pdDokWin:2,rtaRally:1,rtaBonus:2,rtaAfter:'Drives only',onStep:'1',onNoVolley:'No',onRally:1,onOff:'Lose the rally',onX:1,onXwin:3,onSwin:3,xwin:6,lineW:'Service line',punish:6,volleyExtra:3,lineP:'Service line',lineT:'Service line',lineF:'Service line',lineL:'Service line',toll:1,lunge1:1,lunge2:2,lunge3:3,functional:2,licence:2,window:2,giftWin:3};
 const CCFF_GAMES=[
     {id:'ccff-winner',key:'winner',title:'1 · Crosscourt Winner',rld:3,tag:'Try the crosscourt — no risk',
      from:'Players try crosscourts freely: a crosscourt winner earns a big bonus, and one that fails costs nothing beyond the rally. Above the line, winners are hard, so only a functional crosscourt — wide, deep, past the opponent — pays. Bringing the line down makes winners easier and asks more of the crosscourt.',
@@ -11257,6 +11262,47 @@ const SS_NEW_GAMES=[
    coach:'Ask: how much time did you have? Where were you on the egg? Did that shot get you back to the T?',
    player:'1. Rushed on the toast? Buy time.\n2. Hit high and deep. Get back to the T.\n3. Back on the T in time: bonus point.\n4. Failed winner from the toast: minus 1, play on.'},
 ];
+/* v983 (coach, 30 Dec 12:28): "The two new games should be in library with the usual customisations. Leave them in this place also as a quick version with simple rules."
+   Full versions use the shared family page (CrossCourtFriendOrFoeFamily): settings, Coach Help, Add to Session. */
+const SS_TRIGGER_TXT={'Opponent behind the striker or off the T Zone':'the opponent is behind the striker or off the T Zone at contact','Opponent behind the striker':'the opponent is behind the striker at contact','Opponent off the T Zone':'the opponent is off the T Zone at contact'};
+const SS_PENALTY_TXT=(x,what)=>x==='Rally lost'?`${what} loses the rally.`:x==='Minus 2, play on'?`${what} costs 2 points and the rally carries on.`:x==='No penalty'?`${what} earns nothing.`:`${what} costs 1 point and the rally carries on.`;
+const SS_WHO_TXT=v=>v.ssWho==='Player A only'?'Player A carries the rule; Player B plays normally. ':'';
+const SS_LIB_GAMES=[
+  {id:'ss-earn-attack',title:'Earn the Attack',rld:4,duration:10,boastRule:false,format:'Read & Choose — when to attack',
+   tag:'An attacking shot only counts when the opponent is behind or off the T',
+   from:'Attack becomes a reading of the opponent and the time available, not a shot decided before the ball arrives. Players learn that the drop is right when the opponent is behind them, not because it is their favourite shot. With the opponent on the T and in front, the shot to play is length.',
+   rule:v=>`${SS_WHO_TXT(v)}Play normal rallies. An attacking shot (${(v.ssShots||'drop, kill, boast or volley to the front').toLowerCase()}) only counts when ${SS_TRIGGER_TXT[v.ssTrigger]||SS_TRIGGER_TXT['Opponent behind the striker or off the T Zone']}. ${SS_PENALTY_TXT(v.ssUnearned,'An unearned attack')} With the opponent on the T and in front, play length.`,
+   score:v=>`Win the rally: +${v.ssRally||1}. Winner from an earned attack: +${v.ssBonus} bonus. ${SS_PENALTY_TXT(v.ssUnearned,'An unearned attack')}`,
+   anti:'Self-officiating: the opponent calls “not earned” when they were on the T and in front at contact. If the players disagree, play a let.',
+   coach:'After the rally ask: where was the opponent when you attacked? How much time did you have? What else could you have played? Start with flow (minus 1, play on); use “Rally lost” for higher-level players when the point needs making.',
+   focus:'Look before you attack: behind you or off the T?',
+   layers:['Decision Making','Shot Selection','Attacking Conversion'],
+   stepper:[{k:'ssShots',label:'Attacking shots',type:'select',options:['Drop, kill, boast or volley to the front','Drop or kill only','Any shot in front of the short line']},
+     {k:'ssTrigger',label:'Attack is earned when',type:'select',options:['Opponent behind the striker or off the T Zone','Opponent behind the striker','Opponent off the T Zone']},
+     {k:'ssRally',label:'Rally win',min:1,max:3,sign:'+'},{k:'ssBonus',label:'Earned winner bonus',min:0,max:3,sign:'+'},
+     {k:'ssUnearned',label:'Unearned attack',type:'select',options:['Minus 1, play on','Minus 2, play on','Rally lost']},
+     {k:'ssWho',label:'Who carries it',type:'select',options:['Both players','Player A only']}]},
+  {id:'ss-buy-time',title:'Buy Time',rld:4,duration:10,boastRule:false,format:'Read & Choose — when to recover',
+   tag:'Rushed on the toast: a recovery shot that gets you back to the T scores a bonus',
+   from:'Under time pressure elite players narrow their choices and use a high, deep shot to recover the T (Vučković et al., 2013). Rewarding the recovery shot gives buying time real value, instead of gambling on a winner from a bad position.',
+   rule:v=>`${SS_WHO_TXT({ssWho:v.ssWho2})}Play normal rallies. When a player is rushed or stretched on the toast (${(v.ssToast||'corners or tight to the wall').replace(/^./,c=>c.toLowerCase())}), a recovery shot that ${v.ssRecover==='Lands behind the service box'?'lands behind the service box':v.ssRecover==='Above the service line, landing behind the short line'?'goes above the service line and lands behind the short line':'gets them back to the T Zone before the opponent strikes'} scores a bonus: high and deep, often the crosscourt lob. ${SS_PENALTY_TXT(v.ssFail,'A winner attempted from the toast that fails')}`,
+   score:v=>`Win the rally: +${v.ssRally2||1}. Recovery shot from the toast: +${v.ssRecBonus} bonus. ${SS_PENALTY_TXT(v.ssFail,'A failed winner from the toast')}`,
+   anti:'The striker calls “buy” as they hit, so the bonus can’t be claimed after the rally. The opponent says whether the striker was back in the T Zone in time.',
+   coach:'Ask: how much time did you have? Where were you on the egg? Did that shot get you back to the T? Players who never call “buy” are going for winners from the toast: ask what the ball gave them.',
+   focus:'Rushed on the toast? Buy time, then reset.',
+   layers:['Decision Making','Shot Selection','Recovery'],
+   stepper:[{k:'ssToast',label:'Toast',type:'select',options:['Corners (1/1, 2/2, 3/3, 4/4) or tight to the wall','Back corners only (3/3, 4/4)','Any corner (1/1, 2/2, 3/3, 4/4)']},
+     {k:'ssRecover',label:'Recovery shot counts when',type:'select',options:['Back in the T Zone before the opponent strikes','Lands behind the service box','Above the service line, landing behind the short line']},
+     {k:'ssRally2',label:'Rally win',min:1,max:3,sign:'+'},{k:'ssRecBonus',label:'Recovery bonus',min:0,max:3,sign:'+'},
+     {k:'ssFail',label:'Failed winner from the toast',type:'select',options:['Minus 1, play on','Minus 2, play on','Rally lost','No penalty']},
+     {k:'ssWho2',label:'Who carries it',type:'select',options:['Both players','Player A only']}]},
+];
+function ShotSelectionLibrary({onAdd,openGuide}){
+  return <CrossCourtFriendOrFoeFamily onAdd={onAdd} games={SS_LIB_GAMES} category="Shot Selection" showReset
+    intro={<div className="gameCard"><div className="categoryTag">Shot Selection</div><h2>Read &amp; Choose</h2>
+      <p>Games where the right shot depends on the situation: where the opponent is, where the player is, how much time there is, and what the last ball gave. Values below are starting defaults; set them for your group.</p>
+      {openGuide&&<div className="buttonRow"><button type="button" className="secondaryBtn" onClick={openGuide}>Read the coach guide: Shot selection →</button></div>}</div>}/>;
+}
 const SS_EXISTING=[
   {intent:'Recover',cls:'atl',name:'ATL / BTL',why:'The attack-versus-defence frame: the defender buys time with height while the attacker builds and finishes low.'},
   {intent:'Recover',cls:'tacticalpressure',name:'Tactical Pressure (Poached Egg)',why:'Where the ball is struck sets the intention: toast = defend or counter, egg white = pressure, yolk = attack.'},
@@ -11279,7 +11325,7 @@ function ShotSelectionGames({onAdd,onOpenGuide,compact}){
     {!compact&&<div className="libraryStageIntro"><h2>Shot Selection — Read &amp; Choose</h2><p>Games where the right shot depends on the situation: where the opponent is, where the player is, how much time there is, and what the last ball gave.</p>
       {onOpenGuide&&<button type="button" className="secondaryBtn" onClick={onOpenGuide}>Read the coach guide: Shot selection →</button>}</div>}
     {SS_NEW_GAMES.map(g=><div key={g.id} className="gameCard">
-      <div className="categoryTag">Shot Selection · New</div>
+      <div className="categoryTag">Shot Selection · Quick version</div>
       <h3 style={{margin:'2px 0 6px'}}>{g.title}</h3>
       <div style={{margin:'0 0 6px'}}><RLDBadge level={g.rld}/></div>
       <p style={{margin:'0 0 6px'}}><strong>Task:</strong> {g.task}</p>
@@ -11337,10 +11383,11 @@ function ShotSelectionGuide({setScreen,setSession}){
         <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>{try{window.__ltadAnchor=RALLY_LENGTH_ANCHOR;}catch{}setScreen('ltad');}}>Make rallies long enough to learn from →</button></div>
       </section>
       <section className="ltadSec"><h2>Suggested games</h2>
-        <h3>New: Read &amp; Choose</h3>
-        <p>Two games where the right shot changes rally by rally with the situation. Play them separately, or together.</p>
+        <h3>Read &amp; Choose: quick versions</h3>
+        <p>Two games where the right shot changes rally by rally with the situation, with simple rules. Play them separately, or together. The full versions, with settings, are in the Game Library.</p>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>open('shotselection')}>Read &amp; Choose: full versions in the Game Library →</button></div>
         <ShotSelectionGames onAdd={setSession?add:null} compact/>
-        <h3>Games already in the app</h3>
+        <h3>More games that train the read</h3>
         {intents.map(it=><div key={it}>
           <p style={{margin:'12px 0 4px'}}><strong>{it}</strong></p>
           <ul>{SS_EXISTING.filter(x=>x.intent===it).map(x=><li key={x.cls+x.name}><button type="button" className="secondaryBtn" style={{padding:'3px 10px',marginRight:8}} onClick={()=>open(x.cls)}>{x.name} →</button>{x.why}</li>)}</ul>
@@ -20326,8 +20373,8 @@ const GAME_LIBRARY=[
   {id:'serveReturn',label:'Serve & Return',category:'Serve & Return',groups:['technique'],route:'serveReturn'},
   {id:'classic',label:'Classic Games',category:'Classic Constrained',groups:['technique'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ClassicConditionedBuilder key="classic-engine" onAddToSession={addAndGo} onOpenServer={()=>setActiveClassId('serverconstraint')}/>},
-  {id:'shotselection',label:'Shot Selection — Read & Choose',category:'Shot Selection',groups:['perception','pressure'],
-   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionGames key="shot-selection" onAdd={addAndGo} onOpenGuide={()=>setScreen('shotSelection')}/>},
+  {id:'shotselection',label:'Read & Choose (Shot Selection)',category:'Shot Selection',groups:['perception','pressure'],
+   render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionLibrary key="shot-selection" onAdd={addAndGo} openGuide={()=>setScreen('shotSelection')}/>},
   {id:'matchplayscorer',label:'Matchplay Scorer',category:'Matchplay',groups:['formats','tools'],
    render:()=><MatchplayScorer key="matchplay-scorer"/>},
   {id:'serverconstraint',label:'Server Constraint Games',category:'Server Constraint',groups:['technique','formats'],
@@ -27741,16 +27788,98 @@ const HUB_PAGES={
     {screen:'technical',title:'Universal Modifier Engine',sub:'Game logic, constraints, scoring and handicaps for any game.'},
     {screen:'constraints',title:'Game Constraints',sub:'The constraint library.'},
     {screen:'customLibrary',title:'My Constraints',sub:'Add your own and share them with the team.'},
+    {screen:'differential',title:'Differential Learning',sub:'Variation on purpose: change the task every repetition.'},
+    {screen:'ghosting',title:'Ghosting',sub:'Movement without the ball: when it helps.'},
+    {screen:'rallyBand',title:'Rally Band',sub:'Shots in the band, counted.'},
+    {screen:'pressure',title:'Physical Pressure',sub:'Loading the body inside the game.'},
     {screen:'shots',title:'Shots',sub:'Each shot: what it is for and how to read it.'},
     {screen:'coachSuggestions',title:'Suggestions',sub:'Ideas from players and coaches to improve games and activities.'}]}
 };
 /* Shortcuts shown at the top of the main screens for modules that moved there from More Stuff. */
 const HUB_STRIPS={
-  players:[{screen:'breakthrough',title:'Breakthrough Log'},{screen:'mentalSkills',title:'Mental Performance'}],
+  /* v985: Players row removed; Mental Performance and Breakthrough Log are under the Mental area tile. */
   sessions:[{screen:'plugPlay',title:'Plug & Play'},{screen:'warmUp',title:'Warm Up Activities'}],
-  gamesLibrary:[{screen:'tacticalIntentions',title:'Pattern Lab'},{screen:'differential',title:'Differential Learning'},{screen:'ghosting',title:'Ghosting'},{screen:'rallyBand',title:'Rally Band'},{screen:'pressure',title:'Physical Pressure'},{screen:'soloPractice',title:'Unopposed Practice'},{screen:'games',libClass:'crosscourtfof',title:'Cross Court Friend or Foe'}],
+  /* v984 (coach, 30 Dec 12:34: "remove these boxes from here, it looks very cluttered"): no "Also here" row on the Games Library.
+     Pattern Lab and Cross Court Friend or Foe are in the library list; Unopposed Practice is in Coach Education;
+     Differential Learning, Ghosting, Rally Band and Physical Pressure moved to Coach Tools and search. */
   competition:[{screen:'peakWeek',title:'Peak Week'}]
 };
+/* v985 Player development areas (coach, 30 Dec 13:32–13:43): "mental skills with its own tile on home page along with other major areas like technical and tactical" → "Physical also" →
+   "Technical should also have unopposed practice included, as the limitations of this type of practice with reference to technical development need to be addressed" →
+   "useful in early stages to provide a player with a basic tool to use in the rally. For advanced players it can be counter-productive and its use should be carefully considered if advancing in playing the game is the objective."
+   One page component for all four areas; every item opens where it already lives (a screen or a Game Library class). */
+const AREA_PAGES={
+  technicalArea:{title:'Technical',color:'#58b5d8',
+    intro:'Technique is the player’s own solution to a task. It grows inside games that ask for it, under the information and pressure of a rally.',
+    items:[
+      {lib:'technical',title:'Technical games and technical constraints',sub:'Diagnostic games and constraints that bring a technical point into the rally.'},
+      {screen:'shots',title:'Shots',sub:'Each shot: what it is for and how to read it.'},
+      {screen:'analogies',title:'Analogy Library',sub:'External-focus cues for each shot.'},
+      {screen:'differential',title:'Differential Learning',sub:'Variation on purpose: change the task every repetition.'},
+      {screen:'rallyBand',title:'Rally Band',sub:'Shots in the band, counted.'},
+      {screen:'trafficLight',title:'Traffic Light Zones',sub:'Front-wall height bands and the purpose of each.'},
+      {screen:'learningToIntercept',title:'Learning to Intercept',sub:'Meeting the ball: timing and interception.'}]},
+  tacticalArea:{title:'Tactical',color:'#c9a14a',
+    intro:'Reading the situation and choosing: where the opponent is, where the player is, and how much time there is.',
+    items:[
+      {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'Four questions, four intentions, and the games that train them.'},
+      {lib:'shotselection',title:'Read & Choose',sub:'Earn the Attack and Buy Time, with settings.'},
+      {lib:'tacticalIntentions',title:'Pattern Lab',sub:'Patterns of play reframed through Checkerboard zones and constraints.'},
+      {lib:'tacticalpressure',title:'Tactical Pressure (Poached Egg)',sub:'Where the ball is struck sets the intention.'},
+      {lib:'courtgeometry',title:'Court Geometry',sub:'Change the shape of the court; the play reorganises around it.'},
+      {lib:'timespacelab',title:'Time & Space Lab',sub:'How much time and space each ball gives, and what that allows.'},
+      {screen:'perception',title:'Perception',sub:'Reading the game: what players see, and when.'},
+      {lib:'readtheattack',title:'Read the Attack',sub:'Reading the opponent’s shot before it is struck.'},
+      {lib:'onsideoffside',title:'Onside Offside',sub:'The opponent’s feet decide the shot.'}]},
+  physicalArea:{title:'Physical',color:'#6fae8b',
+    intro:'Movement and fitness built inside the game, where the ball sets the demand.',
+    items:[
+      {lib:'movementlab',title:'Movement Lab',sub:'Movement games where the ball and the opponent set the move.'},
+      {screen:'pressure',title:'Physical Pressure',sub:'Loading the body inside the game.'},
+      {screen:'ghosting',title:'Ghosting',sub:'Builds fitness, not footwork: see Unopposed Practice.'},
+      {lib:'doubleBounce',title:'Double Bounce',sub:'Longer rallies, more physical load.'},
+      {screen:'periodisation',title:'Periodisation',sub:'Planning weeks and sessions around what the player is learning.'},
+      {screen:'peakWeek',title:'Peak Week',sub:'The week before competition.'}]},
+  mentalArea:{title:'Mental',color:'#b48ad8',
+    intro:'Composure, attention and decisions under pressure, trained in games that bring the pressure on.',
+    items:[
+      {screen:'mentalSkills',title:'Mental Performance',sub:'The animal profiles and mental skills.'},
+      {screen:'breakthrough',title:'Breakthrough Log',sub:'Moments when something clicked, recorded per player.'},
+      {lib:'patienceurgency',title:'Patience → Urgency',sub:'When to build and when to strike, against the clock.'},
+      {lib:'presscall',title:'Press Call',sub:'Call “Press” at the moment of advantage, then commit and finish.'},
+      {lib:'readtheconstraint',title:'Read the Constraint',sub:'Spot what the opponent can and can’t do.'},
+      {screen:'blindTargetScore',title:'Poker',sub:'Decisions with incomplete information.'},
+      {lib:'shotclock',title:'Shot Clock',sub:'Time pressure on every rally.'}]},
+};
+const AREA_ORDER=['technicalArea','tacticalArea','physicalArea','mentalArea'];
+function AreaPage({area,setScreen}){
+  const A=AREA_PAGES[area];if(!A)return null;
+  const open=it=>{if(it.lib){try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,it.lib);}catch(e){}setScreen('games');}else setScreen(it.screen);};
+  return <div className="page ltadPage areaPage"><style>{LTAD_CSS+`.areaItem{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:#0c141d;border:1px solid #223044;border-left:4px solid ${A.color};border-radius:10px;padding:12px 14px;margin:0 0 10px;color:#dde7ef;cursor:pointer;font:inherit}
+.areaItem strong{display:block;color:#eaf4fb;font-size:1.08rem;margin-bottom:2px}.areaItem span{color:#9fb1c2;font-size:.98rem;line-height:1.45}
+.areaNav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}`}</style>
+    <div className="pageTop"><div><h1>{A.title}</h1><p className="mutedText">Player development area</p></div><button className="secondaryBtn" onClick={()=>setScreen('home')}>Home</button></div>
+    <div className="ltadCol">
+      <div className="areaNav">{AREA_ORDER.filter(k=>k!==area).map(k=><button key={k} type="button" className="secondaryBtn" style={{padding:'5px 12px'}} onClick={()=>setScreen(k)}>{AREA_PAGES[k].title} →</button>)}</div>
+      <section className="ltadSec" style={{borderTop:`3px solid ${A.color}`}}>
+        <p className="ltadQ">Every game trains all four. These are the games and tools where this one leads.</p>
+        <p>{A.intro}</p>
+      </section>
+      {area==='technicalArea'&&<section className="ltadSec areaSolo"><h2>Unopposed practice: what it can and can’t do</h2>
+        <ul>
+          <li><strong>Early stages:</strong> solo hitting is useful here. It gives a player a basic tool, such as a length or a drop they can rely on, to take into the rally.</li>
+          <li><strong>Advanced players:</strong> it can be counter-productive. There’s no opponent, no decision and no pressure, so a stroke grooved alone often breaks down in a match, and repetition can lock in a pattern that doesn’t adapt. If the aim is to improve at playing the game, consider its use carefully.</li>
+          <li><strong>On court alone:</strong> the unopposed rally is the better option. The player plays a continuous rally against themselves and chooses every shot, so movement and hitting stay together. Then bring the technique back into a game.</li>
+        </ul>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>setScreen('soloPractice')}>Full page: Unopposed Practice →</button></div>
+      </section>}
+      <section className="ltadSec"><h2>Games and tools</h2>
+        {A.items.map(it=><button key={it.title} type="button" className="areaItem" onClick={()=>open(it)}><div><strong>{it.title} →</strong><span>{it.sub}</span></div></button>)}
+      </section>
+    </div>
+  </div>;
+}
+
 function HubStrip({which,setScreen}){
   const items=HUB_STRIPS[which]||[];if(!items.length)return null;
   return <div style={{maxWidth:1200,margin:'12px auto 0',padding:'0 16px',display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
@@ -28398,6 +28527,14 @@ function PokerGameRunner({game,deck,setDeck,deckRange,mult,setMult,mirror,setMir
 
 const SEARCH_DESTINATIONS=[
   {label:'Home',sub:'Main menu',kw:'home start',screen:'home'},
+  {label:'Technical',sub:'Player development area \u00b7 technique, shots, unopposed practice',kw:'technical technique shots analogy stroke solo practice unopposed area',screen:'technicalArea'},
+  {label:'Tactical',sub:'Player development area \u00b7 reading and choosing',kw:'tactical tactics shot selection read pattern pressure area',screen:'tacticalArea'},
+  {label:'Physical',sub:'Player development area \u00b7 movement and fitness',kw:'physical fitness movement ghosting pressure periodisation area',screen:'physicalArea'},
+  {label:'Mental',sub:'Player development area \u00b7 composure and decisions under pressure',kw:'mental psychology composure pressure skills animal profiles area',screen:'mentalArea'},
+  {label:'Mental Performance',sub:'Mental area \u00b7 animal profiles and mental skills',kw:'mental performance skills animal profiles eagle psychology',screen:'mentalSkills'},
+  {label:'Differential Learning',sub:'Coach tools \u00b7 variation on purpose',kw:'differential learning variation noise schöllhorn change every repetition',screen:'differential'},
+  {label:'Ghosting',sub:'Coach tools \u00b7 movement without the ball',kw:'ghosting movement footwork without ball solo',screen:'ghosting'},
+  {label:'Rally Band',sub:'Coach tools \u00b7 shots in the band',kw:'rally band band count height consistency',screen:'rallyBand'},
   {label:'Shot Selection: Teach the Read',sub:'Coach education \u00b7 four questions, four intentions, suggested games',kw:'shot selection decision making choice read the game what shot when attack recover buy time pressure finish affordances earn the attack',screen:'shotSelection'},
   {label:'Start Here',sub:'Coach education \u00b7 what Checkerboard Squash is for',kw:'start here purpose principles what is checkerboard for introduction new coach',screen:'purpose'},
   {label:'Why CLA?',sub:'Coach education \u00b7 origins, principles, the science',kw:'why cla constraints led approach science origins bernstein gibson ecological dynamics',screen:'whyCLA'},
@@ -33244,7 +33381,7 @@ body .sessionActionButtons .secondaryBtn,body .sessionActionButtons .primaryBtn~
       {screen==='paradigms'&&<CoachingParadigms setScreen={go}/>}
       {screen==='coachEducation'&&<CoachEducationHub setScreen={go}/>}
       {HUB_PAGES[screen]&&<ReadingHub {...HUB_PAGES[screen]} setScreen={go}/>}
-      {screen==='ltad'&&<LTADModule setScreen={go}/>}{screen==='shotSelection'&&<ShotSelectionGuide setScreen={go} setSession={setSession}/>}
+      {screen==='ltad'&&<LTADModule setScreen={go}/>}{AREA_PAGES[screen]&&<AreaPage area={screen} setScreen={go}/>}{screen==='shotSelection'&&<ShotSelectionGuide setScreen={go} setSession={setSession}/>}
       {screen==='periodisation'&&<PeriodisationModule setScreen={go}/>}
       {screen==='parents'&&<ParentEducation setScreen={go}/>}
       {screen==='creditLearning'&&<CreditForLearningScreen setScreen={go}/>}
