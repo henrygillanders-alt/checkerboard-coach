@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v985 Development Areas';
+const APP_VERSION='v987 Pillars or Cake';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -6893,8 +6893,10 @@ return <div className="homeGrid homeGridV99h52">
 .playerPlansHomeCard h2{color:#eaf4fb !important;}
 .moreStuffCard{border:1px dashed #3f6a93 !important;background:#0c1826 !important;}
 .homeAreaRow{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.homeAreaRow .homeAreaTile{min-height:0;padding:16px 10px}
-.homeAreaRow .homeAreaTile h2{margin:0;font-size:1.25rem}
+.homeAreaRow .homeAreaTile{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:104px;padding:18px 22px;border-radius:22px;background:linear-gradient(160deg,#16294a 0%,#0e1a2e 100%) !important;border:1px solid #2c4664 !important;border-top:5px solid var(--areaColor) !important;color:#eaf4fb !important;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:left}
+.homeAreaRow .homeAreaTile:hover,.homeAreaRow .homeAreaTile:focus-visible{border-color:var(--areaColor) !important;outline:none}
+.homeAreaRow .homeAreaTile h2{margin:0;font-size:1.7rem;font-weight:900;color:#f2f7fb !important;letter-spacing:-0.01em}
+.homeAreaRow .homeAreaTile span{font-size:.92rem;font-weight:700;color:#b9cbdb}
 @media (max-width:700px){.homeAreaRow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .moreStuffCard h2{color:#9cc4ec !important;}
 .moreSectionLabel{grid-column:1/-1;color:#7f9bb5;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:12px;margin:14px 4px 2px}
@@ -6906,7 +6908,7 @@ ${homeGradedTileCss()}`}</style>
         <strong>COACH EDUCATION</strong>
         <p>Start Here · Why CLA? · RLD · The Athlete Pathway · Periodisation · and more</p>
       </button>
-      <div className="homeAreaRow">{AREA_ORDER.map(k=><button key={k} type="button" className="homeCard homeTitleOnly homeAreaTile" style={{borderTop:'4px solid '+AREA_PAGES[k].color}} onClick={()=>setScreen(k)}><h2>{AREA_PAGES[k].title}</h2></button>)}</div>
+      <div className="homeAreaRow">{AREA_ORDER.map(k=><button key={k} type="button" className="homeAreaTile" style={{'--areaColor':AREA_PAGES[k].color}} onClick={()=>setScreen(k)}><h2>{AREA_PAGES[k].title}</h2><span>{AREA_PAGES[k].tileSub}</span></button>)}</div>
 
       {}
       <button className="tile green homeTitleOnly" onClick={()=>setScreen('players')}><h2>Players</h2><span className="homeTileSubtitle">Register · development · breakthroughs</span></button>
@@ -27809,7 +27811,7 @@ const HUB_STRIPS={
    "useful in early stages to provide a player with a basic tool to use in the rally. For advanced players it can be counter-productive and its use should be carefully considered if advancing in playing the game is the objective."
    One page component for all four areas; every item opens where it already lives (a screen or a Game Library class). */
 const AREA_PAGES={
-  technicalArea:{title:'Technical',color:'#58b5d8',
+  technicalArea:{title:'Technical',tileSub:'Technique inside the game',color:'#58b5d8',
     intro:'Technique is the player’s own solution to a task. It grows inside games that ask for it, under the information and pressure of a rally.',
     items:[
       {lib:'technical',title:'Technical games and technical constraints',sub:'Diagnostic games and constraints that bring a technical point into the rally.'},
@@ -27819,7 +27821,7 @@ const AREA_PAGES={
       {screen:'rallyBand',title:'Rally Band',sub:'Shots in the band, counted.'},
       {screen:'trafficLight',title:'Traffic Light Zones',sub:'Front-wall height bands and the purpose of each.'},
       {screen:'learningToIntercept',title:'Learning to Intercept',sub:'Meeting the ball: timing and interception.'}]},
-  tacticalArea:{title:'Tactical',color:'#c9a14a',
+  tacticalArea:{title:'Tactical',tileSub:'Reading and choosing',color:'#c9a14a',
     intro:'Reading the situation and choosing: where the opponent is, where the player is, and how much time there is.',
     items:[
       {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'Four questions, four intentions, and the games that train them.'},
@@ -27831,7 +27833,7 @@ const AREA_PAGES={
       {screen:'perception',title:'Perception',sub:'Reading the game: what players see, and when.'},
       {lib:'readtheattack',title:'Read the Attack',sub:'Reading the opponent’s shot before it is struck.'},
       {lib:'onsideoffside',title:'Onside Offside',sub:'The opponent’s feet decide the shot.'}]},
-  physicalArea:{title:'Physical',color:'#6fae8b',
+  physicalArea:{title:'Physical',tileSub:'Movement and fitness',color:'#6fae8b',
     intro:'Movement and fitness built inside the game, where the ball sets the demand.',
     items:[
       {lib:'movementlab',title:'Movement Lab',sub:'Movement games where the ball and the opponent set the move.'},
@@ -27840,7 +27842,7 @@ const AREA_PAGES={
       {lib:'doubleBounce',title:'Double Bounce',sub:'Longer rallies, more physical load.'},
       {screen:'periodisation',title:'Periodisation',sub:'Planning weeks and sessions around what the player is learning.'},
       {screen:'peakWeek',title:'Peak Week',sub:'The week before competition.'}]},
-  mentalArea:{title:'Mental',color:'#b48ad8',
+  mentalArea:{title:'Mental',tileSub:'Composure under pressure',color:'#b48ad8',
     intro:'Composure, attention and decisions under pressure, trained in games that bring the pressure on.',
     items:[
       {screen:'mentalSkills',title:'Mental Performance',sub:'The animal profiles and mental skills.'},
@@ -27852,6 +27854,24 @@ const AREA_PAGES={
       {lib:'shotclock',title:'Shot Clock',sub:'Time pressure on every rally.'}]},
 };
 const AREA_ORDER=['technicalArea','tacticalArea','physicalArea','mentalArea'];
+/* v987 (coach, 30 Dec 13:57–14:03): the area tiles bring the traditional "separate components" view into the app and answer it with CLA.
+   "They often referred to them as separated pillars holding the roof up; the cake analogy may be useful" → "keep your four doors explanation too". One shared component (P6). */
+function AreaWhy({area,setScreen}){
+  const ing=(AREA_PAGES[area]&&AREA_PAGES[area].title||'').toLowerCase();
+  return <>
+    <section className="ltadSec areaWhy"><h2>Pillars or cake?</h2>
+      <p>Coaches are often taught that the player stands on four pillars: technical, tactical, physical and mental. Each pillar is built separately, and together they hold up the roof of matchplay.</p>
+      <p>A better picture is a cake. You can’t bake the flour, the eggs and the sugar on their own and then join them into a cake. Mixed and baked together, they change each other: you can’t take the egg back out. Skill is the same. What a player sees, decides, does and feels are formed together in the game, so they’re learned in practice that keeps them together (Pinder et al., 2011; Araújo et al., 2006).</p>
+      <p>The coach’s recipe is the constraint. Change the amounts and you get a different cake, but every slice still has every ingredient. This page shows the games where the {ing} ingredient leads.</p>
+    </section>
+    <section className="ltadSec areaWhy"><h2>Why four doors, not four syllabuses</h2>
+      <p>The traditional model splits the player into technical, tactical, physical and mental parts. Each part is trained on its own, through routines, fitness work and mental-skills sessions, and the parts are expected to come together in matchplay.</p>
+      <p>The evidence points the other way. Skill is a relationship between the player and the game, so it is learned in practice that keeps an opponent, a decision and something at stake.</p>
+      <p>So this page doesn’t give exercises for this area on its own. It is one of four doors into the same games: it shows the games where this area leads, while the other three are still in play.</p>
+      <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>setScreen('paradigms')}>The full argument: Coaching Paradigms →</button></div>
+    </section>
+  </>;
+}
 function AreaPage({area,setScreen}){
   const A=AREA_PAGES[area];if(!A)return null;
   const open=it=>{if(it.lib){try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,it.lib);}catch(e){}setScreen('games');}else setScreen(it.screen);};
@@ -27861,6 +27881,7 @@ function AreaPage({area,setScreen}){
     <div className="pageTop"><div><h1>{A.title}</h1><p className="mutedText">Player development area</p></div><button className="secondaryBtn" onClick={()=>setScreen('home')}>Home</button></div>
     <div className="ltadCol">
       <div className="areaNav">{AREA_ORDER.filter(k=>k!==area).map(k=><button key={k} type="button" className="secondaryBtn" style={{padding:'5px 12px'}} onClick={()=>setScreen(k)}>{AREA_PAGES[k].title} →</button>)}</div>
+      <AreaWhy area={area} setScreen={setScreen}/>
       <section className="ltadSec" style={{borderTop:`3px solid ${A.color}`}}>
         <p className="ltadQ">Every game trains all four. These are the games and tools where this one leads.</p>
         <p>{A.intro}</p>
