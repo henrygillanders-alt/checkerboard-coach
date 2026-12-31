@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1002 North Star';
+const APP_VERSION='v1003 Usable Technique';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -28106,7 +28106,7 @@ const CT_ITEMS=[
   [5,'teach','T','I use set routines to teach players different shots.'],
   [6,'teach','C','I change the practice environment to help a player develop a more effective technique.'],
   [7,'design','T','I feed players a series of similar balls to develop consistency.'],
-  [8,'design','C','I design activities in which players rarely receive exactly the same ball twice.'],
+  [37,'design','C','I recommend solo practice to stabilise a usable technique, then move the player into rallies.'],
   [9,'design','T','Drive and boast routines are my main way to teach movement and tactics.'],
   [10,'design','C','I introduce uncertainty into practice so players must keep making decisions.'],
   [11,'design','T','I recommend solo practice to groove the technique.'],
@@ -28136,7 +28136,7 @@ const CT_ITEMS=[
   [35,'assess','T','I introduce tactical decisions once the player has enough technical competence.'],
   [36,'assess','C','I develop technique and tactics together, in practice that looks like the match.']
 ].map(([n,area,side,text])=>({n,area,side,text}));
-const CT_ORDER=[26,36,8,30,21,17,24,2,28,33,23,14,34,16,1,13,22,11,15,31,6,7,20,9,4,10,25,3,12,29,19,5,18,32,27,35];
+const CT_ORDER=[26,36,37,30,21,17,24,2,28,33,23,14,34,16,1,13,22,11,15,31,6,7,20,9,4,10,25,3,12,29,19,5,18,32,27,35];
 const CT_BANDS=[[20,'Predominantly traditional'],[40,'Traditional with CLA elements'],[60,'Mixed coaching approach'],[80,'Predominantly CLA'],[100,'Strong CLA orientation']];
 const CT_REFLECT=['If a player can perform a shot in practice but can’t use it well in a match, has the skill been learned?',
   'If two players get the same successful outcome with different techniques, does one need correcting?',
