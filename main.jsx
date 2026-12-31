@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v997 Coach Journey';
+const APP_VERSION='v1002 North Star';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -28043,6 +28043,9 @@ function AreaPage({area,setScreen}){
         <p className="ltadQ">Every game trains all four. These are the games and tools where this one leads.</p>
         <p>{A.intro}</p>
       </section>
+      {area==='technicalArea'&&<section className="ltadSec areaShirt"><h2>The shirt-size problem</h2>
+        <p>Order one shirt size for the whole team from the average of everyone’s sizes, and it fits nobody well. A “perfect technique” copied from a textbook or a top player is the same: an average, or someone else’s solution. Each player’s body, strength and game are different. The coach’s job is to help each player find the technique that solves the problem for them.</p>
+      </section>}
       {area==='technicalArea'&&<section className="ltadSec areaSolo"><h2>Unopposed practice: what it can and can’t do</h2>
         <ul>
           <li><strong>Early stages:</strong> solo hitting is useful here. It gives a player a basic tool, such as a length or a drop they can rely on, to take into the rally.</li>
@@ -28143,14 +28146,29 @@ const CT_REFLECT=['If a player can perform a shot in practice but can’t use it
   'How much of my coaching helps players become independent problem-solvers, and how much makes them depend on me?'];
 function ctBand(p){return (CT_BANDS.find(b=>p<=b[0])||CT_BANDS[CT_BANDS.length-1])[1];}
 function ctItemScore(it,v){return it.side==='C'?v:4-v;}
+/* v1002 (coach, 31 Dec 17:24–17:27, Gray 2024, “But isn’t this just ‘It Depends’ coaching?”): adapting METHODS to the athlete is CLA (Gray agrees); changing the THEORY of skill acquisition is the “it depends” he rejects — the reason decides it, not the method. Reflection box reworded and Gray credited. */
+/* v1001 (coach, 31 Dec 17:13–17:15): not an "it depends" coaching philosophy (Rob Gray's criticism, per the coach) — CLA is one framework used all the way; the button is "Varies with the player"; adapting the task to the player is CLA, switching to a traditional method is a change of framework. */
+/* v1000 (coach, 31 Dec 17:01 "I scored 90%… the questions didn’t allow for the specific times you may use an approach that is considered traditional eg depending on level of player… for some questions I had to make a more nuanced response" → 17:03 "Yes"): (1) the coach first chooses which players they are thinking of; answers and saved results are kept per group, so profiles can be compared by level; (2) every statement has "It depends on the player", which is not scored and is listed in the result as a reflection point. */
+const CT_GROUPS=['Beginners','Developing players','Advanced players','My usual mix'];
+const CT_DEPENDS='D';
 function ctScore(answers){
-  const a=answers||{};const items=CT_ITEMS.filter(it=>Number.isInteger(a[it.n]));
+  const a=answers||{};const answered=CT_ITEMS.filter(it=>Number.isInteger(a[it.n])||a[it.n]===CT_DEPENDS);
+  const items=CT_ITEMS.filter(it=>Number.isInteger(a[it.n]));
   const pct=list=>list.length?Math.round(list.reduce((t,it)=>t+ctItemScore(it,a[it.n]),0)/(list.length*4)*100):null;
   const areas={};CT_AREAS.forEach(ar=>{areas[ar.id]=pct(items.filter(it=>it.area===ar.id));});
   const overall=pct(items);
-  return {done:items.length,overall,band:overall==null?'':ctBand(overall),areas};
+  return {done:answered.length,scored:items.length,depends:CT_ITEMS.filter(it=>a[it.n]===CT_DEPENDS).map(it=>it.n),overall,band:overall==null?'':ctBand(overall),areas};
 }
-function ctLoad(){try{const o=JSON.parse(localStorage.getItem(CT_KEY)||'null');if(o&&typeof o==='object')return {answers:o.answers||{},history:Array.isArray(o.history)?o.history:[]};}catch{}return {answers:{},history:[]};}
+function ctLoad(){
+  try{const o=JSON.parse(localStorage.getItem(CT_KEY)||'null');
+    if(o&&typeof o==='object'){
+      const byGroup=o.byGroup&&typeof o.byGroup==='object'?o.byGroup:{};
+      if(o.answers&&Object.keys(o.answers).length&&!byGroup['My usual mix'])byGroup['My usual mix']=o.answers;
+      const history=(Array.isArray(o.history)?o.history:[]).map(h=>({group:'My usual mix',...h}));
+      return {group:CT_GROUPS.includes(o.group)?o.group:null,byGroup,history};}
+  }catch{}
+  return {group:null,byGroup:{},history:[]};
+}
 function ctSave(st){try{localStorage.setItem(CT_KEY,JSON.stringify(st));}catch{}}
 const CT_CSS=`.ctItem{background:#0f1822;border:1px solid #223044;border-radius:12px;padding:14px 16px;margin:0 0 10px}
 .ctItem p{margin:0 0 10px;font-size:1.08rem;color:#e3edf5;line-height:1.45}
@@ -28177,60 +28195,91 @@ const CT_CSS=`.ctItem{background:#0f1822;border:1px solid #223044;border-radius:
 .ctHist td,.ctHist th{border-bottom:1px solid #223044;padding:6px 8px;text-align:left;color:#cfdbe6}
 .ctHist th{color:#8fa6ba;font-weight:600}
 .ctSide{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px}
+.ctOpt.ctDep{border-style:dashed;color:#c9b48a}
+.ctOpt.ctDep.on{background:#2e2716;border-color:#c9a14a;color:#f1e2bf}
+.ctOpt.ctGroup{padding:10px 16px;font-size:.95rem}
+.ctDepends ul{margin:6px 0 0;padding-left:20px}
 .ctSide.T{background:#3a2c18;color:#e1bf86}.ctSide.C{background:#17303f;color:#9fd0ee}`;
 function CoachSelfTest({setScreen}){
   const [st,setSt]=React.useState(()=>ctLoad());
   const [saved,setSaved]=React.useState(false);
-  const set=(n,v)=>{setSaved(false);setSt(prev=>{const next={...prev,answers:{...prev.answers,[n]:v}};ctSave(next);return next;});};
-  const sc=ctScore(st.answers);const complete=sc.done===CT_ITEMS.length;
+  const group=st.group;const answers=(group&&st.byGroup[group])||{};
+  const update=f=>setSt(prev=>{const next=f(prev);ctSave(next);return next;});
+  const setGroup=g=>{setSaved(false);update(prev=>({...prev,group:g}));};
+  const set=(n,v)=>{if(!group)return;setSaved(false);update(prev=>({...prev,byGroup:{...prev.byGroup,[prev.group]:{...(prev.byGroup[prev.group]||{}),[n]:v}}}));};
+  const sc=ctScore(answers);const complete=!!group&&sc.done===CT_ITEMS.length;const hasScore=complete&&sc.overall!=null;
   const byN=Object.fromEntries(CT_ITEMS.map(it=>[it.n,it]));
-  const low=complete?CT_AREAS.reduce((m,ar)=>sc.areas[ar.id]<sc.areas[m.id]?ar:m,CT_AREAS[0]):null;
+  const scoredAreas=CT_AREAS.filter(ar=>sc.areas[ar.id]!=null);
+  const lowest=hasScore&&scoredAreas.length?scoredAreas.reduce((m,ar)=>sc.areas[ar.id]<sc.areas[m.id]?ar:m,scoredAreas[0]):null;
+  const spread=hasScore&&scoredAreas.length?Math.max(...scoredAreas.map(ar=>sc.areas[ar.id]))-Math.min(...scoredAreas.map(ar=>sc.areas[ar.id])):0;
+  const low=lowest&&spread>=5?lowest:null;
   const go=s=>setScreen&&setScreen(s);
-  const saveResult=()=>{if(!complete)return;const rec={date:new Date().toISOString().slice(0,10),overall:sc.overall,band:sc.band,areas:sc.areas};setSt(prev=>{const next={...prev,history:[...prev.history,rec]};ctSave(next);return next;});setSaved(true);};
-  const retake=()=>{setSaved(false);setSt(prev=>{const next={...prev,answers:{}};ctSave(next);return next;});try{window.scrollTo({top:0,behavior:'smooth'});}catch{}};
-  const last=st.history.length?st.history[st.history.length-1]:null;
+  const saveResult=()=>{if(!hasScore)return;const rec={date:new Date().toISOString().slice(0,10),group,overall:sc.overall,band:sc.band,areas:sc.areas,depends:sc.depends.length};update(prev=>({...prev,history:[...prev.history,rec]}));setSaved(true);};
+  const retake=()=>{setSaved(false);update(prev=>({...prev,byGroup:{...prev.byGroup,[prev.group]:{}}}));try{window.scrollTo({top:0,behavior:'smooth'});}catch{}};
+  const lastFor=g=>{for(let i=st.history.length-1;i>=0;i--)if(st.history[i].group===g)return st.history[i];return null;};
+  const last=group?lastFor(group):null;
+  const ans=v=>v===CT_DEPENDS?'Varies with the player':CT_SCALE[v];
   return <div className="page ltadPage ctPage"><style>{LTAD_CSS+CT_CSS}</style>
     <div className="pageTop"><div><h1>Traditional or CLA: Which Coach Are You?</h1><p className="mutedText">Take the test. About five to seven minutes.</p></div><button className="secondaryBtn" onClick={()=>go('coachEducation')}>Coach Education</button></div>
     <div className="ltadCol">
       <section className="ltadSec">
         <p>Every coach has developed a way of helping players learn. But how often do we examine the assumptions behind what we do?</p>
         <p>Think about a typical session. For each statement, choose how often it describes what you actually do, not what you think you should do.</p>
+        <p>Good coaching changes with the player, so first choose which players you are thinking of. You can take the test again for another group and compare. If your answer genuinely varies with the player, choose <strong>Varies with the player</strong>: it isn’t scored, and it comes back to you at the end as a question.</p>
+        <p>This is not an “it depends” coaching philosophy. CLA is one framework, used all the way. The player is one of the constraints, so the task changes from player to player, but the theory behind it doesn’t.</p>
         <p>There are no right or wrong answers. This is a self-reflection tool, not a validated test. Your answers stay on this device.</p>
       </section>
-      <div className="ctProgress" aria-live="polite">{sc.done} of {CT_ITEMS.length} answered</div>
-      {CT_ORDER.map((n,i)=>{const it=byN[n];const v=st.answers[n];return <div key={n} className={'ctItem'+(Number.isInteger(v)?' ctDone':'')}>
-        <p>{i+1}. {it.text}</p>
-        <div className="ctScale" role="radiogroup" aria-label={'Statement '+(i+1)}>{CT_SCALE.map((lab,k)=><button key={lab} type="button" role="radio" aria-checked={v===k} className={'ctOpt'+(v===k?' on':'')} onClick={()=>set(n,k)}>{lab}</button>)}</div>
-      </div>;})}
-      {!complete&&<p className="ltadNote">Answer all {CT_ITEMS.length} statements to see your result.</p>}
-      {complete&&<section className="ltadSec" id="ct-result"><h2>Your result</h2>
-        <div className="ctBig">{sc.overall}% CLA alignment</div>
-        <div className="ctBand">{sc.band}</div>
-        <div className="ctBarTrack"><div className="ctMarker" style={{left:sc.overall+'%'}}/></div>
-        <div className="ctEnds"><span>Traditional</span><span>CLA</span></div>
-        <h3>Your coaching profile</h3>
-        {CT_AREAS.map(ar=><div key={ar.id} className="ctArea"><b>{ar.name}</b><div className="ctTrack"><div className="ctFill" style={{width:sc.areas[ar.id]+'%'}}/></div><span className="ctPct">{sc.areas[ar.id]}%</span></div>)}
-        {low&&<div className="ctSuggest"><strong>Suggested area for reflection: {low.name}.</strong> {low.reflect}<div style={{marginTop:8}}><button type="button" className="secondaryBtn" onClick={()=>go(low.screen)}>{low.link} →</button></div></div>}
-        <p>A coach can run constrained games and still stop play constantly to give technical instructions. The profile shows that where an overall score would hide it.</p>
-        <div className="ltadLinks">{CT_AREAS.filter(ar=>!low||ar.id!==low.id).map(ar=><button key={ar.id} type="button" className="secondaryBtn" onClick={()=>go(ar.screen)}>{ar.name}: {ar.link} →</button>)}</div>
-        <p className="ltadNote">Demonstration, direct instruction and predictable practice are not wrong in themselves, and they have a place in CLA. What matters is their purpose, how often they are used, and the assumptions behind them.</p>
-        <p className="mutedText">The bands are a guide for reflection, not scientifically validated thresholds: 0–20% Predominantly traditional · 21–40% Traditional with CLA elements · 41–60% Mixed coaching approach · 61–80% Predominantly CLA · 81–100% Strong CLA orientation.</p>
-        <details><summary>See each statement, its approach and your answer</summary>
-          {CT_AREAS.map(ar=><div key={ar.id}><h3>{ar.name}</h3><ul>{CT_ITEMS.filter(it=>it.area===ar.id).map(it=><li key={it.n}><span className={'ctSide '+it.side}>{it.side==='C'?'CLA':'Traditional'}</span>{it.text} <em>({CT_SCALE[st.answers[it.n]]})</em></li>)}</ul></div>)}
-        </details>
-        <h3>Questions to take away</h3>
-        <ul>{CT_REFLECT.map(q=><li key={q}>{q}</li>)}</ul>
-        <div className="ltadLinks">
-          <button type="button" className="secondaryBtn" onClick={saveResult} disabled={saved}>{saved?'✓ Result saved':'Save this result'}</button>
-          <button type="button" className="secondaryBtn" onClick={retake}>Retake the test</button>
-        </div>
-        <p className="mutedText">Save your result, then retake the test in three or six months to see how your coaching has changed.</p>
-      </section>}
+      <section className="ltadSec"><h2>Which players are you thinking of?</h2>
+        <div className="ctScale" role="radiogroup" aria-label="Players">{CT_GROUPS.map(g=><button key={g} type="button" role="radio" aria-checked={group===g} className={'ctOpt ctGroup'+(group===g?' on':'')} onClick={()=>setGroup(g)}>{g}</button>)}</div>
+      </section>
+      {!group&&<p className="ltadNote">Choose a group of players to start.</p>}
+      {group&&<>
+        <div className="ctProgress" aria-live="polite">{group} · {sc.done} of {CT_ITEMS.length} answered</div>
+        {CT_ORDER.map((n,i)=>{const it=byN[n];const v=answers[n];const isSet=Number.isInteger(v)||v===CT_DEPENDS;return <div key={n} className={'ctItem'+(isSet?' ctDone':'')}>
+          <p>{i+1}. {it.text}</p>
+          <div className="ctScale" role="radiogroup" aria-label={'Statement '+(i+1)}>
+            {CT_SCALE.map((lab,k)=><button key={lab} type="button" role="radio" aria-checked={v===k} className={'ctOpt'+(v===k?' on':'')} onClick={()=>set(n,k)}>{lab}</button>)}
+            <button type="button" role="radio" aria-checked={v===CT_DEPENDS} className={'ctOpt ctDep'+(v===CT_DEPENDS?' on':'')} onClick={()=>set(n,CT_DEPENDS)}>Varies with the player</button>
+          </div>
+        </div>;})}
+        {!complete&&<p className="ltadNote">Answer all {CT_ITEMS.length} statements to see your result.</p>}
+        {complete&&!hasScore&&<section className="ltadSec" id="ct-result"><h2>Your result</h2><p>Every answer was “Varies with the player”, so there is nothing to score. Try the test again with one group of players in mind.</p></section>}
+        {hasScore&&<section className="ltadSec" id="ct-result"><h2>Your result · {group}</h2>
+          <div className="ctBig">{sc.overall}% CLA alignment</div>
+          <div className="ctBand">{sc.band}</div>
+          <div className="ctBarTrack"><div className="ctMarker" style={{left:sc.overall+'%'}}/></div>
+          <div className="ctEnds"><span>Traditional</span><span>CLA</span></div>
+          {sc.depends.length>0&&<p className="mutedText">Scored on {sc.scored} statements. The {sc.depends.length} you answered “Varies with the player” are not scored; they are listed below.</p>}
+          <h3>Your coaching profile</h3>
+          {CT_AREAS.map(ar=><div key={ar.id} className="ctArea"><b>{ar.name}</b><div className="ctTrack"><div className="ctFill" style={{width:(sc.areas[ar.id]||0)+'%'}}/></div><span className="ctPct">{sc.areas[ar.id]==null?'—':sc.areas[ar.id]+'%'}</span></div>)}
+          {hasScore&&!low&&<p className="mutedText">Your profile is even across the areas, so no single area stands out for reflection.</p>}
+          {low&&<div className="ctSuggest"><strong>Suggested area for reflection: {low.name}.</strong> {low.reflect}<div style={{marginTop:8}}><button type="button" className="secondaryBtn" onClick={()=>go(low.screen)}>{low.link} →</button></div></div>}
+          <p><strong>Why a profile, not just one score.</strong> A coach can use constrained games for most of the session (high in Practice design) but still stop play to give technical instructions (low in Feedback). One overall score averages the two and hides the gap. The six bars show where your coaching is consistent, and where it isn’t. Ordering one shirt size for the whole team from the average size fits nobody well, and an average score works the same way.</p>
+          <div className="ltadLinks">{CT_AREAS.filter(ar=>!low||ar.id!==low.id).map(ar=><button key={ar.id} type="button" className="secondaryBtn" onClick={()=>go(ar.screen)}>{ar.name}: {ar.link} →</button>)}</div>
+          {sc.depends.length>0&&<div className="ctSuggest ctDepends"><strong>Your “varies with the player” answers: what decides it, and which framework is the reason from?</strong>
+            <ul>{sc.depends.map(n=><li key={n}>{byN[n].text}</li>)}</ul>
+            <p style={{margin:'6px 0 0'}}>Adapting your methods to the player is CLA. The player is one of the constraints, so a beginner may get a simpler task, a bigger target, a demonstration or more feedback than an advanced player, while you keep shaping the task and letting the player find the solution. Changing your theory of how skill is learned (“they need the correct technique first”) is a change of framework, not an adaptation. Rob Gray draws this line: switch between incompatible theories and “you lose your north star” (Gray, 2024). The test isn’t asking you to mix the two. It’s asking you to notice which one you’re using.</p></div>}
+          <p className="ltadNote">Demonstration, direct instruction and predictable practice are not wrong in themselves, and they have a place in CLA. What matters is their purpose, how often they are used, and the assumptions behind them.</p>
+          <p className="mutedText">The bands are a guide for reflection, not scientifically validated thresholds: 0–20% Predominantly traditional · 21–40% Traditional with CLA elements · 41–60% Mixed coaching approach · 61–80% Predominantly CLA · 81–100% Strong CLA orientation.</p>
+          <p className="mutedText">Source: Gray, R. (2024). <em>Learning to Be an “Ecological” Coach: Developing Attuned &amp; Adaptable Coaching Skills</em>. Independently published. Section “But isn’t this just ‘It Depends’ coaching?”</p>
+          <details><summary>See each statement, its approach and your answer</summary>
+            {CT_AREAS.map(ar=><div key={ar.id}><h3>{ar.name}</h3><ul>{CT_ITEMS.filter(it=>it.area===ar.id).map(it=><li key={it.n}><span className={'ctSide '+it.side}>{it.side==='C'?'CLA':'Traditional'}</span>{it.text} <em>({ans(answers[it.n])})</em></li>)}</ul></div>)}
+          </details>
+          <h3>Questions to take away</h3>
+          <ul>{CT_REFLECT.map(q=><li key={q}>{q}</li>)}</ul>
+          <div className="ltadLinks">
+            <button type="button" className="secondaryBtn" onClick={saveResult} disabled={saved}>{saved?'✓ Result saved':'Save this result'}</button>
+            <button type="button" className="secondaryBtn" onClick={retake}>Retake the test</button>
+          </div>
+          <p className="mutedText">Save your result, then take the test for another group of players, or retake it in three or six months to see how your coaching has changed.</p>
+        </section>}
+      </>}
       {st.history.length>0&&<section className="ltadSec"><h2>Your saved results</h2>
-        <table className="ctHist"><thead><tr><th>Date</th><th>CLA alignment</th><th>Band</th><th>Change</th></tr></thead><tbody>
-          {st.history.map((h,i)=>{const prev=i>0?st.history[i-1]:null;const d=prev?h.overall-prev.overall:null;return <tr key={i}><td>{h.date}</td><td>{h.overall}%</td><td>{h.band}</td><td>{d==null?'—':(d>0?'+':'')+d}</td></tr>;})}
+        <table className="ctHist"><thead><tr><th>Date</th><th>Players</th><th>CLA alignment</th><th>Band</th><th>Change</th></tr></thead><tbody>
+          {st.history.map((h,i)=>{let prev=null;for(let j=i-1;j>=0;j--)if(st.history[j].group===h.group){prev=st.history[j];break;}const d=prev?h.overall-prev.overall:null;return <tr key={i}><td>{h.date}</td><td>{h.group}</td><td>{h.overall}%</td><td>{h.band}</td><td>{d==null?'—':(d>0?'+':'')+d}</td></tr>;})}
         </tbody></table>
-        {last&&!complete&&<p className="mutedText">Last result: {last.overall}%, {last.band} ({last.date}).</p>}
+        <p className="mutedText">Change is against your previous result for the same group of players.</p>
+        {last&&!complete&&<p className="mutedText">Last result for {group}: {last.overall}%, {last.band} ({last.date}).</p>}
       </section>}
     </div>
   </div>;
