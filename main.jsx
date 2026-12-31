@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v994 Habits in Coach Ed';
+const APP_VERSION='v997 Coach Journey';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -27893,26 +27893,33 @@ function PeriodisationModule({setScreen}){
 }
 
 /* v917 (coach, 22 Nov): one Coach Education tile at the top of Home, replacing Start Here, Why CLA? and RLD. Every page keeps its own route and search entry. */
+/* v997 (coach, 31 Dec 16:06 "Yes ok do that"): Coach Education as a journey in six stages (from the design the coach brought, 15:04): where are you now → examine your assumptions → how players learn → designing the problem → apply, observe and reflect → revisit your profile; Reference at the end. Stage rows carry `stage` (ReadingHub draws them as headings). */
 const COACH_ED_PAGES=[
+  {stage:'1. Where are you now?',sub:'Start by looking at your own coaching, honestly.'},
+  {screen:'coachTest',title:'Traditional or CLA: Which Coach Are You?',sub:'Take the test. 36 statements about what you actually do, and a profile of where you sit.'},
   {screen:'purpose',title:'Start Here',sub:'What Checkerboard Squash is for, the principles behind it, and what we develop in players.'},
-  {screen:'whyCLA',title:'Why CLA?',sub:'Origins, principles and the science behind the constraints-led approach.'},
-  {screen:'rld',title:'RLD & Challenge Point',sub:'How match-like a game is, the 70% rule, and moving players towards competition.'},
-  {screen:'ltad',title:'The Athlete Pathway',sub:'Long-term development through a CLA lens.'},
-  {screen:'periodisation',title:'Periodisation',sub:'Planning weeks and sessions around what the player is learning.'},
+  {stage:'2. Examine your assumptions',sub:'What each paradigm takes for granted, and why lessons get the credit.'},
   {screen:'paradigms',title:'Coaching Paradigms',sub:'Traditional and CLA coaching, side by side.'},
-  {screen:'lexicon',title:'CLA Lexicon',sub:'The terms and the researchers, in plain English.'},
   {screen:'creditLearning',title:'Where Did the Improvement Come From?',sub:'Why lessons get the credit.'},
+  {stage:'3. How players actually learn',sub:'Skill grows from the player, the task and the setting together.'},
+  {screen:'whyCLA',title:'Why CLA?',sub:'Origins, principles and the science behind the constraints-led approach.'},
+  {screen:'habits',title:'Habits',sub:'How habits form, and how to resolve or replace non-functional ones.'},
   {screen:'soloPractice',title:'Unopposed Practice',sub:'Solo hitting and ghosting: where they help, and where they don’t.'},
-  {screen:'diagnosticIntervention',tab:'habits',title:'Habits: Where They Come From',sub:'Non-functional habits, missing solutions and their origins. The origin decides the fix.'},
-  {screen:'diagnosticIntervention',tab:'science',title:'The Science of Habit Formation',sub:'Why habits settle, why old solutions return under pressure, and why constraints work better than telling.'},
-  {screen:'diagnosticIntervention',tab:'quickfix',title:'Quick Fix: From Habit to Constraint',sub:'Courtside: pick the visible behaviour, find its origin, choose the constraint.'},
-  {screen:'tools',tab:'habitrule',title:'Habit by Rule',sub:'Changing a habit in a group session through rules and scoring, without singling a player out.'},
-  {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'The most common camp request, and how to answer it: four questions, four intentions, and the games that train them.'},
   {screen:'perception',title:'Perception',sub:'Reading the game: what players see, and when.'},
   {screen:'visionPerception',title:'Vision & Perception',sub:'Where the eyes go, and why it matters.'},
   {screen:'learningToIntercept',title:'Learning to Intercept',sub:'Meeting the ball: timing and interception.'},
+  {stage:'4. Designing the problem',sub:'Turning the theory into games: how match-like, what to read, where to aim.'},
+  {screen:'rld',title:'RLD & Challenge Point',sub:'How match-like a game is, the 70% rule, and moving players towards competition.'},
+  {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'The most common camp request, and how to answer it: four questions, four intentions, and the games that train them.'},
   {screen:'trafficLight',title:'Traffic Light Zones',sub:'Front-wall height bands and the purpose of each.'},
   {screen:'analogies',title:'Analogy Library',sub:'External-focus cues for each shot.'},
+  {stage:'5. Apply, observe and reflect',sub:'Long-term development and planning the season around learning.'},
+  {screen:'ltad',title:'The Athlete Pathway',sub:'Long-term development through a CLA lens.'},
+  {screen:'periodisation',title:'Periodisation',sub:'Planning weeks and sessions around what the player is learning.'},
+  {stage:'6. Revisit your profile',sub:'Come back in three or six months and see what has changed.'},
+  {screen:'coachTest',title:'Retake the Test',sub:'Answer the 36 statements again and compare with your saved results.'},
+  {stage:'Reference',sub:'Look things up at any stage.'},
+  {screen:'lexicon',title:'CLA Lexicon',sub:'The terms and the researchers, in plain English.'},
   {screen:'parents',title:'For Parents',sub:'How we coach, explained for parents.'}
 ];
 /* v918 (coach, 22 Nov: "reorganise the app so it is coherent and flows logically"). Home follows the coach's cycle: Learn (Coach Education) → Players → Plan (Checkerboard, Games Library, Sessions) → Run (On Court, Competition) → Review (Match Review) → Coach Tools. More Stuff retired; every screen keeps its route and search entry. */
@@ -28065,15 +28072,213 @@ function ReadingHub({title,sub,pages,setScreen,firstHighlight}){
 .ceItem::before{content:counter(ce);font-family:'Charter','Iowan Old Style',Georgia,serif;font-size:1.4rem;font-weight:700;color:#7f9bb5;min-width:1.6em}
 .ceItem h2{font-family:'Charter','Iowan Old Style','Source Serif 4',Georgia,serif;font-size:1.3rem;margin:0 0 3px;color:#eaf4fb}
 .ceItem p{font-family:'Charter','Iowan Old Style','Source Serif 4',Georgia,serif;font-size:1.05rem;margin:0;color:#b9c8d6;line-height:1.45}
-.ceFirst{border-color:#4a6a8a;background:#122030}`}</style>
+.ceFirst{border-color:#4a6a8a;background:#122030}
+.ceStage{margin:22px 0 10px;padding:0 4px}
+.ceStage:first-child{margin-top:0}
+.ceStage h2{font-family:'Charter','Iowan Old Style','Source Serif 4',Georgia,serif;font-size:1.15rem;letter-spacing:.02em;margin:0 0 2px;color:#a9cbb8}
+.ceStage p{margin:0;color:#8fa6ba;font-size:.98rem}
+.ceStaged .ceItem::before{content:none}`}</style>
     <div className="pageTop"><div><h1>{title}</h1><p className="mutedText">{sub}</p></div><button className="secondaryBtn" onClick={()=>setScreen('home')}>Home</button></div>
-    <div className="ltadCol"><div className="ceList">
-      {pages.map((pg,i)=><button key={pg.title} type="button" className={'ceItem'+(firstHighlight&&i===0?' ceFirst':'')} onClick={()=>hubOpen(pg,setScreen)}><span><h2>{pg.title}</h2><p>{pg.sub}</p></span></button>)}
+    <div className="ltadCol"><div className={'ceList'+(pages.some(x=>x.stage)?' ceStaged':'')}>
+      {pages.map((pg,i)=>pg.stage?<div key={'stage-'+pg.stage} className="ceStage"><h2>{pg.stage}</h2>{pg.sub&&<p>{pg.sub}</p>}</div>
+        :<button key={pg.title} type="button" className={'ceItem'+(firstHighlight&&i===pages.findIndex(x=>!x.stage)?' ceFirst':'')} onClick={()=>hubOpen(pg,setScreen)}><span><h2>{pg.title}</h2><p>{pg.sub}</p></span></button>)}
     </div></div>
   </div>;
 }
+/* v996 (coach, 31 Dec 14:52–15:08): "Traditional or CLA coach — which are you? Take the test", first in Coach Education. Design from the coach's idea + the version he brought from another chat: 36 behaviour statements in six hidden areas (3 traditional, 3 CLA each), a five-point frequency scale, overall position + profile by area, lowest area = suggested area for reflection with a link, six unscored reflection questions, fairness note, results kept on this device with the date so the coach can retake and compare. The coach's own statements: set routines (5), drive and boast (9), solo practice (11), role of the coach (19, 20). Self-reflection tool, not a validated test. */
+const CT_KEY='checkerboard_coach_test_v996';
+const CT_SCALE=['Never','Rarely','Sometimes','Often','Almost always'];
+const CT_AREAS=[
+  {id:'teach',name:'Teaching a skill',screen:'whyCLA',link:'Why CLA?',reflect:'Consider designing the task so the technique is needed, rather than showing it first.'},
+  {id:'design',name:'Practice design',screen:'rld',link:'RLD & Challenge Point',reflect:'Consider how match-like your practice is: an opponent, a decision and something at stake.'},
+  {id:'feedback',name:'Feedback and communication',screen:'analogies',link:'Analogy Library',reflect:'Consider how changing the practice environment might reduce the need for direct technical instruction.'},
+  {id:'role',name:'The role of the coach',screen:'paradigms',link:'Coaching Paradigms',reflect:'Consider where the answers in your sessions come from: from you, or from the task you designed.'},
+  {id:'errors',name:'Errors and variability',screen:'differential',link:'Differential Learning',reflect:'Consider which errors are exploration, worth allowing, and which are a habit to work on.'},
+  {id:'assess',name:'Assessing learning',screen:'creditLearning',link:'Where Did the Improvement Come From?',reflect:'Consider judging learning by what holds up in matches, not in predictable practice.'}];
+const CT_ITEMS=[
+  [1,'teach','T','I demonstrate the correct technique before asking players to practise a shot.'],
+  [2,'teach','C','I design activities in which players discover their own solutions.'],
+  [3,'teach','T','Players master a technique in practice before I let them use it in a game.'],
+  [4,'teach','C','I accept that different players may develop different movement solutions to the same problem.'],
+  [5,'teach','T','I use set routines to teach players different shots.'],
+  [6,'teach','C','I change the practice environment to help a player develop a more effective technique.'],
+  [7,'design','T','I feed players a series of similar balls to develop consistency.'],
+  [8,'design','C','I design activities in which players rarely receive exactly the same ball twice.'],
+  [9,'design','T','Drive and boast routines are my main way to teach movement and tactics.'],
+  [10,'design','C','I introduce uncertainty into practice so players must keep making decisions.'],
+  [11,'design','T','I recommend solo practice to groove the technique.'],
+  [12,'design','C','I design practice around problems players meet in competitive matches.'],
+  [13,'feedback','T','I regularly stop practice to correct a player’s technique.'],
+  [14,'feedback','C','I allow players time to explore solutions before stepping in.'],
+  [15,'feedback','T','I give instructions about racket preparation, foot position and body rotation.'],
+  [16,'feedback','C','I use targets, court markings and analogies to shape movement.'],
+  [17,'feedback','T','When a player makes an error, I explain what they should have done differently.'],
+  [18,'feedback','C','I ask questions that help players discover why a solution worked or failed.'],
+  [19,'role','T','I see my job as a coach as passing on what I have learned, so my players can use it to improve.'],
+  [20,'role','C','I see my role as a coach as designing learning environments in which my players find the solutions themselves.'],
+  [21,'role','T','I tell players when and where they should play particular shots.'],
+  [22,'role','C','I create situations in which players discover when particular shots work.'],
+  [23,'role','T','When a player struggles, I give more detailed instructions.'],
+  [24,'role','C','When a player struggles, I consider changing the task rather than adding instruction.'],
+  [25,'errors','T','I try to eliminate technical errors as early as possible.'],
+  [26,'errors','C','I treat errors as a necessary part of exploring possible solutions.'],
+  [27,'errors','T','I encourage players to reproduce the same movement pattern every time.'],
+  [28,'errors','C','I encourage players to achieve consistent outcomes with adaptable movements.'],
+  [29,'errors','T','I treat any difference from the technique I demonstrated as something to correct.'],
+  [30,'errors','C','I judge a movement mainly by how well it solves the player’s problem.'],
+  [31,'assess','T','I judge technical improvement by how closely a player’s movement matches the technique taught.'],
+  [32,'assess','C','I judge improvement by how well a player adapts to changing situations.'],
+  [33,'assess','T','If a player can do it reliably in predictable practice, I count the skill as learned.'],
+  [34,'assess','C','I judge whether a skill has been learned by watching it used in competitive play.'],
+  [35,'assess','T','I introduce tactical decisions once the player has enough technical competence.'],
+  [36,'assess','C','I develop technique and tactics together, in practice that looks like the match.']
+].map(([n,area,side,text])=>({n,area,side,text}));
+const CT_ORDER=[26,36,8,30,21,17,24,2,28,33,23,14,34,16,1,13,22,11,15,31,6,7,20,9,4,10,25,3,12,29,19,5,18,32,27,35];
+const CT_BANDS=[[20,'Predominantly traditional'],[40,'Traditional with CLA elements'],[60,'Mixed coaching approach'],[80,'Predominantly CLA'],[100,'Strong CLA orientation']];
+const CT_REFLECT=['If a player can perform a shot in practice but can’t use it well in a match, has the skill been learned?',
+  'If two players get the same successful outcome with different techniques, does one need correcting?',
+  'If players always know which shot is coming next, what are they learning about anticipation?',
+  'When a player keeps making the same error, should we change the player’s technique or the practice environment?',
+  'Could a player become more skilful without any direct technical instruction?',
+  'How much of my coaching helps players become independent problem-solvers, and how much makes them depend on me?'];
+function ctBand(p){return (CT_BANDS.find(b=>p<=b[0])||CT_BANDS[CT_BANDS.length-1])[1];}
+function ctItemScore(it,v){return it.side==='C'?v:4-v;}
+function ctScore(answers){
+  const a=answers||{};const items=CT_ITEMS.filter(it=>Number.isInteger(a[it.n]));
+  const pct=list=>list.length?Math.round(list.reduce((t,it)=>t+ctItemScore(it,a[it.n]),0)/(list.length*4)*100):null;
+  const areas={};CT_AREAS.forEach(ar=>{areas[ar.id]=pct(items.filter(it=>it.area===ar.id));});
+  const overall=pct(items);
+  return {done:items.length,overall,band:overall==null?'':ctBand(overall),areas};
+}
+function ctLoad(){try{const o=JSON.parse(localStorage.getItem(CT_KEY)||'null');if(o&&typeof o==='object')return {answers:o.answers||{},history:Array.isArray(o.history)?o.history:[]};}catch{}return {answers:{},history:[]};}
+function ctSave(st){try{localStorage.setItem(CT_KEY,JSON.stringify(st));}catch{}}
+const CT_CSS=`.ctItem{background:#0f1822;border:1px solid #223044;border-radius:12px;padding:14px 16px;margin:0 0 10px}
+.ctItem p{margin:0 0 10px;font-size:1.08rem;color:#e3edf5;line-height:1.45}
+.ctItem.ctDone{border-color:#2f4a63}
+.ctScale{display:flex;flex-wrap:wrap;gap:6px}
+.ctOpt{all:unset;box-sizing:border-box;cursor:pointer;padding:8px 12px;border-radius:999px;border:1px solid #33475e;background:#0b131c;color:#b9c8d6;font:600 .9rem/1.1 system-ui,-apple-system,Segoe UI,sans-serif;-webkit-tap-highlight-color:transparent}
+.ctOpt:hover{border-color:#5a7a99}
+.ctOpt.on{background:#1d3a52;border-color:#6fb0d8;color:#eaf4fb}
+.ctProgress{position:sticky;top:0;z-index:2;background:#0a121b;border:1px solid #223044;border-radius:10px;padding:8px 14px;margin:0 0 12px;color:#b9c8d6;font-weight:700}
+.ctBarTrack{position:relative;height:12px;border-radius:999px;background:linear-gradient(90deg,#8a6a3a,#3a6a8a);margin:6px 0 4px}
+.ctMarker{position:absolute;top:-5px;width:6px;height:22px;border-radius:3px;background:#f4f8fb;box-shadow:0 0 0 2px #0a121b;transform:translateX(-3px)}
+.ctEnds{display:flex;justify-content:space-between;font-size:.85rem;color:#8fa6ba}
+.ctArea{display:grid;grid-template-columns:minmax(150px,230px) 1fr 48px;gap:10px;align-items:center;margin:8px 0}
+.ctArea .ctFill{height:10px;border-radius:999px;background:#5f9fc9}
+.ctArea .ctTrack{height:10px;border-radius:999px;background:#1b2a3a;overflow:hidden}
+.ctArea b{color:#e3edf5;font-weight:600}
+.ctArea span.ctPct{color:#cfe0ee;text-align:right;font-weight:700}
+.ctBig{font-size:2rem;font-weight:800;color:#eaf4fb;margin:0}
+.ctSuggest{border-left:3px solid #c9a14a;background:#141a14;padding:10px 14px;border-radius:8px;margin:12px 0;color:#e3edf5;line-height:1.5}
+.ctPage details summary{color:#cfe0ee;cursor:pointer;font-weight:600;margin:10px 0}
+.ctPage details li,.ctPage details h3{color:#cfdbe6}
+.ctBand{font-size:1.15rem;font-weight:700;color:#cfe0ee;margin:4px 0 8px}
+.ctHist{width:100%;border-collapse:collapse}
+.ctHist td,.ctHist th{border-bottom:1px solid #223044;padding:6px 8px;text-align:left;color:#cfdbe6}
+.ctHist th{color:#8fa6ba;font-weight:600}
+.ctSide{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-right:6px}
+.ctSide.T{background:#3a2c18;color:#e1bf86}.ctSide.C{background:#17303f;color:#9fd0ee}`;
+function CoachSelfTest({setScreen}){
+  const [st,setSt]=React.useState(()=>ctLoad());
+  const [saved,setSaved]=React.useState(false);
+  const set=(n,v)=>{setSaved(false);setSt(prev=>{const next={...prev,answers:{...prev.answers,[n]:v}};ctSave(next);return next;});};
+  const sc=ctScore(st.answers);const complete=sc.done===CT_ITEMS.length;
+  const byN=Object.fromEntries(CT_ITEMS.map(it=>[it.n,it]));
+  const low=complete?CT_AREAS.reduce((m,ar)=>sc.areas[ar.id]<sc.areas[m.id]?ar:m,CT_AREAS[0]):null;
+  const go=s=>setScreen&&setScreen(s);
+  const saveResult=()=>{if(!complete)return;const rec={date:new Date().toISOString().slice(0,10),overall:sc.overall,band:sc.band,areas:sc.areas};setSt(prev=>{const next={...prev,history:[...prev.history,rec]};ctSave(next);return next;});setSaved(true);};
+  const retake=()=>{setSaved(false);setSt(prev=>{const next={...prev,answers:{}};ctSave(next);return next;});try{window.scrollTo({top:0,behavior:'smooth'});}catch{}};
+  const last=st.history.length?st.history[st.history.length-1]:null;
+  return <div className="page ltadPage ctPage"><style>{LTAD_CSS+CT_CSS}</style>
+    <div className="pageTop"><div><h1>Traditional or CLA: Which Coach Are You?</h1><p className="mutedText">Take the test. About five to seven minutes.</p></div><button className="secondaryBtn" onClick={()=>go('coachEducation')}>Coach Education</button></div>
+    <div className="ltadCol">
+      <section className="ltadSec">
+        <p>Every coach has developed a way of helping players learn. But how often do we examine the assumptions behind what we do?</p>
+        <p>Think about a typical session. For each statement, choose how often it describes what you actually do, not what you think you should do.</p>
+        <p>There are no right or wrong answers. This is a self-reflection tool, not a validated test. Your answers stay on this device.</p>
+      </section>
+      <div className="ctProgress" aria-live="polite">{sc.done} of {CT_ITEMS.length} answered</div>
+      {CT_ORDER.map((n,i)=>{const it=byN[n];const v=st.answers[n];return <div key={n} className={'ctItem'+(Number.isInteger(v)?' ctDone':'')}>
+        <p>{i+1}. {it.text}</p>
+        <div className="ctScale" role="radiogroup" aria-label={'Statement '+(i+1)}>{CT_SCALE.map((lab,k)=><button key={lab} type="button" role="radio" aria-checked={v===k} className={'ctOpt'+(v===k?' on':'')} onClick={()=>set(n,k)}>{lab}</button>)}</div>
+      </div>;})}
+      {!complete&&<p className="ltadNote">Answer all {CT_ITEMS.length} statements to see your result.</p>}
+      {complete&&<section className="ltadSec" id="ct-result"><h2>Your result</h2>
+        <div className="ctBig">{sc.overall}% CLA alignment</div>
+        <div className="ctBand">{sc.band}</div>
+        <div className="ctBarTrack"><div className="ctMarker" style={{left:sc.overall+'%'}}/></div>
+        <div className="ctEnds"><span>Traditional</span><span>CLA</span></div>
+        <h3>Your coaching profile</h3>
+        {CT_AREAS.map(ar=><div key={ar.id} className="ctArea"><b>{ar.name}</b><div className="ctTrack"><div className="ctFill" style={{width:sc.areas[ar.id]+'%'}}/></div><span className="ctPct">{sc.areas[ar.id]}%</span></div>)}
+        {low&&<div className="ctSuggest"><strong>Suggested area for reflection: {low.name}.</strong> {low.reflect}<div style={{marginTop:8}}><button type="button" className="secondaryBtn" onClick={()=>go(low.screen)}>{low.link} →</button></div></div>}
+        <p>A coach can run constrained games and still stop play constantly to give technical instructions. The profile shows that where an overall score would hide it.</p>
+        <div className="ltadLinks">{CT_AREAS.filter(ar=>!low||ar.id!==low.id).map(ar=><button key={ar.id} type="button" className="secondaryBtn" onClick={()=>go(ar.screen)}>{ar.name}: {ar.link} →</button>)}</div>
+        <p className="ltadNote">Demonstration, direct instruction and predictable practice are not wrong in themselves, and they have a place in CLA. What matters is their purpose, how often they are used, and the assumptions behind them.</p>
+        <p className="mutedText">The bands are a guide for reflection, not scientifically validated thresholds: 0–20% Predominantly traditional · 21–40% Traditional with CLA elements · 41–60% Mixed coaching approach · 61–80% Predominantly CLA · 81–100% Strong CLA orientation.</p>
+        <details><summary>See each statement, its approach and your answer</summary>
+          {CT_AREAS.map(ar=><div key={ar.id}><h3>{ar.name}</h3><ul>{CT_ITEMS.filter(it=>it.area===ar.id).map(it=><li key={it.n}><span className={'ctSide '+it.side}>{it.side==='C'?'CLA':'Traditional'}</span>{it.text} <em>({CT_SCALE[st.answers[it.n]]})</em></li>)}</ul></div>)}
+        </details>
+        <h3>Questions to take away</h3>
+        <ul>{CT_REFLECT.map(q=><li key={q}>{q}</li>)}</ul>
+        <div className="ltadLinks">
+          <button type="button" className="secondaryBtn" onClick={saveResult} disabled={saved}>{saved?'✓ Result saved':'Save this result'}</button>
+          <button type="button" className="secondaryBtn" onClick={retake}>Retake the test</button>
+        </div>
+        <p className="mutedText">Save your result, then retake the test in three or six months to see how your coaching has changed.</p>
+      </section>}
+      {st.history.length>0&&<section className="ltadSec"><h2>Your saved results</h2>
+        <table className="ctHist"><thead><tr><th>Date</th><th>CLA alignment</th><th>Band</th><th>Change</th></tr></thead><tbody>
+          {st.history.map((h,i)=>{const prev=i>0?st.history[i-1]:null;const d=prev?h.overall-prev.overall:null;return <tr key={i}><td>{h.date}</td><td>{h.overall}%</td><td>{h.band}</td><td>{d==null?'—':(d>0?'+':'')+d}</td></tr>;})}
+        </tbody></table>
+        {last&&!complete&&<p className="mutedText">Last result: {last.overall}%, {last.band} ({last.date}).</p>}
+      </section>}
+    </div>
+  </div>;
+}
+/* v995 (coach, 31 Dec 14:43): "Should there not just be one point on the coach education list say ‘habits their formation and how resolve / replace nonfunctional habits’. This should click to a page with overview on habits with links to the relevant detail." One overview page; the detail stays where it is (Diagnostic & Intervention tabs, Tools → Habit by Rule, Modifier Engine panel 5). Wording drawn from the existing habit pages so there is one voice. */
+function HabitsGuide({setScreen}){
+  const openTab=(screen,tab)=>{try{window.__openTab={screen,tab};}catch{}setScreen&&setScreen(screen);};
+  const Link=({screen,tab,children})=><button type="button" className="secondaryBtn" onClick={()=>tab?openTab(screen,tab):setScreen&&setScreen(screen)}>{children}</button>;
+  return <div className="page ltadPage habitsPage">
+    <style>{LTAD_CSS}</style>
+    <div className="pageTop"><div><h1>Habits</h1><p className="mutedText">How habits form, and how to resolve or replace non-functional ones.</p></div><button className="secondaryBtn" onClick={()=>setScreen&&setScreen('coachEducation')}>Coach Education</button></div>
+    <div className="ltadCol">
+      <section className="ltadSec"><h2>How habits form</h2>
+        <p>A habit is a solution that has settled. Players repeat what worked under the constraints they practised and played in. Repetition makes a solution stable, but not necessarily functional: a habit that served a player well at one level can stop working when the game gets faster or the opponent better.</p>
+        <p>Under pressure, older and more stable solutions tend to come back. A player who varies the pace in practice may return to hard straight drives in a match. So a new solution is only secure once it holds under pressure.</p>
+        <p className="ltadQ">Players don’t repeat non-functional habits because they are wrong. They repeat them because those solutions became stable under earlier constraints.</p>
+        <div className="ltadLinks"><Link screen="diagnosticIntervention" tab="science">The science of habit formation →</Link></div>
+      </section>
+      <section className="ltadSec"><h2>Where it came from decides the fix</h2>
+        <ul>
+          <li><strong>It worked at a lower level.</strong> It solved slower, easier rallies. Don’t shame it: the game has outgrown it. Add new solutions and train choosing under pressure.</li>
+          <li><strong>It settled in solo practice.</strong> No opponent, known timing, little variation. Bring back the opponent, time pressure and real consequences.</li>
+          <li><strong>It was shaped by feeding.</strong> Shot shape or power was praised without a rally to follow. Coach the outcome under constraints, not the shape.</li>
+          <li><strong>The solution is missing.</strong> It never developed, such as a split step or a working non-racket hand. This is building work, not replacement.</li>
+          <li><strong>It is a compensation.</strong> It helps with something else: balance, spacing, timing or fear. Don’t attack it first. Find what it is solving.</li>
+        </ul>
+        <div className="ltadLinks"><Link screen="diagnosticIntervention" tab="habits">Habits: origins and examples →</Link></div>
+      </section>
+      <section className="ltadSec"><h2>Resolve or replace</h2>
+        <ol>
+          <li><strong>Build</strong> when a solution is missing. Start with a simple, match-like version, then add pressure gradually.</li>
+          <li><strong>Add</strong> when a habit works in some situations. Keep it, add more options, and train the choice between them. The aim is a player who switches between solutions as the situation changes. Most habits belong here.</li>
+          <li><strong>Replace</strong> only when a habit doesn’t work in any situation. Change the task so the old habit no longer solves the problem. Expect the nearest substitute habit to appear, and be ready for it.</li>
+        </ol>
+        <p>Telling a player to stop rarely works on its own. Change the constraints so the old habit no longer pays, and the player has to find the new solution. Then check that it holds in practice, under pressure and in matches.</p>
+      </section>
+      <section className="ltadSec"><h2>The tools</h2>
+        <ul>
+          <li><strong>Courtside:</strong> pick the visible behaviour, find its origin, choose the constraint.<div style={{marginTop:8}}><Link screen="diagnosticIntervention" tab="quickfix">Quick Fix: from habit to constraint →</Link></div></li>
+          <li><strong>A habit across the group:</strong> write a rule so the habit costs the score, without singling a player out.<div style={{marginTop:8}}><Link screen="tools" tab="habitrule">Habit by Rule →</Link></div></li>
+          <li><strong>A habit only one player has:</strong> give that player a personal constraint, with a points cost in any game. It’s in the Modifier Engine, panel 5, Individual Technical Constraints.<div style={{marginTop:8}}><Link screen="technical">Universal Modifier Engine →</Link></div></li>
+        </ul>
+      </section>
+    </div>
+  </div>;
+}
 function CoachEducationHub({setScreen}){
-  return <ReadingHub title="Coach Education" sub="The thinking behind the games. Start at the top." pages={COACH_ED_PAGES} setScreen={setScreen} firstHighlight={true}/>;
+  return <ReadingHub title="Coach Education" sub="The thinking behind the games, as a journey in six stages. Start with the test." pages={COACH_ED_PAGES} setScreen={setScreen} firstHighlight={true}/>;
 }
 function CoachingParadigmsStyles(){return <style>{`
 .cpWrap{display:flex;flex-direction:column;gap:14px;}
@@ -28710,6 +28915,8 @@ const SEARCH_DESTINATIONS=[
   {label:'Shot Selection: Teach the Read',sub:'Coach education \u00b7 four questions, four intentions, suggested games',kw:'shot selection decision making choice read the game what shot when attack recover buy time pressure finish affordances earn the attack',screen:'shotSelection'},
   {label:'Find the Nick',sub:'Game Library \u00b7 nick games, full versions with settings',kw:'nick nick shot kill winner finish roll rolling nick strip earn the nick near targets',screen:'games',classId:'findthenick'},
   {label:'Finding the nick: what the research says',sub:'Coach education \u00b7 Shot Selection guide',kw:'nick research literature physics roll rolling kill winner tournament of champions find the nick',screen:'shotSelection',ssAnchor:'ss-nick'},
+  {label:'Traditional or CLA: Which Coach Are You?',sub:'Coach education \u00b7 take the test',kw:'test quiz questionnaire self assessment self-reflection traditional cla which coach are you profile',screen:'coachTest'},
+  {label:'Habits',sub:'Coach education \u00b7 how habits form, and how to resolve or replace them',kw:'habit habits habit forming formation non-functional resolve replace change add build overview',screen:'habits'},
   {label:'Habits: where they come from',sub:'Coach education \u00b7 habits and their origins',kw:'habit habits habit forming formation origins non-functional missing solution attractor feeding compensation',screen:'diagnosticIntervention',tab:'habits'},
   {label:'The science of habit formation',sub:'Coach education \u00b7 why habits settle and return under pressure',kw:'habit habits habit forming formation science pressure reversion attractor',screen:'diagnosticIntervention',tab:'science'},
   {label:'Quick Fix: from habit to constraint',sub:'Coach education \u00b7 courtside habit fixes',kw:'habit habits quick fix late preparation backswing spin-out constraint',screen:'diagnosticIntervention',tab:'quickfix'},
@@ -33564,6 +33771,8 @@ body .sessionActionButtons .secondaryBtn,body .sessionActionButtons .primaryBtn~
       {screen==='coachEducation'&&<CoachEducationHub setScreen={go}/>}
       {HUB_PAGES[screen]&&<ReadingHub {...HUB_PAGES[screen]} setScreen={go}/>}
       {screen==='ltad'&&<LTADModule setScreen={go}/>}{AREA_PAGES[screen]&&<AreaPage area={screen} setScreen={go}/>}{screen==='shotSelection'&&<ShotSelectionGuide setScreen={go} setSession={setSession}/>}
+      {screen==='habits'&&<HabitsGuide setScreen={go}/>}
+      {screen==='coachTest'&&<CoachSelfTest setScreen={go}/>}
       {screen==='periodisation'&&<PeriodisationModule setScreen={go}/>}
       {screen==='parents'&&<ParentEducation setScreen={go}/>}
       {screen==='creditLearning'&&<CreditForLearningScreen setScreen={go}/>}
