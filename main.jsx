@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1003 Usable Technique';
+const APP_VERSION='v1004 Double Tick';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -28159,15 +28159,18 @@ function ctScore(answers){
   const overall=pct(items);
   return {done:answered.length,scored:items.length,depends:CT_ITEMS.filter(it=>a[it.n]===CT_DEPENDS).map(it=>it.n),overall,band:overall==null?'':ctBand(overall),areas};
 }
+/* v1004 (coach, 31 Dec 18:46 "Should choosing a tab and also ‘varies with player’ not be a double selection rather than either or"): "Varies with the player" is now a separate tick beside the frequency. Every statement is scored; ticked statements are listed for reflection. Stored per group in `flags`; v1000–v1003 'D' answers become an unanswered statement with the tick set. */
 function ctLoad(){
   try{const o=JSON.parse(localStorage.getItem(CT_KEY)||'null');
     if(o&&typeof o==='object'){
       const byGroup=o.byGroup&&typeof o.byGroup==='object'?o.byGroup:{};
       if(o.answers&&Object.keys(o.answers).length&&!byGroup['My usual mix'])byGroup['My usual mix']=o.answers;
       const history=(Array.isArray(o.history)?o.history:[]).map(h=>({group:'My usual mix',...h}));
-      return {group:CT_GROUPS.includes(o.group)?o.group:null,byGroup,history};}
+      const flags=o.flags&&typeof o.flags==='object'?{...o.flags}:{};
+      Object.keys(byGroup).forEach(g=>{const a={...byGroup[g]};let f=null;Object.keys(a).forEach(n=>{if(a[n]===CT_DEPENDS){delete a[n];f=f||{...(flags[g]||{})};f[n]=true;}});byGroup[g]=a;if(f)flags[g]=f;});
+      return {group:CT_GROUPS.includes(o.group)?o.group:null,byGroup,flags,history};}
   }catch{}
-  return {group:null,byGroup:{},history:[]};
+  return {group:null,byGroup:{},flags:{},history:[]};
 }
 function ctSave(st){try{localStorage.setItem(CT_KEY,JSON.stringify(st));}catch{}}
 const CT_CSS=`.ctItem{background:#0f1822;border:1px solid #223044;border-radius:12px;padding:14px 16px;margin:0 0 10px}
@@ -28203,9 +28206,11 @@ const CT_CSS=`.ctItem{background:#0f1822;border:1px solid #223044;border-radius:
 function CoachSelfTest({setScreen}){
   const [st,setSt]=React.useState(()=>ctLoad());
   const [saved,setSaved]=React.useState(false);
-  const group=st.group;const answers=(group&&st.byGroup[group])||{};
+  const group=st.group;const answers=(group&&st.byGroup[group])||{};const flags=(group&&st.flags&&st.flags[group])||{};
+  const flagged=CT_ORDER.filter(n=>flags[n]);
   const update=f=>setSt(prev=>{const next=f(prev);ctSave(next);return next;});
   const setGroup=g=>{setSaved(false);update(prev=>({...prev,group:g}));};
+  const toggleFlag=n=>{if(!group)return;setSaved(false);update(prev=>{const f={...((prev.flags||{})[prev.group]||{})};if(f[n])delete f[n];else f[n]=true;return {...prev,flags:{...(prev.flags||{}),[prev.group]:f}};});};
   const set=(n,v)=>{if(!group)return;setSaved(false);update(prev=>({...prev,byGroup:{...prev.byGroup,[prev.group]:{...(prev.byGroup[prev.group]||{}),[n]:v}}}));};
   const sc=ctScore(answers);const complete=!!group&&sc.done===CT_ITEMS.length;const hasScore=complete&&sc.overall!=null;
   const byN=Object.fromEntries(CT_ITEMS.map(it=>[it.n,it]));
@@ -28214,18 +28219,18 @@ function CoachSelfTest({setScreen}){
   const spread=hasScore&&scoredAreas.length?Math.max(...scoredAreas.map(ar=>sc.areas[ar.id]))-Math.min(...scoredAreas.map(ar=>sc.areas[ar.id])):0;
   const low=lowest&&spread>=5?lowest:null;
   const go=s=>setScreen&&setScreen(s);
-  const saveResult=()=>{if(!hasScore)return;const rec={date:new Date().toISOString().slice(0,10),group,overall:sc.overall,band:sc.band,areas:sc.areas,depends:sc.depends.length};update(prev=>({...prev,history:[...prev.history,rec]}));setSaved(true);};
-  const retake=()=>{setSaved(false);update(prev=>({...prev,byGroup:{...prev.byGroup,[prev.group]:{}}}));try{window.scrollTo({top:0,behavior:'smooth'});}catch{}};
+  const saveResult=()=>{if(!hasScore)return;const rec={date:new Date().toISOString().slice(0,10),group,overall:sc.overall,band:sc.band,areas:sc.areas,varies:flagged.length};update(prev=>({...prev,history:[...prev.history,rec]}));setSaved(true);};
+  const retake=()=>{setSaved(false);update(prev=>({...prev,byGroup:{...prev.byGroup,[prev.group]:{}},flags:{...(prev.flags||{}),[prev.group]:{}}}));try{window.scrollTo({top:0,behavior:'smooth'});}catch{}};
   const lastFor=g=>{for(let i=st.history.length-1;i>=0;i--)if(st.history[i].group===g)return st.history[i];return null;};
   const last=group?lastFor(group):null;
-  const ans=v=>v===CT_DEPENDS?'Varies with the player':CT_SCALE[v];
+  const ans=(v,n)=>(Number.isInteger(v)?CT_SCALE[v]:'—')+(flags[n]?', varies with the player':'');
   return <div className="page ltadPage ctPage"><style>{LTAD_CSS+CT_CSS}</style>
     <div className="pageTop"><div><h1>Traditional or CLA: Which Coach Are You?</h1><p className="mutedText">Take the test. About five to seven minutes.</p></div><button className="secondaryBtn" onClick={()=>go('coachEducation')}>Coach Education</button></div>
     <div className="ltadCol">
       <section className="ltadSec">
         <p>Every coach has developed a way of helping players learn. But how often do we examine the assumptions behind what we do?</p>
         <p>Think about a typical session. For each statement, choose how often it describes what you actually do, not what you think you should do.</p>
-        <p>Good coaching changes with the player, so first choose which players you are thinking of. You can take the test again for another group and compare. If your answer genuinely varies with the player, choose <strong>Varies with the player</strong>: it isn’t scored, and it comes back to you at the end as a question.</p>
+        <p>Good coaching changes with the player, so first choose which players you are thinking of. You can take the test again for another group and compare. Choose how often for every statement. If it genuinely varies with the player, also tick <strong>Varies with the player</strong>: your answer still counts, and the ticked statements come back to you at the end as a question.</p>
         <p>This is not an “it depends” coaching philosophy. CLA is one framework, used all the way. The player is one of the constraints, so the task changes from player to player, but the theory behind it doesn’t.</p>
         <p>There are no right or wrong answers. This is a self-reflection tool, not a validated test. Your answers stay on this device.</p>
       </section>
@@ -28235,35 +28240,33 @@ function CoachSelfTest({setScreen}){
       {!group&&<p className="ltadNote">Choose a group of players to start.</p>}
       {group&&<>
         <div className="ctProgress" aria-live="polite">{group} · {sc.done} of {CT_ITEMS.length} answered</div>
-        {CT_ORDER.map((n,i)=>{const it=byN[n];const v=answers[n];const isSet=Number.isInteger(v)||v===CT_DEPENDS;return <div key={n} className={'ctItem'+(isSet?' ctDone':'')}>
+        {CT_ORDER.map((n,i)=>{const it=byN[n];const v=answers[n];const isSet=Number.isInteger(v);return <div key={n} className={'ctItem'+(isSet?' ctDone':'')}>
           <p>{i+1}. {it.text}</p>
           <div className="ctScale" role="radiogroup" aria-label={'Statement '+(i+1)}>
             {CT_SCALE.map((lab,k)=><button key={lab} type="button" role="radio" aria-checked={v===k} className={'ctOpt'+(v===k?' on':'')} onClick={()=>set(n,k)}>{lab}</button>)}
-            <button type="button" role="radio" aria-checked={v===CT_DEPENDS} className={'ctOpt ctDep'+(v===CT_DEPENDS?' on':'')} onClick={()=>set(n,CT_DEPENDS)}>Varies with the player</button>
+            <button type="button" aria-pressed={!!flags[n]} className={'ctOpt ctDep'+(flags[n]?' on':'')} onClick={()=>toggleFlag(n)}>{flags[n]?'✓ ':''}Varies with the player</button>
           </div>
         </div>;})}
         {!complete&&<p className="ltadNote">Answer all {CT_ITEMS.length} statements to see your result.</p>}
-        {complete&&!hasScore&&<section className="ltadSec" id="ct-result"><h2>Your result</h2><p>Every answer was “Varies with the player”, so there is nothing to score. Try the test again with one group of players in mind.</p></section>}
-        {hasScore&&<section className="ltadSec" id="ct-result"><h2>Your result · {group}</h2>
+                {hasScore&&<section className="ltadSec" id="ct-result"><h2>Your result · {group}</h2>
           <div className="ctBig">{sc.overall}% CLA alignment</div>
           <div className="ctBand">{sc.band}</div>
           <div className="ctBarTrack"><div className="ctMarker" style={{left:sc.overall+'%'}}/></div>
           <div className="ctEnds"><span>Traditional</span><span>CLA</span></div>
-          {sc.depends.length>0&&<p className="mutedText">Scored on {sc.scored} statements. The {sc.depends.length} you answered “Varies with the player” are not scored; they are listed below.</p>}
           <h3>Your coaching profile</h3>
           {CT_AREAS.map(ar=><div key={ar.id} className="ctArea"><b>{ar.name}</b><div className="ctTrack"><div className="ctFill" style={{width:(sc.areas[ar.id]||0)+'%'}}/></div><span className="ctPct">{sc.areas[ar.id]==null?'—':sc.areas[ar.id]+'%'}</span></div>)}
           {hasScore&&!low&&<p className="mutedText">Your profile is even across the areas, so no single area stands out for reflection.</p>}
           {low&&<div className="ctSuggest"><strong>Suggested area for reflection: {low.name}.</strong> {low.reflect}<div style={{marginTop:8}}><button type="button" className="secondaryBtn" onClick={()=>go(low.screen)}>{low.link} →</button></div></div>}
           <p><strong>Why a profile, not just one score.</strong> A coach can use constrained games for most of the session (high in Practice design) but still stop play to give technical instructions (low in Feedback). One overall score averages the two and hides the gap. The six bars show where your coaching is consistent, and where it isn’t. Ordering one shirt size for the whole team from the average size fits nobody well, and an average score works the same way.</p>
           <div className="ltadLinks">{CT_AREAS.filter(ar=>!low||ar.id!==low.id).map(ar=><button key={ar.id} type="button" className="secondaryBtn" onClick={()=>go(ar.screen)}>{ar.name}: {ar.link} →</button>)}</div>
-          {sc.depends.length>0&&<div className="ctSuggest ctDepends"><strong>Your “varies with the player” answers: what decides it, and which framework is the reason from?</strong>
-            <ul>{sc.depends.map(n=><li key={n}>{byN[n].text}</li>)}</ul>
+          {flagged.length>0&&<div className="ctSuggest ctDepends"><strong>The statements you ticked “Varies with the player”: what decides it, and which framework is the reason from?</strong>
+            <ul>{flagged.map(n=><li key={n}>{byN[n].text} <em>({CT_SCALE[answers[n]]})</em></li>)}</ul>
             <p style={{margin:'6px 0 0'}}>Adapting your methods to the player is CLA. The player is one of the constraints, so a beginner may get a simpler task, a bigger target, a demonstration or more feedback than an advanced player, while you keep shaping the task and letting the player find the solution. Changing your theory of how skill is learned (“they need the correct technique first”) is a change of framework, not an adaptation. Rob Gray draws this line: switch between incompatible theories and “you lose your north star” (Gray, 2024). The test isn’t asking you to mix the two. It’s asking you to notice which one you’re using.</p></div>}
           <p className="ltadNote">Demonstration, direct instruction and predictable practice are not wrong in themselves, and they have a place in CLA. What matters is their purpose, how often they are used, and the assumptions behind them.</p>
           <p className="mutedText">The bands are a guide for reflection, not scientifically validated thresholds: 0–20% Predominantly traditional · 21–40% Traditional with CLA elements · 41–60% Mixed coaching approach · 61–80% Predominantly CLA · 81–100% Strong CLA orientation.</p>
           <p className="mutedText">Source: Gray, R. (2024). <em>Learning to Be an “Ecological” Coach: Developing Attuned &amp; Adaptable Coaching Skills</em>. Independently published. Section “But isn’t this just ‘It Depends’ coaching?”</p>
           <details><summary>See each statement, its approach and your answer</summary>
-            {CT_AREAS.map(ar=><div key={ar.id}><h3>{ar.name}</h3><ul>{CT_ITEMS.filter(it=>it.area===ar.id).map(it=><li key={it.n}><span className={'ctSide '+it.side}>{it.side==='C'?'CLA':'Traditional'}</span>{it.text} <em>({ans(answers[it.n])})</em></li>)}</ul></div>)}
+            {CT_AREAS.map(ar=><div key={ar.id}><h3>{ar.name}</h3><ul>{CT_ITEMS.filter(it=>it.area===ar.id).map(it=><li key={it.n}><span className={'ctSide '+it.side}>{it.side==='C'?'CLA':'Traditional'}</span>{it.text} <em>({ans(answers[it.n],it.n)})</em></li>)}</ul></div>)}
           </details>
           <h3>Questions to take away</h3>
           <ul>{CT_REFLECT.map(q=><li key={q}>{q}</li>)}</ul>
