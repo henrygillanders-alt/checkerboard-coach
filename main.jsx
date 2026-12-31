@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v993 Coach Not Redundant';
+const APP_VERSION='v994 Habits in Coach Ed';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -13383,7 +13383,7 @@ function PressureModule({setScreen,setSession}){
 }
 
 function ToolsArchitecture({setScreen}){
-  const [activeSection,setActiveSection]=useState('quickfix');
+  const [activeSection,setActiveSection]=useState(()=>cbTakeTab('tools')||'quickfix');
   const [qfCategory,setQfCategory]=useState(null);
   const [qfProblem,setQfProblem]=useState(null);
   const [toolDetail,setToolDetail]=useState(null);
@@ -25352,7 +25352,7 @@ function PlayerHub({players,setPlayers,session,setSession}){
 }
 
 function DiagnosticIntervention({setScreen}){
-  const [tab,setTab]=useState('foundations');
+  const [tab,setTab]=useState(()=>cbTakeTab('diagnosticIntervention')||'foundations');
   const [activeCase,setActiveCase]=useState('Late To Ball');
   const [openInfo,setOpenInfo]=useState('');
 
@@ -27903,6 +27903,10 @@ const COACH_ED_PAGES=[
   {screen:'lexicon',title:'CLA Lexicon',sub:'The terms and the researchers, in plain English.'},
   {screen:'creditLearning',title:'Where Did the Improvement Come From?',sub:'Why lessons get the credit.'},
   {screen:'soloPractice',title:'Unopposed Practice',sub:'Solo hitting and ghosting: where they help, and where they don’t.'},
+  {screen:'diagnosticIntervention',tab:'habits',title:'Habits: Where They Come From',sub:'Non-functional habits, missing solutions and their origins. The origin decides the fix.'},
+  {screen:'diagnosticIntervention',tab:'science',title:'The Science of Habit Formation',sub:'Why habits settle, why old solutions return under pressure, and why constraints work better than telling.'},
+  {screen:'diagnosticIntervention',tab:'quickfix',title:'Quick Fix: From Habit to Constraint',sub:'Courtside: pick the visible behaviour, find its origin, choose the constraint.'},
+  {screen:'tools',tab:'habitrule',title:'Habit by Rule',sub:'Changing a habit in a group session through rules and scoring, without singling a player out.'},
   {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'The most common camp request, and how to answer it: four questions, four intentions, and the games that train them.'},
   {screen:'perception',title:'Perception',sub:'Reading the game: what players see, and when.'},
   {screen:'visionPerception',title:'Vision & Perception',sub:'Where the eyes go, and why it matters.'},
@@ -27912,8 +27916,10 @@ const COACH_ED_PAGES=[
   {screen:'parents',title:'For Parents',sub:'How we coach, explained for parents.'}
 ];
 /* v918 (coach, 22 Nov: "reorganise the app so it is coherent and flows logically"). Home follows the coach's cycle: Learn (Coach Education) → Players → Plan (Checkerboard, Games Library, Sessions) → Run (On Court, Competition) → Review (Match Review) → Coach Tools. More Stuff retired; every screen keeps its route and search entry. */
+function cbTakeTab(screen){try{const o=window.__openTab;if(o&&o.screen===screen){window.__openTab=null;return o.tab;}}catch(e){}return null;}
 function hubOpen(pg,setScreen){
   if(pg.url){try{window.open(pg.url,'_blank');}catch(e){}return;}
+  if(pg.tab){try{window.__openTab={screen:pg.screen,tab:pg.tab};}catch(e){}}
   if(pg.libClass){try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,pg.libClass);}catch(e){}}
   setScreen(pg.screen);
 }
@@ -28704,6 +28710,10 @@ const SEARCH_DESTINATIONS=[
   {label:'Shot Selection: Teach the Read',sub:'Coach education \u00b7 four questions, four intentions, suggested games',kw:'shot selection decision making choice read the game what shot when attack recover buy time pressure finish affordances earn the attack',screen:'shotSelection'},
   {label:'Find the Nick',sub:'Game Library \u00b7 nick games, full versions with settings',kw:'nick nick shot kill winner finish roll rolling nick strip earn the nick near targets',screen:'games',classId:'findthenick'},
   {label:'Finding the nick: what the research says',sub:'Coach education \u00b7 Shot Selection guide',kw:'nick research literature physics roll rolling kill winner tournament of champions find the nick',screen:'shotSelection',ssAnchor:'ss-nick'},
+  {label:'Habits: where they come from',sub:'Coach education \u00b7 habits and their origins',kw:'habit habits habit forming formation origins non-functional missing solution attractor feeding compensation',screen:'diagnosticIntervention',tab:'habits'},
+  {label:'The science of habit formation',sub:'Coach education \u00b7 why habits settle and return under pressure',kw:'habit habits habit forming formation science pressure reversion attractor',screen:'diagnosticIntervention',tab:'science'},
+  {label:'Quick Fix: from habit to constraint',sub:'Coach education \u00b7 courtside habit fixes',kw:'habit habits quick fix late preparation backswing spin-out constraint',screen:'diagnosticIntervention',tab:'quickfix'},
+  {label:'Habit by Rule',sub:'Coach education \u00b7 changing a habit in a group session',kw:'habit habits habit by rule group rule scoring formed habit',screen:'tools',tab:'habitrule'},
   {label:'Show it, then grow it',sub:'Coach education \u00b7 flow or consequence, by level and season',kw:'show it grow it flow consequence negative scoring forfeit rally hard consequence loose accurate season off-season mid-cycle competition',screen:'ltad',ltadAnchor:'ltad-show-grow'},
   {label:'Start Here',sub:'Coach education \u00b7 what Checkerboard Squash is for',kw:'start here purpose principles what is checkerboard for introduction new coach',screen:'purpose'},
   {label:'Why CLA?',sub:'Coach education \u00b7 origins, principles, the science',kw:'why cla constraints led approach science origins bernstein gibson ecological dynamics',screen:'whyCLA'},
@@ -33299,7 +33309,7 @@ React.useEffect(()=>{const h=(e)=>{try{if(e&&e.detail)go(e.detail);}catch(err){}
 function runSearch(item){
   setSearchOpen(false);setSearchQ('');
   if(item.classId){try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,item.classId);}catch{}}
-  try{if(item.ltadAnchor)window.__ltadAnchor=item.ltadAnchor;if(item.ssAnchor)window.__ssAnchor=item.ssAnchor;}catch{}
+  try{if(item.ltadAnchor)window.__ltadAnchor=item.ltadAnchor;if(item.ssAnchor)window.__ssAnchor=item.ssAnchor;if(item.tab)window.__openTab={screen:item.screen,tab:item.tab};}catch{}
   const target=item.screen||'home';
   if(target===screen){if(item.classId){setBackStack(prev=>[...prev,screen].slice(-30));setScreen('home');setTimeout(()=>setScreen('games'),0);}return;}
   go(target);
