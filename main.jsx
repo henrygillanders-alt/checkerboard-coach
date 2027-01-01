@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1020 Compact Player List';
+const APP_VERSION='v1021 One Court Setup';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -11476,20 +11476,22 @@ function SuperMarino({onAdd}){
   const [timed,setTimed]=useState(!!saved.timed);
   const [minutes,setMinutes]=useState(saved.minutes||10);
   const [courtCount,setCourtCount]=useState(saved.courtCount||1);
+  const [allocMode,setAllocMode]=useState(saved.allocMode==='manual'?'manual':'auto');
   /* v1019 (coach, 1 Jan 17:02): the app's one player selector (P35): players from attendance or Quick Add, put on courts with ManualCourtPicker */
   const [assign,setAssign]=useState(saved.assign&&typeof saved.assign==='object'?saved.assign:{});
   const [matches,setMatches]=useState(saved.matches||{});
   const [phones,setPhones]=useState(saved.phones||{});const [remote,setRemote]=useState({});const [msg,setMsg]=useState('');
   const [picking,setPicking]=useState(null);const [editing,setEditing]=useState(null);const [added,setAdded]=useState('');
   const base=getPersistentLiveRoomId();
-  useEffect(()=>{try{localStorage.setItem(SM_KEY,JSON.stringify({ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,assign,matches,phones}));}catch{}},[ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,assign,matches,phones]);
+  useEffect(()=>{try{localStorage.setItem(SM_KEY,JSON.stringify({ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,allocMode,assign,matches,phones}));}catch{}},[ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,allocMode,assign,matches,phones]);
   useEffect(()=>{Object.values(matches).forEach(m=>{const r=m&&smLadderResult(m);if(r)ladderRecordResult(r);});},[matches]);
   useEffect(()=>{const ids=Object.keys(phones).filter(n=>phones[n]);if(!ids.length)return;let stop=false;
     const poll=async()=>{for(const n of ids){let row=null;try{row=await readLivePlayerRoom(smScoreRoom(base,n));}catch{}if(stop)return;const p=row&&row.payload;
       if(p&&p.type==='supermarino'&&p.game&&p.game.id===phones[n]){setRemote(r=>({...r,[n]:p.game}));if(p.ladderResult)ladderRecordResult(p.ladderResult);}}};
     poll();const id=setInterval(poll,4000);return ()=>{stop=true;clearInterval(id);};},[JSON.stringify(phones),base]);
   /* rotation order = the order players were put on the court */
-  const listOf=n=>Object.keys(assign).filter(x=>assign[x]===n-1&&presents.includes(x));
+  const groups=cbCourtGroups(allocMode,courtCount,presents,assign);
+  const listOf=n=>groups[n-1]||[];
   function sendToPhone(n){const list=listOf(n);if(list.length<2)return;const m=smNew({players:list,...gameOpts(list)});
     cbClipWrite(buildSmScoreLink(n,base));writeLivePlayerRoom(smCfgRoom(base,n),'supermarinocfg',{type:'supermarinocfg',court:n,game:m});
     setPhones(p=>({...p,[n]:m.id}));setMatches(ms=>{const x={...ms};delete x[n];return x;});setRemote(r=>{const x={...r};delete x[n];return x;});
@@ -11535,10 +11537,9 @@ function SuperMarino({onAdd}){
       <p className="mutedText" style={{margin:'10px 0 0'}}>Throwing a rally only helps the opponent. Playing to deny the opponent’s level, such as keeping the ball deep so no boast is on, is good squash and part of the game.</p>
       <div className="buttonRow" style={{marginTop:10}}>{onAdd&&<button type="button" className="secondaryBtn" onClick={()=>{onAdd({...smCard({...opts,fresh,focus}),id:Date.now()+Math.random()});setAdded('Super Marino');}}>Add To Session</button>}{added&&<span className="mutedText">✓ Added: {added}</span>}</div>
     </div>
-    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><ol className="mutedText" style={{margin:'0 0 8px',paddingLeft:20}}><li>Set the number of courts.</li><li>Put 2–5 players on each court: tap Playing, or C1, C2… beside each name. Add missing players with Quick Add. The order you put them on is the rotation order.</li><li>Score on this device, or copy or send the court’s scoring link.</li><li>To start again or change players, tap ⟲ New game / change players on that court.</li></ol><div className="mpRow" style={{alignItems:'center',gap:8}}><span style={{fontWeight:800}}>Courts</span><div className="mpChips" style={{margin:0}}>{[1,2,3,4,5,6].map(v=><button type="button" key={v} className={courtCount===v?'mpChip on':'mpChip'} aria-pressed={courtCount===v} onClick={()=>setCourtCount(v)}>{v}</button>)}</div></div>
-      {names.length?<ManualCourtPicker names={names} courtCount={courtCount} assign={assign} onAssign={(x,ci)=>setAssign(a=>{const y={...a};delete y[x];if(ci!=null)y[x]=ci;return y;})}/>:<p className="mutedText">No players present yet. Mark players present in Players, or add them with Quick Add.</p>}
-      <AttendanceQuickAdd/>
-      {names.length>0&&<div className="mpRow"><button type="button" className="secondaryBtn" onClick={()=>setAssign(a=>{const na={...a};names.forEach((x,i)=>{if(na[x]==null)na[x]=i%courtCount;});return na;})}>Share everyone across the courts</button></div>}{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
+    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><ol className="mutedText" style={{margin:'0 0 8px',paddingLeft:20}}><li>Choose the courts.</li><li>Choose who plays: everyone present, Auto (ranked by level) or Manual. Up to 5 players on a court; in Manual, the order you put them on is the rotation order.</li><li>Score on this device, or copy or send the court’s scoring link.</li><li>To start again or change players, tap ⟲ New game / change players on that court.</li></ol>
+      <CourtSetup names={names} courtCount={courtCount} setCourtCount={setCourtCount} mode={allocMode} setMode={setAllocMode} assign={assign} onAssign={(x,ci)=>setAssign(a=>{if(ci!=null&&a[x]===ci)return a;const y={...a};delete y[x];if(ci!=null)y[x]=ci;return y;})}/>
+      {msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
     {courts.map(n=>{const m=matches[n];const rm=phones[n]?remote[n]:null;
       if(m){const st=smState(m);
         return <div key={n} className="gameCard"><SuperMarinoBoard m={m} title={`Court ${n}`} onEvent={e=>upd(n,x=>smEvent(x,e))} onUndo={()=>upd(n,smUndo)}/>
@@ -16559,6 +16560,51 @@ function ManualCourtPicker({names=[],courtCount=1,assign={},onAssign,extra}){
   </div>;
 }
 
+/* v1021 (coach, 1 Jan 17:46 → 18:12, S&L and Super Marino screenshots: "Why after all the previous instructions this still happens?"):
+   P36 — one court and player set-up block, built once from the Snakes & Ladders markup and used by every game.
+   Courts 1–6 (equal-width buttons in a panel with "N players present"), then Everyone present plays / Pick who plays (one court)
+   or Auto — ranked by level / Manual (several courts), then the shared ManualCourtPicker and Quick Add. */
+const CB_CS_CSS=`.cbCs{display:flex;flex-direction:column;gap:10px}
+.cbCsBar{background:#0f1822;border:1px solid #223044;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.cbCsInfo{color:#eaf4fb;font-weight:800;font-size:1rem}
+.cbCsLabel{color:#c7d4e2;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;font-weight:800}
+.cbCsRow{display:flex;gap:8px;flex-wrap:wrap}
+.cbCsBtn{appearance:none;-webkit-appearance:none;background:#0d1722;border:1px solid #2a3a4f;border-radius:9px;padding:9px 13px;color:#dbe6f2;font-weight:700;cursor:pointer;font-size:0.86rem;flex:1 1 0;text-align:center;-webkit-tap-highlight-color:transparent}
+.cbCsBtn.on{border-color:#2E6E8E;background:#12203a;color:#9cc4ec}
+.cbCsHd{color:#eaf4fb;font-weight:800;margin:2px 0 0}
+.cbCsStrip{display:flex;gap:8px;flex-wrap:wrap}
+.cbCsMode{flex:1;min-width:180px;background:#0b1118;border:1px solid #2c3c4e;color:#cdd9e6;border-radius:9px;padding:11px 14px;font-size:0.9rem;font-weight:600;cursor:pointer;text-align:center}
+.cbCsMode.on{background:#123040;border-color:#2E6E8E;color:#eaf4fb;box-shadow:0 0 0 1px #2E6E8E inset}
+.cbCsNote{color:#8aa0b6;font-size:0.82rem;margin:0}`;
+function cbPresentObjs(){try{return (JSON.parse(localStorage.getItem(PLAYER_KEY))||[]).filter(p=>p&&p.present&&p.name);}catch{return [];}}
+/* the groups a CourtSetup produces: Auto = ranked by level (one court: everyone present); Manual = as placed, in the order placed */
+function cbCourtGroups(mode,courtCount,names,assign){
+  const n=Math.max(1,courtCount);
+  if(mode!=='manual'){if(n===1)return [names.slice()];const objs=cbPresentObjs().filter(p=>names.includes(playerDisplayName(p)));return rankedBlockCourtAllocation(objs,n).map(g=>g.filter(x=>names.includes(x)));}
+  return Array.from({length:n},(_,ci)=>Object.keys(assign||{}).filter(x=>assign[x]===ci&&names.includes(x)));
+}
+function CourtSetup({names=[],courtCount=1,setCourtCount,mode='auto',setMode,assign={},onAssign,extra,note}){
+  const one=courtCount<=1;
+  return <div className="cbCs"><style>{CB_CS_CSS}</style>
+    <div className="cbCsBar">
+      <div className="cbCsInfo">{names.length?`${names.length} players present`:'No players present yet'}</div>
+      <div className="cbCsLabel">Courts</div>
+      <div className="cbCsRow">{[1,2,3,4,5,6].map(v=><button type="button" key={v} className={courtCount===v?'cbCsBtn on':'cbCsBtn'} aria-pressed={courtCount===v} onClick={()=>setCourtCount&&setCourtCount(v)}>{v}</button>)}</div>
+    </div>
+    {names.length>0&&<>
+      <div className="cbCsHd">{one?'Who’s playing':'Court allocation:'}</div>
+      <div className="cbCsStrip">
+        <button type="button" className={mode!=='manual'?'cbCsMode on':'cbCsMode'} onClick={()=>setMode&&setMode('auto')}>{one?'Everyone present plays':'Auto — ranked by level (top group → Court 1, next → Court 2…)'}</button>
+        <button type="button" className={mode==='manual'?'cbCsMode on':'cbCsMode'} onClick={()=>{if(one&&mode!=='manual'&&onAssign)names.forEach(x=>{if(assign[x]==null)onAssign(x,0);});setMode&&setMode('manual');}}>{one?'Pick who plays':'Manual — I’ll allocate'}</button>
+      </div>
+      {mode==='manual'&&<ManualCourtPicker names={names} courtCount={courtCount} assign={assign} onAssign={onAssign} extra={extra}/>}
+    </>}
+    {!names.length&&<p className="cbCsNote">Mark players present in Players, or add them with Quick Add.</p>}
+    {note&&<p className="cbCsNote">{note}</p>}
+    <AttendanceQuickAdd/>
+  </div>;
+}
+
 /* v965 (coach, 27 Dec 15:34, S&L screenshot: "Can we have all scoring screens in all games sent like this. WhatsApp and
    AirDrop should be standard options in all games so the look is the same"): one Send button beside every Copy-link button
    (P6). Send runs the game's own copy handler, so the link and its side effects (going live, seeding a court) are the same;
@@ -20660,6 +20706,10 @@ function DtsScoreboard({st,need}){
     <div className="mutedText" style={{fontSize:'0.8rem',marginTop:4}}>{p.out?'':pair.includes(i)?'on court':`waiting (${st.queue.indexOf(i)-1})`}</div>
   </div>)}</div>;
 }
+/* v1021 (coach, 1 Jan 17:46 + 18:12 "On darts on multi courts it is just a race between players on each court"): Darts uses the shared
+   CourtSetup (P35/P36). Each court is its own race with its own scoreboard; the same game and level on every court.
+   One device can run all the courts (court tabs), and the wall display shows every court. */
+const DTS_MAX=4;
 function DartsSquash({setSession}={}){
   const LS='cbDartsV1';
   const saved=useMemo(()=>{try{return JSON.parse(localStorage.getItem(LS))||{};}catch{return {};}},[]);
@@ -20667,72 +20717,85 @@ function DartsSquash({setSession}={}){
   const [level,setLevel]=useState(saved.level||1);
   const [start,setStart]=useState(saved.start||11);
   const [lives,setLives]=useState(saved.lives||3);
-  const [names,setNames]=useState(saved.names||['Player A','Player B']);
-  const [st,setSt]=useState(saved.st||null);
-  const [hist,setHist]=useState([]);
+  const [courtCount,setCourtCount]=useState(saved.courtCount||1);
+  const [allocMode,setAllocMode]=useState(saved.allocMode==='manual'?'manual':'auto');
+  const [assign,setAssign]=useState(saved.assign&&typeof saved.assign==='object'?saved.assign:{});
+  const [sts,setSts]=useState(saved.sts||(saved.st?{0:saved.st}:{}));
+  const [active,setActive]=useState(0);
+  const [hists,setHists]=useState({});
   const [pick,setPick]=useState(null);
   const [projecting,setProjecting]=useState(!!saved.projecting);
-  const [court,setCourt]=useState(saved.court||'');
   const attV=useAttendanceVersion();
   const dtsPresent=useMemo(()=>cbPresentNames(),[attV]);
-  function dtsAdd(n){setNames(a=>{if(a.includes(n))return a;const ph=a.findIndex(x=>DTS_NEXT_NAME.includes(x));if(ph>=0)return a.map((x,i)=>i===ph?n:x);return a.length<4?[...a,n]:a;});}
-  function dtsRemove(i){setNames(a=>{const r=a.filter((_,j)=>j!==i);while(r.length<2)r.push(DTS_NEXT_NAME.find(x=>!r.includes(x)));return r;});}
+  const groups=cbCourtGroups(allocMode,courtCount,dtsPresent,assign);
   const maxLevel=DTS_GAMES[game].levels.length;
   useEffect(()=>{if(level>maxLevel)setLevel(maxLevel);},[game]);
-  useEffect(()=>{try{localStorage.setItem(LS,JSON.stringify({game,level,start,lives,names,st,projecting,court}));}catch{}},[game,level,start,lives,names,st,projecting,court]);
-  const live=st||dtsNewState({game,level,start,lives,names});
+  useEffect(()=>{if(active>=courtCount)setActive(0);},[courtCount]);
+  useEffect(()=>{try{localStorage.setItem(LS,JSON.stringify({game,level,start,lives,courtCount,allocMode,assign,sts,projecting}));}catch{}},[game,level,start,lives,courtCount,allocMode,assign,sts,projecting]);
+  const playingCourts=Object.keys(sts).map(Number).filter(ci=>sts[ci]&&ci<courtCount).sort((a,b)=>a-b);
+  const playing=playingCourts.length>0;
+  const ready=groups.map(gp=>gp.length>=2&&gp.length<=DTS_MAX);
+  const anyReady=ready.some(Boolean);
+  const tooMany=groups.map((gp,ci)=>gp.length>DTS_MAX?ci+1:0).filter(Boolean);
+  const live=sts[active]||dtsNewState({game,level,start,lives,names:(groups[active]&&groups[active].length>=2?groups[active]:['Player A','Player B']).slice(0,DTS_MAX)});
   const g=live.game,lv=live.level;
-  const rules=dtsRules(g,lv,live.start,live.lives,live.players.length);
+  const rules=dtsRules(game,level,Number(start)||11,Number(lives)||3,Math.max(2,Math.min(DTS_MAX,(groups[active]||[]).length||2)));
   const need=dtsMarksNeeded(lv);
-  const playing=!!st;
-  const setupChanged=playing&&(st.game!==game||st.level!==level||(game==='countdown'&&st.start!==Number(start))||(game==='killer'&&st.lives!==Number(lives))||st.players.map(p=>p.name).join('|')!==names.map((n,i)=>String(n||DTS_NEXT_NAME[i]).trim()||DTS_NEXT_NAME[i]).join('|'));
-  function startGame(){setSt(dtsNewState({game,level,start,lives,names}));setHist([]);setPick(null);}
-  function rally(w,corner){const n=dtsRally(live,w,corner);if(n!==live){setHist(h=>[...h.slice(-49),live]);setSt(n);}setPick(null);}
-  function undo(){setHist(h=>{if(!h.length)return h;setSt(h[h.length-1]);return h.slice(0,-1);});setPick(null);}
-  const title=`${DTS_GAMES[g].emoji} ${DTS_GAMES[g].title} — ${DTS_GAMES[g].levels[lv-1]}`;
-  const dtsLadderRes=(playing&&live.winner!=null&&live.players[live.winner])?(()=>{const P=live.players;
-    const val=p=>g==='countdown'?-(Number(p.score)||0):g==='cricket'?(Object.values(p.marks||{}).reduce((a,b)=>a+(Number(b)||0),0)*1000+(Number(p.score)||0)):(p.out?0:(Number(p.lives)||0));
-    const others=P.map((p,i)=>({player:p.name,v:val(p),wins:null,i})).filter(x=>x.i!==live.winner).sort((a,b)=>b.v-a.v);
-    return {key:'dts|'+(court||'')+'|'+P.map(p=>p.name).join(',')+'|'+g+lv+'|'+P.map(p=>[p.score,p.lives,p.out?1:0].join('.')).join(',')+'|'+live.winner,game:'Darts Squash \u2014 '+DTS_GAMES[g].title,
-      rows:[{player:P[live.winner].name,rank:1,wins:null},...ladderRankRows(others,2)]};})():null;
-  useEffect(()=>{if(dtsLadderRes)ladderRecordResult(dtsLadderRes);},[dtsLadderRes&&dtsLadderRes.key]);
+  const setupChanged=playing&&playingCourts.some(ci=>{const s=sts[ci];return s.game!==game||s.level!==level||(game==='countdown'&&s.start!==Number(start))||(game==='killer'&&s.lives!==Number(lives))||s.players.map(p=>p.name).join('|')!==(groups[ci]||[]).slice(0,DTS_MAX).join('|');});
+  function startGames(){const next={};groups.forEach((gp,ci)=>{if(gp.length>=2&&gp.length<=DTS_MAX)next[ci]=dtsNewState({game,level,start,lives,names:gp});});setSts(next);setHists({});setPick(null);const first=Object.keys(next).map(Number)[0];setActive(first!=null?first:0);}
+  function rally(w,corner){const n=dtsRally(live,w,corner);if(n!==live){setHists(h=>({...h,[active]:[...(h[active]||[]).slice(-49),live]}));setSts(s=>({...s,[active]:n}));}setPick(null);}
+  function undo(){const h=hists[active]||[];if(!h.length)return;setSts(s=>({...s,[active]:h[h.length-1]}));setHists(x=>({...x,[active]:h.slice(0,-1)}));setPick(null);}
+  const titleOf=s=>`${DTS_GAMES[s.game].emoji} ${DTS_GAMES[s.game].title} — ${DTS_GAMES[s.game].levels[s.level-1]}`;
+  const title=`${DTS_GAMES[game].emoji} ${DTS_GAMES[game].title} — ${DTS_GAMES[game].levels[level-1]}`;
+  /* each court's finished race goes to the Performance Ladder */
+  const ladderKeys=playingCourts.map(ci=>{const s=sts[ci];if(!s||s.winner==null||!s.players[s.winner])return null;const P=s.players;const gg=s.game;
+    const val=p=>gg==='countdown'?-(Number(p.score)||0):gg==='cricket'?(Object.values(p.marks||{}).reduce((a,b)=>a+(Number(b)||0),0)*1000+(Number(p.score)||0)):(p.out?0:(Number(p.lives)||0));
+    const others=P.map((p,i)=>({player:p.name,v:val(p),wins:null,i})).filter(x=>x.i!==s.winner).sort((a,b)=>b.v-a.v);
+    return {key:'dts|'+(ci+1)+'|'+P.map(p=>p.name).join(',')+'|'+gg+s.level+'|'+P.map(p=>[p.score,p.lives,p.out?1:0].join('.')).join(',')+'|'+s.winner,game:'Darts Squash \u2014 '+DTS_GAMES[gg].title,
+      rows:[{player:P[s.winner].name,rank:1,wins:null},...ladderRankRows(others,2)]};}).filter(Boolean);
+  useEffect(()=>{ladderKeys.forEach(r=>ladderRecordResult(r));},[ladderKeys.map(r=>r.key).join('||')]);
   useEffect(()=>{if(!projecting)return;
-    writeLivePlayerRoom(getPersistentLiveRoomId(),'darts',{type:'darts',title,court,rules,winLine:dtsWinLine(g,lv),need,st:live,playing});
-  },[projecting,JSON.stringify(live),title,court,playing]);
+    const courts=playingCourts.map(ci=>({court:ci+1,title:titleOf(sts[ci]),need:dtsMarksNeeded(sts[ci].level),st:sts[ci]}));
+    writeLivePlayerRoom(getPersistentLiveRoomId(),'darts',{type:'darts',title,court:courts.length===1?String(courts[0].court):'',rules,winLine:dtsWinLine(game,level),need:dtsMarksNeeded(level),st:courts.length===1?courts[0].st:null,courts:courts.length>1?courts:null,playing});
+  },[projecting,JSON.stringify(sts),title,playing,courtCount]);
   async function copyLink(){setProjecting(true);const url=buildLivePlayerViewUrl();try{await cbClipWrite(url);}catch{window.prompt('Court screen link for this game — open it on the court screen:',url);}}
   const pair=dtsPair(live);
+  const shown=!!sts[active];
   return <div className="gameCard dtsWrap">
     <DartsStyles/>
     <div><div className="categoryTag">Darts Squash</div><h2>🎯 Darts Squash</h2>
       <p>Three games from darts, played into the four corner boxes. Start every game on Level 1 and move up one rule at a time.</p>
-      <p className="mutedText">Run one game per court on a phone at that court: set up, then score each rally there. “Copy court screen link” puts this court’s rules and scores on the court screen.</p></div>
+      <p className="mutedText">With more than one court, each court is its own race: the same game and level, its own players and scoreboard. Score every court here, or run each court on a phone at that court.</p></div>
     <div className="dtsTabs">{Object.entries(DTS_GAMES).map(([k,v])=><button type="button" key={k} className={game===k?'dtsTab on':'dtsTab'} onClick={()=>setGame(k)}>{v.emoji} {v.title}<div className="mutedText" style={{fontWeight:600,fontSize:'0.8rem'}}>{v.from}</div></button>)}</div>
     <div className="dtsBox">
       <div className="hsLabel">Level</div>
       <div className="dtsRow">{DTS_GAMES[game].levels.map((l,i)=><button type="button" key={i} className={level===i+1?'dtsBtn on':'dtsBtn'} onClick={()=>setLevel(i+1)}>{l}</button>)}</div>
       {game==='countdown'&&<div className="dtsRow" style={{marginTop:8}}><strong>Start on</strong>{[7,11,15,21].map(n=><button type="button" key={n} className={Number(start)===n?'dtsBtn on':'dtsBtn'} onClick={()=>setStart(n)}>{n}</button>)}</div>}
       {game==='killer'&&<div className="dtsRow" style={{marginTop:8}}><strong>Lives</strong>{[2,3,4,5].map(n=><button type="button" key={n} className={Number(lives)===n?'dtsBtn on':'dtsBtn'} onClick={()=>setLives(n)}>{n}</button>)}</div>}
-      <div className="hsLabel" style={{marginTop:10}}>Players on this court ({game==='killer'?'3 or 4 is best':'2 to 4'}; tap × to take one off)</div>
-      <div className="dtsRow">{names.map((n,i)=><span key={i} className={DTS_NEXT_NAME.includes(n)?'dtsBtn':'dtsBtn on'} style={{display:'inline-flex',gap:6,alignItems:'center',cursor:'default'}}>{n}{game==='killer'&&<span style={{fontWeight:600,fontSize:'0.78rem',opacity:0.8}}>· {DTS_CORNERS[i].label}</span>}<button type="button" aria-label={'Remove '+n} onClick={()=>dtsRemove(i)} style={{background:'none',border:'none',color:'#f3b0b0',fontWeight:900,cursor:'pointer',fontSize:'1rem',padding:0}}>×</button></span>)}</div>
-      <div className="mutedText" style={{margin:'8px 0 4px'}}>{dtsPresent.filter(n=>!names.includes(n)).length?'Tap a name from today’s attendance to put them on this court:':'No one else marked present today. Use ⚡ Quick Add Player for anyone new.'}</div>
-      <div className="dtsRow">{dtsPresent.filter(n=>!names.includes(n)).map(n=><button type="button" key={n} className="dtsBtn" disabled={names.filter(x=>!DTS_NEXT_NAME.includes(x)).length>=4} onClick={()=>dtsAdd(n)}>{n}</button>)}
-        <AttendanceQuickAdd onAdded={n=>dtsAdd(n)} onRemoved={n=>{const i=names.indexOf(n);if(i>=0)dtsRemove(i);}}/></div>
-      <div className="dtsRow" style={{marginTop:8}}><strong>Court</strong><input type="text" value={court} placeholder="e.g. 2" maxLength={6} onChange={e=>setCourt(e.target.value)} style={{width:60}}/><span className="mutedText" style={{fontSize:'0.8rem'}}>shown on the court screen</span></div>
+    </div>
+    <div className="dtsBox">
+      <h3 style={{margin:'0 0 8px'}}>Who is playing</h3>
+      <CourtSetup names={dtsPresent} courtCount={courtCount} setCourtCount={setCourtCount} mode={allocMode} setMode={setAllocMode} assign={assign} onAssign={(x,ci)=>setAssign(a=>{if(ci!=null&&a[x]===ci)return a;const y={...a};delete y[x];if(ci!=null)y[x]=ci;return y;})}
+        note={`2 to ${DTS_MAX} players on a court${game==='killer'?' (3 or 4 is best)':''}. In Killer, players take the corners in the order listed: front left, front right, back right, back left.`}/>
+      <div style={{marginTop:8}}>{groups.map((gp,ci)=><p key={ci} style={{margin:'2px 0'}}><strong>Court {ci+1}:</strong> {gp.length?gp.map((x,i)=>game==='killer'&&i<DTS_MAX?`${x} (${DTS_CORNERS[i].label})`:x).join(', '):<span className="mutedText">nobody yet</span>}{gp.length>DTS_MAX&&<span style={{color:'#f0c96a'}}> — too many: up to {DTS_MAX}</span>}{gp.length===1&&<span className="mutedText"> — needs one more</span>}</p>)}</div>
+      {tooMany.length>0&&<p style={{margin:'6px 0 0',color:'#f0c96a'}}>Darts takes up to {DTS_MAX} players on a court. Add a court, or choose Manual / Pick who plays.</p>}
       <div className="dtsRow" style={{marginTop:10}}>
-        <button type="button" className="primaryBtn" onClick={()=>{if(!playing||window.confirm('Start a new game? The scores go back to the start.'))startGame();}}>{playing?'New game':'Start game'}</button>
-        <><button type="button" className="secondaryBtn" onClick={copyLink}>{projecting?'Court screen live ✓ — copy link':'Copy court screen link'}</button><SendLinkButton what="wall display link" title="Darts Squash — wall display link" onSend={()=>{const __f=(copyLink);if(typeof __f==="function")return __f();return __f;}}/></>
+        <button type="button" className="primaryBtn" disabled={!anyReady} onClick={()=>{if(!playing||window.confirm('Start new games? The scores go back to the start.'))startGames();}}>{playing?(courtCount>1?'New games':'New game'):(courtCount>1?'▶ Start games':'▶ Start game')}</button>
+        <><button type="button" className="secondaryBtn" onClick={copyLink}>{projecting?'Court screen live ✓ — copy link':'Copy court screen link'}</button><SendLinkButton what="wall display link" title="Darts Squash — wall display link" onSend={()=>copyLink()}/></>
       </div>
-      {setupChanged&&<p style={{margin:'6px 0 0',color:'#f0c96a'}}>You changed the setup. Tap New game to play with it; the game below carries on until then.</p>}
+      {setupChanged&&<p style={{margin:'6px 0 0',color:'#f0c96a'}}>You changed the setup. Tap New game to play with it; the games below carry on until then.</p>}
     </div>
     <div className="dtsBox">
       <h3 style={{margin:'0 0 6px'}}>{title}</h3>
       <ol style={{margin:'0 0 6px',paddingLeft:0,listStyle:'none'}}>{rules.map((r,i)=><li key={i}>{r}</li>)}</ol>
-      <p style={{margin:0,fontWeight:800}}>{dtsWinLine(g,lv)}</p>
+      <p style={{margin:0,fontWeight:800}}>{dtsWinLine(game,level)}</p>
     </div>
     {playing&&<div className="dtsBox">
+      {courtCount>1&&<div className="dtsRow" style={{marginBottom:8}}>{Array.from({length:courtCount},(_,ci)=><button type="button" key={ci} className={active===ci?'dtsBtn on':'dtsBtn'} disabled={!sts[ci]} style={{opacity:sts[ci]?1:0.45}} onClick={()=>{setActive(ci);setPick(null);}}>Court {ci+1}{sts[ci]&&sts[ci].winner!=null?' 🏆':''}</button>)}</div>}
+      {shown?<>
       <DtsScoreboard st={live} need={need}/>
       {live.last&&<p className="dtsLast" style={{margin:'8px 0 0'}}>{live.last}</p>}
-      {live.winner!=null?<div className="hsWinBanner" style={{marginTop:10}}>🏆 {live.players[live.winner].name} wins!</div>
+      {live.winner!=null?<div className="hsWinBanner" style={{marginTop:10}}>🏆 {live.players[live.winner].name} wins{courtCount>1?` Court ${active+1}`:''}!</div>
       :pair.length===2&&<div className="dtsCols" style={{marginTop:10}}>{pair.map(i=>{const p=live.players[i];return <div key={i} className="dtsCol">
         <div className="dtsName">{p.name} wins the rally:</div>
         {pick===i?<><div className="mutedText">Which corner? (the player who lost calls it)</div>
@@ -20741,18 +20804,25 @@ function DartsSquash({setSession}={}){
         :<><button type="button" className="dtsBtn" onClick={()=>rally(i,null)}>Wins the rally{g==='countdown'?' (−1)':''}</button>
           <button type="button" className="dtsBtn gold" onClick={()=>setPick(i)}>🎯 Corner winner…</button></>}
       </div>;})}</div>}
-      <div className="dtsRow" style={{marginTop:10}}><button type="button" className="secondaryBtn" disabled={!hist.length} style={{opacity:hist.length?1:0.45}} onClick={undo}>↶ Undo last rally</button></div>
+      <div className="dtsRow" style={{marginTop:10}}><button type="button" className="secondaryBtn" disabled={!(hists[active]||[]).length} style={{opacity:(hists[active]||[]).length?1:0.45}} onClick={undo}>↶ Undo last rally</button></div>
+      </>:<p className="mutedText">No game on this court.</p>}
     </div>}
     <details className="dtsBox"><summary style={{fontWeight:800,cursor:'pointer'}}>Coach Help</summary><p>{dtsCoachNote(game,level)}</p><CoachCCQ id={'darts-'+game}/><p className="mutedText">{DTS_GAMES[game].from} The full squash dartboard (numbers, doubles, trebles and the bull) is the planned top level once these are established.</p></details>
-    {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:`Darts Squash — ${DTS_GAMES[game].title}, ${DTS_GAMES[game].levels[level-1]}`,category:'Darts Squash',format:'Constrained game',duration:12,task:dtsRules(game,level,Number(start)||11,Number(lives)||3,names.length).join('\n'),scoring:dtsWinLine(game,level),rationale:dtsCoachNote(game,level),layers:['Shot Selection','Decision Making']}));}}>+ Add to Session</button>}
+    {typeof setSession==='function'&&<button type="button" className="secondaryBtn" onClick={()=>{setSession(prev=>appendToSessionState(prev,{id:Date.now()+Math.random(),title:`Darts Squash — ${DTS_GAMES[game].title}, ${DTS_GAMES[game].levels[level-1]}`,category:'Darts Squash',format:'Constrained game',duration:12,task:dtsRules(game,level,Number(start)||11,Number(lives)||3,Math.max(2,Math.min(DTS_MAX,(groups[0]||[]).length||4))).join('\n'),scoring:dtsWinLine(game,level),rationale:dtsCoachNote(game,level),layers:['Shot Selection','Decision Making']}));}}>+ Add to Session</button>}
   </div>;
 }
 function DartsPlayerDisplay({payload={}}){
   const st=payload.st;
+  const courts=Array.isArray(payload.courts)?payload.courts:null;
   return <div className="dtsDisp"><DartsStyles/>
     <h1>{payload.title||'Darts Squash'}{payload.court?` · Court ${payload.court}`:''}</h1>
     <div className="dtsDispRules">{(payload.rules||[]).map((r,i)=><div key={i}>{r}</div>)}<div style={{color:'#ffe9b8',marginTop:6}}>{payload.winLine}</div></div>
-    {st&&payload.playing&&<>
+    {courts&&payload.playing&&courts.map(c=><div key={c.court} style={{marginTop:10}}>
+      <h2 style={{margin:'0 0 6px'}}>Court {c.court}</h2>
+      {c.st.winner!=null&&<div className="hsWinBanner">🏆 {c.st.players[c.st.winner].name} wins!</div>}
+      <DtsScoreboard st={c.st} need={c.need||2}/>
+    </div>)}
+    {!courts&&st&&payload.playing&&<>
       {st.winner!=null&&<div className="hsWinBanner" style={{fontSize:'2rem'}}>🏆 {st.players[st.winner].name} wins!</div>}
       <DtsScoreboard st={st} need={payload.need||2}/>
       {st.last&&<p className="dtsLast" style={{fontSize:'1.5rem'}}>{st.last}</p>}
