@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1019 One Player Selector';
+const APP_VERSION='v1020 Compact Player List';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -11535,7 +11535,7 @@ function SuperMarino({onAdd}){
       <p className="mutedText" style={{margin:'10px 0 0'}}>Throwing a rally only helps the opponent. Playing to deny the opponent’s level, such as keeping the ball deep so no boast is on, is good squash and part of the game.</p>
       <div className="buttonRow" style={{marginTop:10}}>{onAdd&&<button type="button" className="secondaryBtn" onClick={()=>{onAdd({...smCard({...opts,fresh,focus}),id:Date.now()+Math.random()});setAdded('Super Marino');}}>Add To Session</button>}{added&&<span className="mutedText">✓ Added: {added}</span>}</div>
     </div>
-    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><ol className="mutedText" style={{margin:'0 0 8px',paddingLeft:20}}><li>Set the number of courts.</li><li>Put 2–5 players on each court: tap Playing, or C1, C2… beside each name. Add missing players with Quick Add. The order you put them on is the rotation order.</li><li>Score on this device, or copy or send the court’s scoring link.</li><li>To start again or change players, tap ⟲ New game / change players on that court.</li></ol><div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div>
+    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><ol className="mutedText" style={{margin:'0 0 8px',paddingLeft:20}}><li>Set the number of courts.</li><li>Put 2–5 players on each court: tap Playing, or C1, C2… beside each name. Add missing players with Quick Add. The order you put them on is the rotation order.</li><li>Score on this device, or copy or send the court’s scoring link.</li><li>To start again or change players, tap ⟲ New game / change players on that court.</li></ol><div className="mpRow" style={{alignItems:'center',gap:8}}><span style={{fontWeight:800}}>Courts</span><div className="mpChips" style={{margin:0}}>{[1,2,3,4,5,6].map(v=><button type="button" key={v} className={courtCount===v?'mpChip on':'mpChip'} aria-pressed={courtCount===v} onClick={()=>setCourtCount(v)}>{v}</button>)}</div></div>
       {names.length?<ManualCourtPicker names={names} courtCount={courtCount} assign={assign} onAssign={(x,ci)=>setAssign(a=>{const y={...a};delete y[x];if(ci!=null)y[x]=ci;return y;})}/>:<p className="mutedText">No players present yet. Mark players present in Players, or add them with Quick Add.</p>}
       <AttendanceQuickAdd/>
       {names.length>0&&<div className="mpRow"><button type="button" className="secondaryBtn" onClick={()=>setAssign(a=>{const na={...a};names.forEach((x,i)=>{if(na[x]==null)na[x]=i%courtCount;});return na;})}>Share everyone across the courts</button></div>}{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
@@ -16525,11 +16525,13 @@ const CB_MC_CSS=`.cbMc{display:flex;flex-direction:column;gap:6px;margin-top:10p
 .cbMc .cbMcSum{margin:0;color:#eaf4fb;font-weight:700}
 .cbMc .cbMcOut{margin:0;color:#9fb6cf}
 .cbMc .cbMcHint{margin:0;color:#8aa0b6;font-size:0.82rem}
-.cbMcRow{display:flex;align-items:center;gap:8px;background:#0b1118;border:1px solid #223044;border-radius:8px;padding:6px 10px;flex-wrap:wrap}
-.cbMcRow .cbMcName{font-size:0.9rem;color:#cdd9e6;flex:1 1 auto}
+.cbMcGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:6px}
+.cbMcRow{display:flex;flex-direction:column;align-items:stretch;gap:5px;background:#0b1118;border:1px solid #223044;border-radius:8px;padding:6px 8px;min-width:0}
+.cbMcRow .cbMcName{font-size:0.88rem;font-weight:700;color:#cdd9e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cbMcRow.cbMcOff .cbMcName{color:#7d8ea1}
 .cbMcBtns{display:flex;gap:4px;flex-wrap:wrap}
-.cbMcBtn{background:#0f1822;border:1px solid #2c3c4e;color:#cdd9e6;border-radius:8px;padding:6px 11px;font-size:0.82rem;font-weight:700;cursor:pointer;min-width:0}
+.cbMcRow:not(.cbMcOff){border-color:#3f7396;background:#0e1a26}
+.cbMcBtn{background:#0f1822;border:1px solid #2c3c4e;color:#cdd9e6;border-radius:7px;padding:5px 8px;font-size:0.78rem;font-weight:700;cursor:pointer;min-width:0}
 .cbMcBtn.on{background:#1f4f6e;border-color:#4fa3d1;color:#eaf4fb}
 .cbMcBtn.off.on{background:#2a2f37;border-color:#7d8ea1;color:#eaf4fb}`;
 function cbManualAllIn(names,prev){const next={...(prev||{})};(names||[]).forEach(n=>{if(next[n]==null)next[n]=0;});return next;}
@@ -16544,7 +16546,7 @@ function ManualCourtPicker({names=[],courtCount=1,assign={},onAssign,extra}){
       :groups.map((g,ci)=><p key={ci} className="cbMcSum">Court {ci+1} ({g.length}): {g.join(', ')||'nobody yet'}</p>)}
     {out.length>0&&<p className="cbMcOut">Not playing: {out.join(', ')}</p>}
     <p className="cbMcHint">{one?'Tap Not playing to leave someone out, Playing to bring them back.':'Tap a court to put a player on it. Tap it again, or Not playing, to take them off.'} This doesn't change attendance.</p>
-    {names.map(n=><div key={n} className={on(n)?'cbMcRow':'cbMcRow cbMcOff'}>
+    <div className="cbMcGrid">{names.map(n=><div key={n} className={on(n)?'cbMcRow':'cbMcRow cbMcOff'}>
       <span className="cbMcName">{n}</span>
       {extra&&extra(n)}
       <div className="cbMcBtns">
@@ -16553,7 +16555,7 @@ function ManualCourtPicker({names=[],courtCount=1,assign={},onAssign,extra}){
           :Array.from({length:courtCount}).map((_,ci)=><button type="button" key={ci} className={assign[n]===ci?'cbMcBtn on':'cbMcBtn'} onClick={()=>onAssign(n,assign[n]===ci?null:ci)}>C{ci+1}</button>)}
         <button type="button" className={on(n)?'cbMcBtn off':'cbMcBtn off on'} onClick={()=>onAssign(n,null)}>Not playing</button>
       </div>
-    </div>)}
+    </div>)}</div>
   </div>;
 }
 
