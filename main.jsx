@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1021 One Court Setup';
+const APP_VERSION='v1024 Sequence Not Replay';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -2358,7 +2358,7 @@ const DIFFERENTIAL_DECK=[
   {name:'Wrong foot',rule:'Strike the ball off the “wrong” foot for that shot.',coach:'Removes the habitual footwork so the body must reorganise.'},
   {name:'One-legged',rule:'Hit the shot while balanced on one leg.',coach:'Adds a balance fluctuation that widens the range of stable solutions.'},
   {name:'Exaggerate the unwanted spin',rule:'Deliberately over-slice or over-roll the ball — the opposite of the “correct” spin.',coach:'Explores the edges of the solution space rather than one ideal.'},
-  {name:'Racquet swap',rule:'Change racquet (or hand grip) between every shot.',coach:'Never lets a single feel groove; keeps the system adapting.'},
+  {name:'Racquet swap',rule:'Change racquet between every shot: a different size, string tension or grip size.',coach:'Mix junior and senior sizes, string tensions and grip sizes, so the weight, balance, power and feel change on every shot. No single feel can groove, and the change comes from the equipment, not from an instruction about the body.'},
   {name:'Take it late',rule:'Let the ball drop much lower than comfortable before striking.',coach:'Shifts the timing constraint and forces a new contact point.'},
   {name:'Take it early',rule:'Take the ball unusually early / on the rise.',coach:'Opposite timing perturbation — trains a different contact window.'},
   {name:'Delayed split',rule:'Split-step deliberately late.',coach:'Perturbs the movement rhythm; the player must recover a solution.'},
@@ -6755,6 +6755,14 @@ function GhostingModule({setScreen}){
   </div>;
 }
 
+const RACQUET_SWAP_LINES=['1. Three players: two at the back, one at the front.','2. Five different racquets stand against the side wall by the T.','3. Back players: take a different racquet at the T each time.','4. Front player: take a different racquet after every shot.','5. Boast, then drive: keep the rotation going.'];
+function racquetSwapCard(){return {id:Date.now()+Math.random(),title:'Racquet Swap — Boast and Drive',category:'Differential Learning',format:'Boast and drive · 3 players · 5 racquets',duration:8,rld:2,
+  task:RACQUET_SWAP_LINES.join('\n'),
+  scoring:'No score: the aim is a working boast and drive with a different racquet every shot.',
+  coach:'Coach design, used with beginners. Use five racquets for three players, so a different one is always free, and make them differ: junior and senior sizes, different string tensions, different grip sizes. The weight, balance, power and feel change on every shot, so no single feel can groove, and the perturbation comes from the equipment rather than an instruction about the body. Keep the racquets against the side wall, out of the movement path. A cooperative routine (low RLD): once the base holds, finish with a game so the new options meet a real opponent.',
+  playerFocus:'Make the shot work with whatever racquet is in your hand.',
+  rationale:'Differential learning through equipment: the racquet changes every shot, so the player must reorganise the stroke each time, which widens the range of solutions (see Coach Education → Freeze, Free, Explore).',
+  layers:['Differential Learning'],cbCode:'None'};}
 function DifferentialLearning({setScreen,setSession}){
   const [drawn,setDrawn]=useState(null);
   const [freq,setFreq]=useState('Every rally');
@@ -6797,6 +6805,14 @@ function DifferentialLearning({setScreen,setSession}){
         <button type="button" className="secondaryBtn" onClick={()=>{addToSession(); if(setScreen)setScreen('sessions');}}>Add + View Session</button>
       </div>
       {message&&<div className="statusBox">{message}</div>}
+    </div>
+    <div className="gameCard">
+      <div className="categoryTag">Coach’s game · Differential Learning</div>
+      <h2 style={{margin:'4px 0 6px'}}>🏸 Racquet Swap — Boast and Drive</h2>
+      <p>Even a traditional boast and drive can be perturbed. Three players, five racquets: every shot is played with a different racquet. Make the racquets differ in size (junior and senior), string tension and grip size, so the weight, balance, power and feel change on every shot.</p>
+      <div className="infoBox"><strong>On the player screen</strong><p style={{whiteSpace:'pre-line',margin:'4px 0 0'}}>{RACQUET_SWAP_LINES.join('\n')}</p></div>
+      <p className="mutedText" style={{margin:'8px 0'}}>Keep the racquets against the side wall, out of the movement path. A cooperative routine: once the base holds, finish with a game.</p>
+      <div className="buttonRow"><button type="button" className="primaryBtn" onClick={()=>{if(setSession)setSession(prev=>[...(prev||[]),racquetSwapCard()]);setMessage('Racquet Swap added to session.');}}>Add Racquet Swap To Session</button></div>
     </div>
   </div>;
 }
@@ -28309,6 +28325,7 @@ const COACH_ED_PAGES=[
   {screen:'whyCLA',title:'Why CLA?',sub:'Origins, principles and the science behind the constraints-led approach.'},
   {screen:'habits',title:'Habits',sub:'How habits form, and how to resolve or replace non-functional ones.'},
   {screen:'muscleMemory',title:'Muscle Memory: What It Is and Isn’t',sub:'What the science says about the phrase, and why coaches keep using it.'},
+  {screen:'freezeFree',title:'Freeze, Free, Explore: The Coach’s Job at Each Stage',sub:'A stable base as a springboard, not a straitjacket: building stability, then freeing it through game design.'},
   {screen:'soloPractice',title:'Unopposed Practice',sub:'Solo hitting and ghosting: where they help, and where they don’t.'},
   {screen:'perceptionGuide',title:'Perception: One Loop, Not Three Steps',sub:'Seeing, deciding and acting together; quiet eye; why perception can’t be trained apart from action.'},
   {screen:'learningToIntercept',title:'Learning to Intercept',sub:'Meeting the ball: timing and interception.'},
@@ -28838,6 +28855,85 @@ function MuscleMemoryGuide({setScreen}){
           <li><strong>Further listening:</strong> Gray, R. (2023). 469 – On the usefulness of the concept of “muscle memory” in skill acquisition. <em>The Perception &amp; Action Podcast</em>.</li>
         </ul>
         <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>openLib('tacticalIntentions')}>Where to try it: Pattern Lab → Interleaved Run (varied practice in place of blocked repetition) →</button></div>
+      </section>
+    </div>
+  </div>;
+}
+/* v1022 (coach, 1 Jan 18:37–19:07): Coach Education reading page on stability and adaptability: Rob Gray's quote, the coach's own model
+   (reduce the degrees of freedom to a stable base, then free them through game design), Bernstein's stages with later refinements,
+   differential learning as a way to shake up a stable base (the coach's racquet-swap boast-and-drive), and the coach's closing quote. */
+function FreezeFreeGuide({setScreen}){
+  const go=s=>setScreen&&setScreen(s);
+  return <div className="page ltadPage ffPage">
+    <style>{LTAD_CSS}</style>
+    <div className="pageTop"><div><h1>Freeze, Free, Explore: The Coach’s Job at Each Stage</h1><p className="mutedText">How a stable base and adaptable solutions work together, and how game design moves a player from one to the other.</p></div><button className="secondaryBtn" onClick={()=>go('coachEducation')}>Coach Education</button></div>
+    <div className="ltadCol">
+      <section className="ltadSec">
+        <p className="ltadQ">“The goal is not to remove all organization from the action. It is to understand how organization and adaptability work together.” (Rob Gray, <em>Ecological Coaching Digest</em>)</p>
+      </section>
+      <section className="ltadSec"><h2>Stable and adaptable together</h2>
+        <p>A skilled shot has parts that stay the same almost every time, such as contact in front, the racquet face and staying in the shot. It also has parts that change with every ball, such as the steps, the swing length and the height of contact. The stable parts make the shot repeatable. The parts that change make it fit the ball. Skill needs both.</p>
+      </section>
+      <section className="ltadSec"><h2>A sequence is not a replay</h2>
+        <p>A shot has an order: prepare, move, strike, recover. Coaches often teach that order as a fixed list to repeat the same way every time. But learning an order is not the same as repeating the same movements. Each part of the action changes what the next part can be (Gray, <em>Ecological Coaching Digest</em>).</p>
+        <p>In squash:</p>
+        <ul>
+          <li>A tight length makes the opponent’s return loose, and a loose return invites the volley.</li>
+          <li>A boast from the back pulls the opponent forward and opens the space behind for the drive.</li>
+          <li>How early the racquet is prepared changes which shots are still available at contact.</li>
+          <li>The recovery to the T depends on where the shot went, not on one fixed route.</li>
+        </ul>
+        <p>Questions for the coach:</p>
+        <ol>
+          <li>What is the player trying to achieve at this point in the rally?</li>
+          <li>What did the last shot make possible, or harder?</li>
+          <li>What information can the player use to adjust as the shot unfolds?</li>
+          <li>Are we asking for the same movement every time, or for a shot that works as the ball and the opponent keep changing?</li>
+        </ol>
+      </section>
+      <section className="ltadSec"><h2>Three stages</h2>
+        <p>Bernstein described learning a new movement in three stages:</p>
+        <ol>
+          <li><strong>Freeze.</strong> The learner locks some joints together to make the movement easier to control.</li>
+          <li><strong>Free.</strong> As control improves, those joints are released.</li>
+          <li><strong>Explore.</strong> The player uses the extra freedom to find new solutions.</li>
+        </ol>
+        <p>Later starters show the first stage clearly. They stiffen, lock the wrist and swing from the shoulder.</p>
+      </section>
+      <section className="ltadSec"><h2>Stage 1: the player freezes; the coach designs the conditions</h2>
+        <p>Freezing happens on its own, so the coach does not need to impose it. The coach’s job is to make a simple, stable solution easy to find:</p>
+        <ul>
+          <li>smaller racquets and slower balls;</li>
+          <li>a shorter rally distance, or one wall and one zone;</li>
+          <li>a clear target.</li>
+        </ul>
+        <p>That way the base forms around what works for this player. Vary it a little from the start, with different feeds, heights and targets, so it is stable but not rigid. A base built by dictating one fixed form is more likely to become a habit that is hard to free later.</p>
+      </section>
+      <section className="ltadSec"><h2>Stages 2 and 3: free and explore</h2>
+        <p>Once the base is stable, design games that ask for more: new situations, less time, and the player’s default shot taken away. Give permission to explore (“Try this. When it works, try anything. Play like Ramy Ashour.”), and let the score reward it, so exploring is worth something in the game, not just something the coach encourages.</p>
+      </section>
+      <section className="ltadSec"><h2>Shake it up: differential learning</h2>
+        <p>One way to free a stable base is to disturb it on purpose. In differential learning (Schöllhorn), the player never plays the same shot the same way twice: a different grip height, stance, finish or tempo on every ball. The whole shot stays, but the usual way of playing it is disrupted, so the player has to reorganise it and finds solutions they would not have tried. It is disruption, not breaking the shot into parts: the shot is shaken up and rebuilt as a whole.</p>
+        <p><strong>A coach’s example: the racquet swap.</strong> Even a traditional boast and drive can be perturbed. Three beginners, five racquets: the two players at the back go to the T and collect a different racquet for their next shot, and the player at the front collects a different racquet after each shot. Make the racquets differ in size (junior and senior), string tension and grip size, so the weight, balance, power and feel change on every ball and no two shots can be played quite the same way. The perturbation comes from the equipment, not from an instruction about the body.</p>
+        <p>Use it once a base is stable, in short blocks, and finish by playing normally in a game so the new options meet a real ball and a real opponent. It is also a way to loosen a habit that has set too hard.</p>
+        <p>The evidence is promising but not settled. A 2021 review found a small advantage for differential learning during practice and a medium one at retention, but the studies were small, varied and at high risk of bias, so firm conclusions would be premature (Tassignon et al., 2021).</p>
+      </section>
+      <section className="ltadSec"><h2>Not a one-way path</h2>
+        <p>Players do not go through the stages once. Even good players freeze again when something is new, fast or under pressure, and old stable solutions return in tight matches (Newell &amp; Vaillancourt, 2001). The coach’s job is to keep managing the balance between stable and free, for every new problem and at every level.</p>
+        <p className="ltadQ">“A stable base is a springboard, not a straitjacket: stable enough to trust under pressure, free enough to explore new solutions.” (Henry Gillanders)</p>
+      </section>
+      <section className="ltadSec"><h2>Sources</h2>
+        <ul className="mmSources">
+          <li>Bernstein, N. (1967). <em>The Co-ordination and Regulation of Movements</em>. Pergamon.</li>
+          <li>Gray, R. (n.d.). Post on tying shoes, sequences and motor programs: “Learning a sequence and repeating the same movements are not necessarily the same thing.” <em>Rob Gray’s Ecological Coaching Digest</em> (Substack). Source of the opening quote.</li>
+          <li>Gray, R. (2020). Changes in movement coordination associated with skill acquisition in baseball batting: freezing/freeing degrees of freedom and functional variability. <em>Frontiers in Psychology</em>, 11, 1295.</li>
+          <li>Saltzman, E. L., &amp; Kelso, J. A. S. (1987). Skilled actions: A task-dynamic approach. <em>Psychological Review</em>, 94(1), 84–106 (cited by Gray in the Digest post).</li>
+          <li>Newell, K. M., &amp; Vaillancourt, D. E. (2001). Dimensional change in motor learning. <em>Human Movement Science</em>, 20(4–5), 695–715.</li>
+          <li>Schöllhorn, W. I., Michelbrink, M., Beckmann, H., Sechelmann, M., Trockel, M., &amp; Davids, K. (2006). Does noise provide a basis for the unification of motor learning theories? <em>International Journal of Sport Psychology</em>, 37(2/3), 186–206.</li>
+          <li>Tassignon, B., Verschueren, J., Baeyens, J.-P., Benjaminse, A., Gokeler, A., Serrien, B., &amp; Clijsen, R. (2021). An exploratory meta-analytic review on the empirical evidence of differential learning as an enhanced motor learning method. <em>Frontiers in Psychology</em>, 12, 533033.</li>
+          <li>Vereijken, B., van Emmerik, R. E. A., Whiting, H. T. A., &amp; Newell, K. M. (1992). Free(z)ing degrees of freedom in skill acquisition. <em>Journal of Motor Behavior</em>, 24(1), 133–142.</li>
+        </ul>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>go('differential')}>Where to try it: Differential Learning →</button></div>
       </section>
     </div>
   </div>;
@@ -29484,6 +29580,7 @@ const SEARCH_DESTINATIONS=[
   {label:'Super Marino',sub:'Game Library \u00b7 climb 11 levels, one constraint per level',kw:'super marino mario levels level up ladder constraint each point progressive harder climb',screen:'games',classId:'supermarino'},
   {label:'Perception: one loop, not three steps',sub:'Coach education \u00b7 perception, decision and action; quiet eye',kw:'perception perceive action coupling online control loop decision affordance quiet eye gaze vickers gibson anticipation reading',screen:'perceptionGuide'},
   {label:'Unopposed Rally',sub:'Coach tools \u00b7 solo hitting and ghosting combined',kw:'unopposed rally solo alone no opponent ghosting session card',screen:'unopposedRally'},
+  {label:'Freeze, free, explore: stability and adaptability',sub:'Coach education \u00b7 degrees of freedom, a stable base as a springboard, differential learning',kw:'freeze free freezing freeing degrees of freedom Bernstein stability adaptability organisation springboard straitjacket differential learning Schollhorn racquet swap explore Gray',screen:'freezeFree'},
   {label:'Muscle memory: what it is and isn\u2019t',sub:'Coach education \u00b7 what the science says, and why coaches keep using the term',kw:'muscle memory procedural memory motor memory grooving groove repetition automatic myth neuromyth myonuclei Gray Ingold',screen:'muscleMemory'},
   {label:'Habits',sub:'Coach education \u00b7 how habits form, and how to resolve or replace them',kw:'habit habits habit forming formation non-functional resolve replace change add build overview',screen:'habits'},
   {label:'Habits: where they come from',sub:'Coach education \u00b7 habits and their origins',kw:'habit habits habit forming formation origins non-functional missing solution attractor feeding compensation',screen:'diagnosticIntervention',tab:'habits'},
@@ -34342,6 +34439,7 @@ body .sessionActionButtons .secondaryBtn,body .sessionActionButtons .primaryBtn~
       {screen==='ltad'&&<LTADModule setScreen={go}/>}{AREA_PAGES[screen]&&<AreaPage area={screen} setScreen={go}/>}{screen==='shotSelection'&&<ShotSelectionGuide setScreen={go} setSession={setSession}/>}
       {screen==='habits'&&<HabitsGuide setScreen={go}/>}
       {screen==='muscleMemory'&&<MuscleMemoryGuide setScreen={go}/>}
+      {screen==='freezeFree'&&<FreezeFreeGuide setScreen={go}/>}
       {screen==='perceptionGuide'&&<PerceptionGuide setScreen={go}/>}
       {screen==='unopposedRally'&&<SoloPracticeModule setScreen={go} setSession={setSession} toolOnly/>}
       {screen==='coachTest'&&<CoachSelfTest setScreen={go}/>}
