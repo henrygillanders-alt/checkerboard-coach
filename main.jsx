@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1017 New Game Button';
+const APP_VERSION='v1018 Muscle Memory';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -28233,6 +28233,7 @@ const COACH_ED_PAGES=[
   {stage:'3. How players actually learn',sub:'Skill grows from the player, the task and the setting together.'},
   {screen:'whyCLA',title:'Why CLA?',sub:'Origins, principles and the science behind the constraints-led approach.'},
   {screen:'habits',title:'Habits',sub:'How habits form, and how to resolve or replace non-functional ones.'},
+  {screen:'muscleMemory',title:'Muscle Memory: What It Is and Isn’t',sub:'What the science says about the phrase, and why coaches keep using it.'},
   {screen:'soloPractice',title:'Unopposed Practice',sub:'Solo hitting and ghosting: where they help, and where they don’t.'},
   {screen:'perceptionGuide',title:'Perception: One Loop, Not Three Steps',sub:'Seeing, deciding and acting together; quiet eye; why perception can’t be trained apart from action.'},
   {screen:'learningToIntercept',title:'Learning to Intercept',sub:'Meeting the ball: timing and interception.'},
@@ -28701,6 +28702,67 @@ function HabitsGuide({setScreen}){
           <li><strong>A habit across the group:</strong> write a rule so the habit costs the score, without singling a player out.<div style={{marginTop:8}}><Link screen="tools" tab="habitrule">Habit by Rule →</Link></div></li>
           <li><strong>A habit only one player has:</strong> give that player a personal constraint, with a points cost in any game. It’s in the Modifier Engine, panel 5, Individual Technical Constraints.<div style={{marginTop:8}}><Link screen="technical">Universal Modifier Engine →</Link></div></li>
         </ul>
+      </section>
+    </div>
+  </div>;
+}
+/* v1018 (coach, 1 Jan 16:12–16:53): Coach Education reading page on "muscle memory": what the science says, and why coaches keep using the term. Wording approved 16:18 ("Yes") with the ecological revision of "Where skill actually lives" after the coach shared Rob Gray's podcast (ep. 469), which closes with Tim Ingold's idea of learning as attending to things (coach's report). Reading only; one "Where to try it" link. Sources checked against their abstracts / publisher records. */
+function MuscleMemoryGuide({setScreen}){
+  const go=s=>setScreen&&setScreen(s);
+  const openLib=cls=>{try{localStorage.setItem(GAME_LIBRARY_CLASS_KEY,cls);}catch(e){}go('games');};
+  return <div className="page ltadPage mmPage">
+    <style>{LTAD_CSS}</style>
+    <div className="pageTop"><div><h1>Muscle Memory: What It Is and Isn’t</h1><p className="mutedText">What the science says about the phrase, and why coaches keep using it.</p></div><button className="secondaryBtn" onClick={()=>go('coachEducation')}>Coach Education</button></div>
+    <div className="ltadCol">
+      <section className="ltadSec"><h2>What coaches mean by it</h2>
+        <p>“Muscle memory” usually means that repeating a shot stores it in the body, so it can be played again without thinking. That idea has two parts: the skill is stored in the muscles, and what is stored is a fixed movement. The science disagrees with both.</p>
+      </section>
+      <section className="ltadSec"><h2>Where skill actually lives</h2>
+        <p>The experience behind the phrase is real: skills become automatic and last for years. Scientists call this procedural memory, knowing <em>how</em> rather than knowing <em>that</em>, and it is the nervous system, not the muscles, that changes with practice.</p>
+        <p>The ecological approach behind this app goes a step further: a skill isn’t a movement stored anywhere, in the muscles or in the brain. It is a tuned relationship between the player and the information on court: the ball, the space, the opponent. Practice improves how well the player picks up that information and organises a movement to fit it.</p>
+        <p className="ltadQ">That’s why the same player can look “grooved” when the ball is fed and fall apart in a game: the information has changed.</p>
+      </section>
+      <section className="ltadSec"><h2>Not a recording</h2>
+        <p>If a skill were a stored copy played back, the swing would be the same every time. Expert movement doesn’t work like that. Bernstein called it “repetition without repetition”: every shot solves the movement problem afresh. Movement variability, long treated as noise, can be functional (Bartlett, Wheat &amp; Robins, 2007). Skilled players reach the same outcome with slightly different movements, adjusting to the ball, the space and the opponent. That is also why there is no single perfect technique: see The shirt-size problem on the Technical page.</p>
+      </section>
+      <section className="ltadSec"><h2>The real “muscle memory”, and why it isn’t about skill</h2>
+        <p>In muscle physiology the term means something else: muscle that has been trained before regains size and strength more easily when training starts again, even after a long break. One explanation, first shown in mice, was that the extra nuclei muscle fibres gain in training are kept, even through severe wasting (Bruusgaard et al., 2010). Humans also show an epigenetic “memory” of earlier muscle growth (Seaborne et al., 2018). A 2022 review of the evidence found that the nuclei are lost during wasting and with age, and pointed to epigenetic changes instead (Rahmati et al., 2022).</p>
+        <p>Either way, it is about muscle size. It says nothing about how a drop shot is learned.</p>
+      </section>
+      <section className="ltadSec"><h2>Why the term survives</h2>
+        <ul>
+          <li><strong>It names a real experience.</strong> Skills really do become automatic and last.</li>
+          <li><strong>It is handed down.</strong> Coaches learned it from their own coaches, and it is quicker to say than “procedural memory”.</li>
+          <li><strong>It justifies repetitive practice, and repetitive practice looks as if it works.</strong> Blocked practice usually brings faster gains in the session but weaker retention later (Shea &amp; Morgan, 1979). Learners and coaches often mistake how well a player performs in practice for a guide to what has been learned (Soderstrom &amp; Bjork, 2015). The coach sees the shot “grooved” and takes that as proof.</li>
+          <li><strong>Coaching carries its share of myths.</strong> In a survey of 545 coaches in the UK and Ireland, 41.6% agreed with statements that promote neuromyths (Bailey et al., 2018).</li>
+        </ul>
+      </section>
+      <section className="ltadSec"><h2>What to say instead</h2>
+        <p>Repetition does build stability. But as the Habits page says, repetition strengthens stability, not functionality: a non-functional habit becomes just as stable as a good one. The aim is a skill that is stable enough to repeat under pressure and flexible enough to adapt to each ball.</p>
+        <ul>
+          <li>In place of “muscle memory”, say “it’s become automatic” or “it’s stable now”.</li>
+          <li>Then ask “can it adapt?”, and find out in a game.</li>
+          <li>Judge learning by whether it holds next week and whether it works in a game, not by how it looks today.</li>
+        </ul>
+        <p className="ltadQ">Rob Gray closes his podcast episode on muscle memory with an idea from the anthropologist Tim Ingold: learning is about attending to things, not about acquiring knowledge that frees us from having to attend to them.</p>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>go('habits')}>Habits →</button></div>
+      </section>
+      <section className="ltadSec"><h2>Sources</h2>
+        <ul className="mmSources">
+          <li>Bailey, R. P., Madigan, D. J., Cope, E., &amp; Nicholls, A. R. (2018). The prevalence of pseudoscientific ideas and neuromyths among sports coaches. <em>Frontiers in Psychology</em>, 9, 641.</li>
+          <li>Bartlett, R., Wheat, J., &amp; Robins, M. (2007). Is movement variability important for sports biomechanists? <em>Sports Biomechanics</em>, 6(2), 224–243.</li>
+          <li>Bernstein, N. (1967). <em>The Co-ordination and Regulation of Movements</em>. Pergamon.</li>
+          <li>Bruusgaard, J. C., Johansen, I. B., Egner, I. M., Rana, Z. A., &amp; Gundersen, K. (2010). Myonuclei acquired by overload exercise precede hypertrophy and are not lost on detraining. <em>PNAS</em>, 107(34), 15111–15116.</li>
+          <li>De Zeeuw, C. I., &amp; Ten Brinke, M. M. (2015). Motor learning and the cerebellum. <em>Cold Spring Harbor Perspectives in Biology</em>, 7(9), a021683.</li>
+          <li>Ingold, T. (2023). On not knowing and paying attention: How to walk in a possible world. <em>Irish Journal of Sociology</em>, 31(1), 20–36.</li>
+          <li>Rahmati, M., McCarthy, J. J., &amp; Malakoutinia, F. (2022). Myonuclear permanence in skeletal muscle memory: a systematic review and meta-analysis of human and animal studies. <em>Journal of Cachexia, Sarcopenia and Muscle</em>, 13(5), 2276–2297.</li>
+          <li>Seaborne, R. A., et al. (2018). Human skeletal muscle possesses an epigenetic memory of hypertrophy. <em>Scientific Reports</em>, 8, 1898.</li>
+          <li>Shea, J. B., &amp; Morgan, R. L. (1979). Contextual interference effects on the acquisition, retention, and transfer of a motor skill. <em>Journal of Experimental Psychology: Human Learning and Memory</em>, 5(2), 179–187.</li>
+          <li>Shusterman, R. (2012). Muscle memory and the somaesthetic pathologies of everyday life. In <em>Thinking Through the Body</em> (ch. 4). Cambridge University Press.</li>
+          <li>Soderstrom, N. C., &amp; Bjork, R. A. (2015). Learning versus performance: an integrative review. <em>Perspectives on Psychological Science</em>, 10(2), 176–199.</li>
+          <li><strong>Further listening:</strong> Gray, R. (2023). 469 – On the usefulness of the concept of “muscle memory” in skill acquisition. <em>The Perception &amp; Action Podcast</em>.</li>
+        </ul>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>openLib('tacticalIntentions')}>Where to try it: Pattern Lab → Interleaved Run (varied practice in place of blocked repetition) →</button></div>
       </section>
     </div>
   </div>;
@@ -29347,6 +29409,7 @@ const SEARCH_DESTINATIONS=[
   {label:'Super Marino',sub:'Game Library \u00b7 climb 11 levels, one constraint per level',kw:'super marino mario levels level up ladder constraint each point progressive harder climb',screen:'games',classId:'supermarino'},
   {label:'Perception: one loop, not three steps',sub:'Coach education \u00b7 perception, decision and action; quiet eye',kw:'perception perceive action coupling online control loop decision affordance quiet eye gaze vickers gibson anticipation reading',screen:'perceptionGuide'},
   {label:'Unopposed Rally',sub:'Coach tools \u00b7 solo hitting and ghosting combined',kw:'unopposed rally solo alone no opponent ghosting session card',screen:'unopposedRally'},
+  {label:'Muscle memory: what it is and isn\u2019t',sub:'Coach education \u00b7 what the science says, and why coaches keep using the term',kw:'muscle memory procedural memory motor memory grooving groove repetition automatic myth neuromyth myonuclei Gray Ingold',screen:'muscleMemory'},
   {label:'Habits',sub:'Coach education \u00b7 how habits form, and how to resolve or replace them',kw:'habit habits habit forming formation non-functional resolve replace change add build overview',screen:'habits'},
   {label:'Habits: where they come from',sub:'Coach education \u00b7 habits and their origins',kw:'habit habits habit forming formation origins non-functional missing solution attractor feeding compensation',screen:'diagnosticIntervention',tab:'habits'},
   {label:'The science of habit formation',sub:'Coach education \u00b7 why habits settle and return under pressure',kw:'habit habits habit forming formation science pressure reversion attractor',screen:'diagnosticIntervention',tab:'science'},
@@ -34203,6 +34266,7 @@ body .sessionActionButtons .secondaryBtn,body .sessionActionButtons .primaryBtn~
       {HUB_PAGES[screen]&&<ReadingHub {...HUB_PAGES[screen]} setScreen={go}/>}
       {screen==='ltad'&&<LTADModule setScreen={go}/>}{AREA_PAGES[screen]&&<AreaPage area={screen} setScreen={go}/>}{screen==='shotSelection'&&<ShotSelectionGuide setScreen={go} setSession={setSession}/>}
       {screen==='habits'&&<HabitsGuide setScreen={go}/>}
+      {screen==='muscleMemory'&&<MuscleMemoryGuide setScreen={go}/>}
       {screen==='perceptionGuide'&&<PerceptionGuide setScreen={go}/>}
       {screen==='unopposedRally'&&<SoloPracticeModule setScreen={go} setSession={setSession} toolOnly/>}
       {screen==='coachTest'&&<CoachSelfTest setScreen={go}/>}
