@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1010 Marino Phones';
+const APP_VERSION='v1011 Same Links';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -11208,7 +11208,7 @@ function MatchplayScorer(){
     const url=buildMpScoreLink(n,base);cbClipWrite(url);
     writeLivePlayerRoom(mpCfgRoom(base,n),'matchplaycfg',{type:'matchplaycfg',id:m.id,a:m.a,b:m.b,bestOf:m.bestOf,to:m.to,court:n});
     setPhones(p=>({...p,[n]:m.id}));setMatches(ms=>{const x={...ms};delete x[n];return x;});setRemote(r=>{const x={...r};delete x[n];return x;});
-    setMsg(`Court ${n} link copied. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
+    setMsg(`Court ${n} scoring link ready. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
   function clearCourt(n){setMatches(ms=>{const x={...ms};delete x[n];return x;});setPhones(p=>({...p,[n]:null}));setRemote(r=>{const x={...r};delete x[n];return x;});}
   const names=presents.length?presents:['Player 1','Player 2','Player 3','Player 4'];
   const step=(label,v,set,lo,hi)=><span className="scgStep" style={{display:'inline-flex',alignItems:'center',gap:8,marginRight:14}}>{label} <button type="button" className="mpSmall" onClick={()=>set(Math.max(lo,v-1))}>−</button><b>{v}</b><button type="button" className="mpSmall" onClick={()=>set(Math.min(hi,v+1))}>+</button></span>;
@@ -11231,16 +11231,17 @@ function MatchplayScorer(){
             <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{su.a} v {su.b}</b></p>
             {rm?<MatchplayBoard m={rm} onPoint={()=>{}} onUndo={()=>{}}/>:<p className="mutedText">Waiting for the first point from the phone…</p>}
             {rm&&mpState(rm).winner&&<p className="mutedText">Result received and saved to the Performance Ladder.</p>}
-            <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildMpScoreLink(n,base));setMsg(`Court ${n} link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy court link again</button>
-              <SendLinkButton what={`Court ${n} scorer`} title={`Matchplay Court ${n}`} compact onSend={()=>cbClipWrite(buildMpScoreLink(n,base))}/>
+            <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildMpScoreLink(n,base));setMsg(`Court ${n} scoring link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy scoring link again</button>
+              <SendLinkButton what="scoring link" title={`Matchplay — Court ${n} scoring link`} onSend={()=>cbClipWrite(buildMpScoreLink(n,base))}/>
               <button type="button" className="mpSmall" onClick={()=>clearCourt(n)}>{rm&&mpState(rm).winner?'✓ New match':'Stop using the phone'}</button></div>
           </div>
          :<div>
             <div className="mpRow">{['a','b'].map(side=><button type="button" key={side} className={'mpChip '+side} onClick={()=>setPicking(picking&&picking.n===n&&picking.side===side?null:{n,side})}>{su[side]||(side==='a'?'Choose player 1':'Choose player 2')}</button>)}</div>
             {picking&&picking.n===n&&<div className="mpChips">{names.filter(x=>x!==su[picking.side==='a'?'b':'a']).map(x=><button type="button" key={x} className={su[picking.side]===x?'mpChip on':'mpChip'} onClick={()=>pick(n,picking.side,x)}>{x}</button>)}</div>}
             <div className="mpRow"><button type="button" className="primaryBtn" disabled={!su.a||!su.b} onClick={()=>start(n)}>▶ Score on this device</button>
-              <button type="button" className="secondaryBtn" disabled={!su.a||!su.b} onClick={()=>sendToPhone(n)}>📋 Copy court phone link</button>
-              <SendLinkButton what={`Court ${n} scorer`} title={`Matchplay Court ${n}`} compact onSend={()=>sendToPhone(n)}/></div>
+              <button type="button" className="secondaryBtn" disabled={!su.a||!su.b} onClick={()=>sendToPhone(n)}>📋 Copy scoring link</button>
+              <SendLinkButton what="scoring link" title={`Matchplay — Court ${n} scoring link`} disabled={!su.a||!su.b} onSend={()=>sendToPhone(n)}/></div>
+            {(!su.a||!su.b)&&<p className="mutedText" style={{margin:'6px 0 0'}}>Choose both players to score or send the link.</p>}
           </div>}
       </div>;})}
   </div>;
@@ -11402,7 +11403,7 @@ function SuperMarino({onAdd}){
   function sendToPhone(n){const su=setup[n]||{};if(!su.a||!su.b||su.a===su.b)return;const m=smNew({a:su.a,b:su.b,...opts});
     cbClipWrite(buildSmScoreLink(n,base));writeLivePlayerRoom(smCfgRoom(base,n),'supermarinocfg',{type:'supermarinocfg',court:n,game:m});
     setPhones(p=>({...p,[n]:m.id}));setMatches(ms=>{const x={...ms};delete x[n];return x;});setRemote(r=>{const x={...r};delete x[n];return x;});
-    setMsg(`Court ${n} link copied. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
+    setMsg(`Court ${n} scoring link ready. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
   function clearCourt(n){setMatches(ms=>{const x={...ms};delete x[n];return x;});setPhones(p=>({...p,[n]:null}));setRemote(r=>{const x={...r};delete x[n];return x;});}
   const names=presents.length?presents:['Player 1','Player 2','Player 3','Player 4'];
   const opts={levels,pair,strict,timed,minutes};
@@ -11443,16 +11444,17 @@ function SuperMarino({onAdd}){
         <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{su.a} v {su.b}</b></p>
         {rm?<SuperMarinoBoard m={rm} readOnly/>:<p className="mutedText">Waiting for the first rally from the phone…</p>}
         {rm&&smState(rm).winner&&<p className="mutedText">Result received and saved to the Performance Ladder.</p>}
-        <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildSmScoreLink(n,base));setMsg(`Court ${n} link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy court link again</button>
-          <SendLinkButton what={`Court ${n} scorer`} title={`Super Marino Court ${n}`} compact onSend={()=>cbClipWrite(buildSmScoreLink(n,base))}/>
+        <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildSmScoreLink(n,base));setMsg(`Court ${n} scoring link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy scoring link again</button>
+          <SendLinkButton what="scoring link" title={`Super Marino — Court ${n} scoring link`} onSend={()=>cbClipWrite(buildSmScoreLink(n,base))}/>
           <button type="button" className="mpSmall" onClick={()=>clearCourt(n)}>{rm&&smState(rm).winner?'✓ New game':'Stop using the phone'}</button></div>
       </div>;
       return <div key={n} className="gameCard"><h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
         <div className="mpRow">{['a','b'].map(s=><button type="button" key={s} className={'mpChip '+s} onClick={()=>setPicking(picking&&picking.n===n&&picking.side===s?null:{n,side:s})}>{su[s]||(s==='a'?'Choose player 1':'Choose player 2')}</button>)}</div>
         {picking&&picking.n===n&&<div className="mpChips">{names.filter(x=>x!==su[picking.side==='a'?'b':'a']).map(x=><button type="button" key={x} className={su[picking.side]===x?'mpChip on':'mpChip'} onClick={()=>{setSetup(s=>({...s,[n]:{...(s[n]||{}),[picking.side]:x}}));setPicking(null);}}>{x}</button>)}</div>}
         <div className="mpRow"><button type="button" className="primaryBtn" disabled={!su.a||!su.b} onClick={()=>{setMatches(ms=>({...ms,[n]:smNew({a:su.a,b:su.b,...opts})}));setPhones(p=>({...p,[n]:null}));}}>▶ Score on this device</button>
-          <button type="button" className="secondaryBtn" disabled={!su.a||!su.b} onClick={()=>sendToPhone(n)}>📋 Copy court phone link</button>
-          <SendLinkButton what={`Court ${n} scorer`} title={`Super Marino Court ${n}`} compact onSend={()=>sendToPhone(n)}/></div>
+          <button type="button" className="secondaryBtn" disabled={!su.a||!su.b} onClick={()=>sendToPhone(n)}>📋 Copy scoring link</button>
+          <SendLinkButton what="scoring link" title={`Super Marino — Court ${n} scoring link`} disabled={!su.a||!su.b} onSend={()=>sendToPhone(n)}/></div>
+        {(!su.a||!su.b)&&<p className="mutedText" style={{margin:'6px 0 0'}}>Choose both players to score or send the link.</p>}
       </div>;})}
   </div>;
 }
@@ -16465,9 +16467,10 @@ function cbClipWrite(url){
   return Promise.reject(new Error('no clipboard'));
 }
 function cbSendVia(title,fn){CB_SEND_INTENT={title};try{const r=fn();if(r&&r.finally)r.finally(()=>{});}finally{setTimeout(()=>{CB_SEND_INTENT=null;},0);}}
-function SendLinkButton({what='link',title='Checkerboard link',onSend,compact=false,style}){
+/* v1011 (coach, 1 Jan 13:44 "I thought we would have the same method of sending links in all games. Eg AirDrop, WhatsApp?"): every game sends links the same way — 📋 Copy … link + 📤 Send … link (the share sheet: WhatsApp, AirDrop, Messages…). `disabled` added so a Send button can wait until the game is ready, like its Copy button. */
+function SendLinkButton({what='link',title='Checkerboard link',onSend,compact=false,style,disabled=false}){
   if(!cbCanShare())return null;
-  return <button type="button" className="secondaryBtn cbSendBtn" style={style} onClick={()=>cbSendVia(title,onSend)}>📤 Send {what}{compact?'':' (WhatsApp, AirDrop…)'}</button>;
+  return <button type="button" className="secondaryBtn cbSendBtn" style={style} disabled={disabled} onClick={()=>{if(!disabled)cbSendVia(title,onSend);}}>📤 Send {what}{compact?'':' (WhatsApp, AirDrop…)'}</button>;
 }
 
 /* v966 (coach, 27 Dec 15:51–15:52: Ludo race, Court 2 scoring link sent — "board has gone and just a ref to John and Rid it";
@@ -28241,6 +28244,7 @@ function AreaWhy({area,setScreen}){
       <p>Coaches are often taught that the player stands on four pillars: technical, tactical, physical and mental. Each pillar is built separately, and together they hold up the roof of matchplay.</p>
       <p>In the constraints-led approach (CLA), we view skill differently, and a good analogy for it is a cake. You can’t bake the flour, the eggs and the sugar on their own and then join them into a cake. Mixed and baked together, they change each other: you can’t take the egg back out. What a player sees, decides, does and feels are formed together in the game, so they’re learned in practice that keeps them together (Pinder et al., 2011; Araújo et al., 2006).</p>
       <p>The skill of the coach is to design the recipe, and the constraints set the measures. Change the measure of one ingredient, such as the tin height, the court size or the scoring, and the whole cake changes. So the coach is never redundant in CLA: the skill that grows depends on the recipe the coach designs. Every slice still has every ingredient in it. This page shows the games where the {ing} ingredient leads.</p>
+      <p className="mutedText" style={{fontSize:'.92rem'}}>The cake analogy is inspired by Rob Gray’s, who compares representative practice to a slice of cake that keeps every key ingredient (Gray, 2024, ch. 4, “Having Your Cake and Eating It Too”).</p>
     </section>
     <section className="ltadSec areaWhy"><h2>Why four doors, not four syllabuses</h2>
       <p>The traditional model splits the player into technical, tactical, physical and mental parts. Each part is trained on its own, through routines, fitness work and mental-skills sessions, and the parts are expected to come together in matchplay.</p>
