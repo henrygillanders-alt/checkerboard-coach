@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1011 Same Links';
+const APP_VERSION='v1016 No Late Volleys';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -2281,7 +2281,9 @@ const TACTICAL_OVERLAYS = [
   {category:'Anticipation', title:'Pickup 3 · On Contact', rule:'The player’s split-step / first movement is timed to the moment the opponent strikes the ball.', coach:'Tier 3: perception is coupled to the opponent’s contact — the classic split-step timing. The flat-footed start disappears.', pairings:['Pickup 2 · Before the Front Wall','Pickup 4 · Before Contact']},
   {category:'Anticipation', title:'Pickup 4 · Before Contact', rule:'The player anticipates from the opponent’s preparation — racket, shoulders, balance, court position — and begins to commit before the opponent strikes.', coach:'Hardest tier: reading the shape before contact. Only reward it when the anticipation is information-led, not a blind guess.', pairings:['Pickup 3 · On Contact','Opponent Reading']},
   /* v967 (coach, 27 Dec 19:09) — ball-placement constraints sit with No Non-Functional Crosscourts and Bounce Inside Tramline */
-  {category:'Tempo', title:'No Back Wall', rule:'Every ball is played before it reaches the back wall. A ball played after it has touched the back wall loses the rally.', coach:'Takes the ball early and invites more volleys; the same idea as the Take It Early series, as a constraint for any game.', pairings:['Volley Before Short Line','Move Before Bounce']},
+  {category:'Tempo', title:'No Back Wall', rule:'No ball may bounce on the floor and then reach the back wall: play it before it gets there. A ball that bounces and then reaches the back wall loses the rally for the player who let it through. A shot that hits the back wall on the full, before bouncing, is fine.', coach:'Takes the ball early and invites more volleys; the same idea as the Take It Early series, as a constraint for any game.', pairings:['Volley Before Short Line','Move Before Bounce']},
+  /* v1016 (coach, 1 Jan 14:28): progression from No Back Wall, credit John Abrahamse */
+  {category:'Tempo', title:'No Late Volleys', rule:'Tape a vertical line on each side wall, halfway between the back wall and the back of the service box. No volley may be struck behind the line (judged where the ball is struck): a volley there loses the rally. The No Back Wall rule still applies: no ball may bounce and then reach the back wall. A shot into the back wall on the full is fine.', coach:'A progression from No Back Wall (credit: John Abrahamse). It stops late volleys from deep positions that are not functional: the player must decide early, either volley in front of the tape or let the ball bounce and play it before the back wall. Moving the tape towards the service box bans more late volleys.', pairings:['No Back Wall','Volley Before Short Line','Move Before Bounce']},
   {category:'Shot Selection', title:'Not Back To The Same Quarter', rule:'A shot may not bounce in the court quarter the opponent has just hit from. Sending it back there loses the rally.', coach:'The same idea as the Not Back Where It Came From games, as a constraint for any game. Watch where the opponent is, not where the ball came from.', pairings:['Opponent Off T','Width Before Attack']},
   {category:'Length', title:'Straight Drives Before A Winner', rule:'A winner only counts after at least 3 straight drives in the rally have bounced behind the short line. The coach can call a different number.', coach:'Builds patience: earn the attack with length first. Use 2 for beginners, 4 or 5 for strong players.', pairings:['Attack Only On Advantage','Pressing Length']}
 ];
@@ -2535,18 +2537,20 @@ function emptyModifierConfig(){
 const TECH_CONSTRAINT_KEY='checkerboard_tech_constraints_v1';
 const TECH_CONSTRAINT_LIBRARY=[
   {id:'tc-string',label:'Strings to the front wall',cue:'Finish with the strings facing the front wall.',check:'Ball check \u2014 racket face visibly turned away at the finish.',penalty:1},
-  {id:'tc-ceiling',label:'Racket points to the ceiling',cue:'Racket head up before the ball arrives.',check:'Body check \u2014 racket head below the wrist as the ball arrives.',penalty:1},
+  {id:'tc-ceiling',label:'Racquet head up at all times',cue:'Racquet head at 90\u00b0 or more to the floor at all times.',check:'Racquet check \u2014 racquet head drops below 90\u00b0 to the floor (below the wrist).',penalty:1},
   {id:'tc-nonplaying',label:'Active non-playing arm',cue:'Non-playing arm out and working, not tucked in.',check:'Body check \u2014 arm pinned to the side through the strike.',penalty:1},
   {id:'tc-returnT',label:'Return to the T',cue:'Back to the T after every shot.',check:'Body check \u2014 still outside the T area when the opponent strikes.',penalty:1},
   {id:'tc-headstill',label:'Head still through contact',cue:'Eyes and head steady through contact and follow-through.',check:'Body check \u2014 head pulls away before the follow-through finishes.',penalty:1},
   {id:'tc-stayinshot',label:'Stay in the shot',cue:'Steady gaze on the contact point until the follow-through is complete \u2014 or a 1-second hold.',check:'Body check \u2014 gaze leaves the contact point, or the player moves off, before the follow-through is complete (no 1-second hold).',penalty:1},
   {id:'tc-wall',label:'Off the walls',cue:'Never touch a wall \u2014 if you are on it, you were out of control of the space.',check:'Body check \u2014 any part of the body touches any wall. Safety line; set a heavier deduction.',penalty:5},
   {id:'tc-overrun',label:'No tramline overrun',cue:'Stop on balance \u2014 do not run through a ball you have time for.',check:'Body check \u2014 finishes with two feet inside the tramline while the ball is still playable (unforced).',penalty:1},
-  {id:'tc-feetfront',label:'Runners to the front wall',cue:'Recover to the T with your runners pointing at the front wall \u2014 turn only your head to watch.',check:'Recovers over-rotated with the runners pointing at the side wall, not the front (a full turn, not a small lean).',penalty:1},,
+  {id:'tc-feetfront',label:'Runners to the front wall',cue:'Recover to the T with your runners pointing at the front wall \u2014 turn only your head to watch.',check:'Recovers over-rotated with the runners pointing at the side wall, not the front (a full turn, not a small lean).',penalty:1},
   /* v968 (coach, 27 Dec 19:22): the body and racquet constraints from v967 for one player, with a penalty */
   {id:'tc-onefoot',label:'One foot in the tramline',cue:'Near the side wall, one foot stays outside the tramline.',check:'Body check \u2014 both feet inside the tramline at contact.',penalty:1},
   {id:'tc-racquetclear',label:'Racquet clear of floor and back wall',cue:'A swing that fits the space \u2014 the racquet never touches the floor or the back wall.',check:'Racquet check \u2014 touches the floor or the back wall during the stroke.',penalty:1},
   {id:'tc-shortback',label:'Short backswing',cue:'Racquet up and back early; no extra loop at the striking position.',check:'Swing check \u2014 big or looping backswing at the striking position.',penalty:1},
+  /* v1014 (coach, 1 Jan 14:07) */
+  {id:'tc-prepared',label:'Prepared before leaving the T',cue:'Racquet prepared before the first step away from the T Zone.',check:'Racquet check \u2014 no visible preparation when the player first moves away from the T Zone.',penalty:1},
   {id:'tc-smiley',label:'Happy smiley face',cue:'The smiley face drawn on the palm stays visible at the follow-through.',check:'Wrist check \u2014 face hidden at the finish (the wrist rolled over).',penalty:1}
 ];
 function loadTechConstraints(){
@@ -2560,6 +2564,13 @@ function loadTechConstraints(){
       v=[...v.map(c=>c.id==='tc-stayinshot'&&c.cue==='Hold the shot; do not run out of it early.'?TECH_CONSTRAINT_LIBRARY.find(d=>d.id==='tc-stayinshot'):c),
          ...TECH_CONSTRAINT_LIBRARY.filter(d=>['tc-onefoot','tc-racquetclear','tc-shortback','tc-smiley'].includes(d.id)&&!ids.has(d.id))];
       localStorage.setItem(TECH_CONSTRAINT_KEY,JSON.stringify(v));localStorage.setItem('checkerboard_tech_constraints_v968','1');
+    }
+    /* v1014: the coach's stricter racquet-head wording on unedited cards, and Prepared before leaving the T added once */
+    if(!localStorage.getItem('checkerboard_tech_constraints_v1014')){
+      const ids=new Set(v.map(c=>c.id));const def=id=>TECH_CONSTRAINT_LIBRARY.find(d=>d&&d.id===id);
+      v=[...v.map(c=>(c.id==='tc-ceiling'&&c.cue==='Racket head up before the ball arrives.')?def(c.id):c),
+         ...(ids.has('tc-prepared')?[]:[def('tc-prepared')])];
+      localStorage.setItem(TECH_CONSTRAINT_KEY,JSON.stringify(v));localStorage.setItem('checkerboard_tech_constraints_v1014','1');
     }
     return v;
   }catch{return TECH_CONSTRAINT_LIBRARY;}
@@ -8548,14 +8559,14 @@ const COR_GAMES_DEF=[
    focus:'Take it early from the middle.'},
   {key:'nbw',title:'No Back Wall \u00b7 Play On',rld:4,noCorridor:true,tag:'Take every ball before the back wall; letting one reach it gives the other player a point, and play goes on',
    why:'Rewards taking the ball early from the T and punishes loose length, without ending the rally. A variant of Length Game (No Back Wall), where letting the ball reach the back wall loses the rally. Coach design, Nov 2026.',
-   lines:v=>['Take every ball before it reaches the back wall.','If the ball reaches the back wall, play on.','The waiting player calls it.','With two players, the player who hit it calls it.'],
+   lines:v=>['Never let the ball bounce, then reach the back wall.','Back wall on the full, before the bounce, is fine.','If the ball bounces then reaches the back wall, play on.','The waiting player calls it.','With two players, the player who hit it calls it.'],
    bonus:v=>`Ball bounces, then reaches the back wall = +${v.nbwBonus} to the player who hit it.\nBall hits the back wall before it bounces = no point.`,
    steps:[{k:'nbwBonus',label:'Back-wall point',min:1,max:3,sign:'+'},{k:'corRally',label:'Rally win',min:1,max:3,sign:'+'}],
    coachText:'Coach design (Nov 2026). No markings needed. Letting the ball reach the back wall costs a point, not the rally, so rallies keep going. Watch for a player \u201cbuying\u201d an easy ball off the back wall \u2014 giving away the point to get a comfortable shot. If that happens, go back to Length Game (No Back Wall) in Classic Constraint Games, where letting the ball reach the back wall loses the rally. Next: No Back Wall \u00b7 Corridor Intercept. Use it when: players wait for the ball to come off the back wall instead of taking it early.',
    focus:'Take it before the back wall.'},
   {key:'nbwci',title:'No Back Wall \u00b7 Corridor Intercept',rld:4,tag:'No Back Wall \u00b7 Play On and Corridor Intercept together',
    why:'Both rules reward taking the ball early from the T and punish loose length: a loose ball is either volleyed from the corridor or gives a point when it reaches the back wall. Coach design, Nov 2026.',
-   lines:v=>['Take every ball before it reaches the back wall.','Volley the ball from inside the corridor to earn a bonus.','If the ball reaches the back wall, play on.','After a corridor volley, play on.','The waiting player calls it.','With two players, the player who earns the bonus calls it.'],
+   lines:v=>['Never let the ball bounce, then reach the back wall.','Back wall on the full, before the bounce, is fine.','Volley the ball from inside the corridor to earn a bonus.','If the ball bounces then reaches the back wall, play on.','After a corridor volley, play on.','The waiting player calls it.','With two players, the player who earns the bonus calls it.'],
    bonus:v=>`Ball bounces, then reaches the back wall = +${v.nbwBonus} to the player who hit it.\nBall hits the back wall before it bounces = no point.\nVolley from inside the corridor = +${v.corInt} to the player who volleys it.`,
    steps:[{k:'corWidth',label:'Corridor width',type:'select',options:['Narrow','Medium','Wide']},{k:'nbwBonus',label:'Back-wall point',min:1,max:3,sign:'+'},{k:'corInt',label:'Corridor volley bonus',min:1,max:3,sign:'+'},{k:'corRally',label:'Rally win',min:1,max:3,sign:'+'}],
    coachText:'Coach design (Nov 2026). Mark the corridor with tape. Combines No Back Wall \u00b7 Play On and Corridor Intercept; play those two first. Watch for a player \u201cbuying\u201d an easy ball off the back wall; if that happens, letting the ball reach the back wall should lose the rally again, as in Length Game (No Back Wall). Use it when: players stand back and let loose balls pass instead of taking them early from the T.',
@@ -11253,60 +11264,121 @@ const SM_KEY='cbSuperMarinoV1007';
    v1009 (coach, 1 Jan 13:23 "We need universality… all checkerboard follows same style format"): pairs come from the shared CB_PAIR_BANK, are shown to players as cbKidCode does ("[6-3] then [7-2]") with the shared code example (cbKidExample); finish names and definitions are the shared ones (COMPLETION_CONSTRAINTS / pdFinishLine); zone names from MAIN_ZONE_DESC. */
 const SM_PAIRS=CB_PAIR_BANK;const SM_PAIR_DEFAULT='[6-3] + [7-2]';
 function smCodes(p){return String(p||'').match(/\[\d-\d\]/g)||['[6-3]','[7-2]'];}
+/* v1013 (coach, 1 Jan 13:54–14:01): ladders that keep changing, built around a learning focus, with the shared DB / tin handicaps. Every constraint has a grade (1 easy – 5 hard) and focus areas. Drop = 3 bounces before the short line; kill = 2 (coach). "Off the T" uses the app's T Zone wording. */
+const SM_FOCUS=[['rally','Rally building'],['length','Length'],['volley','Volley'],['front','Front court'],['boast','Boast and movement'],['finish','Finishing'],['read','Reading the opponent'],['tactics','Tactical rules'],['tech','Technique'],['cb','Checkerboard']];
 const SM_CONSTRAINTS={
-  any:{label:'Any rally win',kid:()=>'Win the rally.',def:'Any rally win. Gets players off the blocks.'},
-  rally4:{label:'Rally of 4 shots or more',kid:()=>'Win a rally of 4 shots or more.',def:'Win a rally that lasted at least 4 shots, the serve included.'},
-  volleyIn:{label:'Volley in the rally',kid:()=>'Play a volley, then win the rally.',def:'The player plays at least one volley during the rally, then wins it.'},
-  boastIn:{label:'Working Boast in the rally',kid:()=>'Play a working boast, then win the rally.',def:'The player plays at least one Working Boast (a boast that genuinely escapes trouble and forces the opponent to move), then wins the rally.'},
-  frontFinish:{label:'Front-court finish',kid:()=>'Win with a first bounce in front of the short line.',def:'Finish rule: the winning shot’s first bounce is in front of the short line.'},
-  straightFinish:{label:'Straight finish',kid:()=>'Win the rally with a straight shot.',def:'Finish rule: the winning shot is played straight, down the same side.'},
-  zone1Finish:{label:'Floor zone 1 finish',kid:()=>'Win with a first bounce in floor zone 1.',def:()=>`Finish rule: the winning shot’s first bounce is in floor zone 1 (${MAIN_ZONE_DESC[1].toLowerCase()}).`},
-  cleanWinner:{label:'Clean winner',kid:()=>'Win with a shot the opponent can’t touch.',def:()=>pdFinishLine('clean winner')},
-  volleyFinish:{label:'Volley finish',kid:()=>'Win the rally with a volley.',def:()=>pdFinishLine('volley finish')},
-  volleyFront:{label:'Volley finish in front of short line',kid:()=>'Win with a volley in front of the short line.',def:()=>pdFinishLine('volley finish in front of short line')},
-  cleanVolley:{label:'Clean volley winner',kid:()=>'Win with a volley the opponent can’t touch.',def:'Finish rule: the winning shot must be a volley and a clean winner. The opponent gets no racket on the ball.'},
-  boastFinish:{label:'Attacking boast finish',kid:()=>'Win the rally with a boast.',def:'Finish rule: the winning shot must be an attacking boast.'},
-  oppSide:{label:'Opposite side finish',kid:()=>'Win with a shot away from the opponent’s side.',def:()=>pdFinishLine('opposite side finish')},
-  nickFinish:{label:'Nick or near-nick finish',kid:()=>'Win with a kill hitting side wall before floor.',def:'Finish rule: the winning shot is a kill that finds the nick, or hits the side wall before the floor.'},
-  cbPairIn:{label:'Checkerboard pair in the rally',kid:p=>`Play ${cbKidCode(p)}, and win the rally.`,def:p=>`Checkerboard pair ${p}: the player plays ${smCodes(p)[0]} and then ${smCodes(p)[1]} as two shots in a row during the rally, then wins it.`},
-  cbPairFinish:{label:'Checkerboard pair finish',kid:p=>`Play ${smCodes(p)[0]}, then win the rally with ${smCodes(p)[1]}.`,def:p=>`Checkerboard pair ${p}: the player plays ${smCodes(p)[0]}, and the next shot, ${smCodes(p)[1]}, wins the rally.`},
-  pairVolley:{label:'Checkerboard pair, then volley finish',kid:p=>`Play ${cbKidCode(p)}, then win with a volley.`,def:p=>`Checkerboard pair ${p} played as two shots in a row during the rally, then the rally won with a volley.`}
+  any:{grade:1,focus:[],label:'Any rally win',kid:()=>'Win the rally.',def:'Any rally win. Gets players off the blocks.'},
+  rally4:{grade:1,focus:['rally'],label:'Rally of 4 shots or more',kid:()=>'Win a rally of 4 shots or more.',def:'Win a rally that lasted at least 4 shots, the serve included.'},
+  volleyIn:{grade:1,focus:['volley'],label:'Volley in the rally',kid:()=>'Play a volley, then win the rally.',def:'The player plays at least one volley during the rally, then wins it.'},
+  rally8:{grade:2,focus:['rally'],label:'Rally of 8 shots or more',kid:()=>'Win a rally of 8 shots or more.',def:'Win a rally that lasted at least 8 shots, the serve included.'},
+  twoLengths:{grade:2,focus:['length','rally'],label:'Two lengths in the rally',kid:()=>'Play two lengths behind the short line, then win.',def:'The player plays two shots whose first bounce is behind the short line, then wins the rally.'},
+  boastIn:{grade:2,focus:['boast'],label:'Working Boast in the rally',kid:()=>'Play a working boast, then win the rally.',def:'The player plays at least one Working Boast (a boast that genuinely escapes trouble and forces the opponent to move), then wins the rally.'},
+  dropIn:{grade:2,focus:['front'],label:'Drop in the rally',kid:()=>'Play a drop, then win the rally.',def:'The player plays a drop (a shot that bounces three times before the short line), then wins the rally.'},
+  frontFinish:{grade:2,focus:['front','finish'],label:'Front-court finish',kid:()=>'Win with a first bounce in front of the short line.',def:'Finish rule: the winning shot’s first bounce is in front of the short line.'},
+  straightFinish:{grade:2,focus:['finish'],label:'Straight finish',kid:()=>'Win the rally with a straight shot.',def:'Finish rule: the winning shot is played straight, down the same side.'},
+  offTIn:{grade:2,focus:['read'],label:'Attack with the opponent off the T',kid:()=>'Attack while the opponent is off the T, then win.',def:'The player plays an attacking shot while the opponent is off the T Zone at contact, then wins the rally.'},
+  zone1Finish:{grade:3,focus:['front'],label:'Floor zone 1 finish',kid:()=>'Win with a first bounce in floor zone 1.',def:()=>`Finish rule: the winning shot’s first bounce is in floor zone 1 (${MAIN_ZONE_DESC[1].toLowerCase()}).`},
+  cleanWinner:{grade:3,focus:['finish'],label:'Clean winner',kid:()=>'Win with a shot the opponent can’t touch.',def:()=>pdFinishLine('clean winner')},
+  volleyFinish:{grade:3,focus:['volley'],label:'Volley finish',kid:()=>'Win the rally with a volley.',def:()=>pdFinishLine('volley finish')},
+  boastFinish:{grade:3,focus:['boast','finish'],label:'Attacking boast finish',kid:()=>'Win the rally with a boast.',def:'Finish rule: the winning shot must be an attacking boast.'},
+  killFinish:{grade:3,focus:['front','finish'],label:'Kill finish',kid:()=>'Win with a shot bouncing twice before the short line.',def:'Finish rule: the winning shot bounces twice before the short line (a kill).'},
+  lengthWinner:{grade:3,focus:['length'],label:'Length winner',kid:()=>'Win with a length the opponent can’t return.',def:'Finish rule: the winning shot’s first bounce is behind the short line, and the opponent can’t return it.'},
+  offTWinner:{grade:3,focus:['read'],label:'Winner with the opponent off the T',kid:()=>'Win while the opponent is off the T.',def:'Finish rule: the winning shot is played while the opponent is off the T Zone at contact.'},
+  volleyFront:{grade:4,focus:['volley'],label:'Volley finish in front of short line',kid:()=>'Win with a volley in front of the short line.',def:()=>pdFinishLine('volley finish in front of short line')},
+  cleanVolley:{grade:4,focus:['volley','finish'],label:'Clean volley winner',kid:()=>'Win with a volley the opponent can’t touch.',def:'Finish rule: the winning shot must be a volley and a clean winner. The opponent gets no racket on the ball.'},
+  oppSide:{grade:4,focus:['finish','read'],label:'Opposite side finish',kid:()=>'Win with a shot away from the opponent’s side.',def:()=>pdFinishLine('opposite side finish')},
+  cbPairIn:{grade:4,focus:['cb'],label:'Checkerboard pair in the rally',kid:p=>`Play ${cbKidCode(p)}, and win the rally.`,def:p=>`Checkerboard pair ${p}: the player plays ${smCodes(p)[0]} and then ${smCodes(p)[1]} as two shots in a row during the rally, then wins it.`},
+  nickFinish:{grade:5,focus:['front','finish'],label:'Nick or near-nick finish',kid:()=>'Win with a kill hitting side wall before floor.',def:'Finish rule: the winning shot is a kill that finds the nick, or hits the side wall before the floor.'},
+  cbPairFinish:{grade:5,focus:['cb'],label:'Checkerboard pair finish',kid:p=>`Play ${smCodes(p)[0]}, then win the rally with ${smCodes(p)[1]}.`,def:p=>`Checkerboard pair ${p}: the player plays ${smCodes(p)[0]}, and the next shot, ${smCodes(p)[1]}, wins the rally.`},
+  /* v1014 (coach, 1 Jan 14:11–14:16): the tactical rules the app already teaches, one per level */
+  onsideCross:{grade:2,focus:['tactics','read'],label:'Onside crosscourt in the rally',kid:()=>'Play an onside crosscourt, then win the rally.',def:'The player plays a crosscourt while the opponent is onside (both feet on the striker’s side of the half-court line, imagined running on to the front wall), then wins the rally. A boast is not a crosscourt. The Onside Offside rule.'},
+  serveVolley:{grade:3,focus:['tactics','volley','length'],receive:true,label:'Serve volleyed straight and deep',kid:()=>'Volley the serve straight, behind the service box, then win.',def:'Return of serve: the player volleys the serve straight and the ball bounces behind the service box, then the player wins the rally. A player on this level receives, so the opponent serves.'},
+  forceOffside:{grade:3,focus:['tactics','read'],label:'Force a non-functional crosscourt',kid:()=>'Force a non-functional crosscourt, then win the rally.',def:'The opponent plays a non-functional crosscourt: a crosscourt while the player is offside (one or both feet not on the opponent’s side of the half-court line, imagined running on to the front wall). The player then wins the rally. The Onside Offside rule, seen from the other side.'},
+  noBackWall:{grade:3,focus:['tactics','length','volley'],label:'No back wall',kid:()=>'Win; never let the ball bounce, then reach the back wall.',def:'The player never lets the ball bounce on the floor and then reach the back wall: it is played before it gets there. A shot that hits the back wall on the full, before bouncing, is fine. The player then wins the rally. The shared No Back Wall constraint, for this player only.'},
+  /* v1016 (coach, 14:28): the progression from No back wall, credit John Abrahamse */
+  noLateVolley:{grade:4,focus:['tactics','volley','length'],label:'No late volleys (tape line)',kid:()=>'Win; no bounce to the back wall, no volley behind the tape.',def:'No back wall, and no volley behind the tape: a vertical line on each side wall, halfway between the back wall and the back of the service box (judged where the ball is struck). A shot into the back wall on the full is fine. The player then wins the rally. Progression credit: John Abrahamse.'},
+  notBack:{grade:3,focus:['tactics','read'],label:'Not back to the opponent’s quarter',kid:()=>'Win; never hit back to the opponent’s quarter.',def:'The short line and the half-court line split the court into four quarters. The player never hits the ball back into the quarter the opponent hit it from, then wins the rally. The rule from the Not Back games.'},
+  pairVolley:{grade:5,focus:['cb','volley'],label:'Checkerboard pair, then volley finish',kid:p=>`Play ${cbKidCode(p)}, then win with a volley.`,def:p=>`Checkerboard pair ${p} played as two shots in a row during the rally, then the rally won with a volley.`}
 };
+/* v1014 (coach, 14:07): technical constraints come straight from the shared technical constraints list (P6), grade 2, focus Technique.
+   To meet the level the player wins the rally and keeps the constraint all rally; the opponent calls a breach.
+   A game stores its technical levels' wording (m.tc), so court phones show the coach's own list. */
+function smTechSync(list){(list||[]).forEach(c=>{if(!c||!c.id||!c.label)return;SM_CONSTRAINTS['tc:'+c.id]={grade:2,focus:['tech'],tech:true,label:c.label,
+  kid:()=>'Win the rally keeping: '+c.label+'.',
+  def:()=>`${c.cue||c.label} Not met if: ${String(c.check||'').replace(/^[A-Za-z]+ check\s*[—-]\s*/,'')}`.trim()};});}
+smTechSync(TECH_CONSTRAINT_LIBRARY);
+function smTechOf(levels){const out={};(levels||[]).forEach(id=>{if(/^tc:/.test(id)&&SM_CONSTRAINTS[id]){const t=(loadTechConstraints()||[]).find(c=>c&&'tc:'+c.id===id)||TECH_CONSTRAINT_LIBRARY.find(c=>c&&'tc:'+c.id===id);if(t)out[t.id]={id:t.id,label:t.label,cue:t.cue,check:t.check};}});return out;}
+/* grades each level aims for: Level 1 is always Any rally win */
+const SM_LEVEL_GRADES=[1,1,2,2,2,3,3,3,4,4,5];
+function smRandomLadder(focus,rand=Math.random){
+  const all=Object.keys(SM_CONSTRAINTS).filter(id=>id!=='any');
+  let pool=focus&&focus.length?all.filter(id=>SM_CONSTRAINTS[id].focus.some(f=>focus.includes(f))):all;if(!pool.length)pool=all;
+  const out=['any'];
+  for(let lv=1;lv<SM_TOP;lv++){const want=SM_LEVEL_GRADES[lv];
+    const dist=id=>Math.abs(SM_CONSTRAINTS[id].grade-want)+(SM_CONSTRAINTS[id].grade>want?0.5:0);
+    const best=Math.min(...pool.map(dist));let cands=pool.filter(id=>dist(id)===best);
+    const fresh=cands.filter(id=>id!==out[out.length-1]);if(fresh.length)cands=fresh;
+    out.push(cands[Math.floor(rand()*cands.length)]);}
+  /* keep the ladder running from easy to hard */
+  const rest=out.slice(1).sort((x,y)=>SM_CONSTRAINTS[x].grade-SM_CONSTRAINTS[y].grade);return ['any',...rest];
+}
+function smHandicaps(players){const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch{return {};}};
+  const db=read(DB_HANDICAP_KEY),tin=read(TIN_HEIGHT_KEY);const out={};
+  (players||[]).forEach(n=>{const d=db.enabled&&db.allocations&&db.allocations[n]&&db.allocations[n]!=='No DB'?db.allocations[n]:'';const t=tin.enabled&&tin.allocations&&tin.allocations[n]&&tin.allocations[n]!=='No Tin Mod'?tin.allocations[n]:'';if(d||t)out[n]={db:d,tin:t};});
+  return out;}
+function smHcLine(h){if(!h)return '';return [h.db?h.db:'',h.tin?'Tin '+String(h.tin).split(' —')[0]:''].filter(Boolean).join(' · ');}
 const SM_LADDERS={
   standard:{label:'Standard',levels:['any','volleyIn','boastIn','zone1Finish','cleanWinner','volleyFinish','boastFinish','cbPairIn','oppSide','cbPairFinish','pairVolley']},
-  junior:{label:'Junior',levels:['any','rally4','boastIn','volleyIn','frontFinish','straightFinish','cleanWinner','volleyFinish','boastFinish','zone1Finish','cleanVolley']}
+  junior:{label:'Junior',levels:['any','rally4','volleyIn','boastIn','frontFinish','serveVolley','cleanWinner','volleyFinish','zone1Finish','boastFinish','cleanVolley']}
 };
 const SM_TOP=11;
 function smLabel(id,pair){const c=SM_CONSTRAINTS[id];return c?c.label+(/cbPair|pairVolley/.test(id)?' '+pair:''):id;}
 function smKid(id,pair){const c=SM_CONSTRAINTS[id];return c?c.kid(pair):'Win the rally.';}
 function smDef(id,pair){const c=SM_CONSTRAINTS[id];if(!c)return '';return typeof c.def==='function'?c.def(pair):c.def;}
-function smNew({a,b,levels,pair,strict,timed,minutes}){return {id:'sm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),a,b,levels:(levels||SM_LADDERS.standard.levels).slice(0,SM_TOP),pair:pair||SM_PAIR_DEFAULT,strict:!!strict,timed:!!timed,minutes:Math.max(1,Math.min(30,Number(minutes)||10)),startedAt:null,events:[]};}
-/* events: {p:'a'|'b',k:'met'} rally won and level met · {p,k:'won'} won, not met · {p,k:'err'} won on the opponent's error · {k:'time'} time up · {p,k:'po'} play-off rally */
+/* v1012 (coach, 1 Jan 13:51 "Super Marino only allows for two players, we usually have up to 5 players on a court"): 2–5 players per court, the app's usual rotation (v869): winner stays on and serves; the loser steps off to the back of the queue and the next player steps on. Each player keeps their own level. */
+function smPlayersOf(m){return (m&&Array.isArray(m.players)&&m.players.length?m.players:[m&&m.a,m&&m.b]).filter(Boolean);}
+function smNew({players,a,b,levels,pair,strict,timed,minutes,hc}){const tc=smTechOf(levels);const ps=((players&&players.length?players:[a,b])||[]).filter(Boolean).slice(0,5);
+  return {id:'sm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),players:ps,hc:hc||{},tc,levels:(levels||SM_LADDERS.standard.levels).slice(0,SM_TOP),pair:pair||SM_PAIR_DEFAULT,strict:!!strict,timed:!!timed,minutes:Math.max(1,Math.min(30,Number(minutes)||10)),startedAt:null,events:[]};}
+/* events (p = the rally winner's index in players; the loser is the other player on court): {p,k:'met'} won and level met · {p,k:'won'} won, not met · {p,k:'err'} won on the opponent's error · {k:'time'} time up · {p,k:'po'} play-off rally */
 function smState(m){
-  const lv={a:1,b:1};let server='a',winner=null,playoff=null,timeUp=false;
+  if(m&&m.tc)smTechSync(Object.values(m.tc));
+  const ps=smPlayersOf(m);const n=ps.length;const lv=ps.map(()=>1);
+  let on=[0,n>1?1:0],queue=ps.map((_,i)=>i).slice(2),winner=null,playoff=null,timeUp=false;
+  const rotate=(w,l)=>{if(queue.length){on=[w,queue[0]];queue=[...queue.slice(1),l];}else on=[w,l];};
   for(const e of (m&&m.events)||[]){
-    if(winner)break;
-    if(e.k==='time'){timeUp=true;if(lv.a!==lv.b)winner=lv.a>lv.b?'a':'b';else playoff={a:0,b:0};continue;}
-    if(e.k==='po'){if(!playoff)continue;playoff={...playoff,[e.p]:playoff[e.p]+1};server=e.p;if(playoff[e.p]>=3)winner=e.p;continue;}
-    const o=e.p==='a'?'b':'a';server=e.p;
-    if(e.k==='met'||e.k==='err')lv[e.p]+=1;
-    if(e.k==='err'&&m.strict)lv[o]=Math.max(1,lv[o]-1);
-    if(lv[e.p]>SM_TOP)winner=e.p;
+    if(winner!=null)break;
+    if(e.k==='time'){if(timeUp)continue;timeUp=true;const top=Math.max(...lv);const tied=lv.map((v,i)=>v===top?i:-1).filter(i=>i>=0);
+      if(tied.length===1)winner=tied[0];else{playoff={players:tied,wins:{}};on=[tied[0],tied[1]];queue=tied.slice(2);}continue;}
+    const w=e.p;if(!on.includes(w)||on[0]===on[1])continue;const l=on[0]===w?on[1]:on[0];
+    if(e.k==='po'){if(!playoff)continue;playoff={...playoff,wins:{...playoff.wins,[w]:(playoff.wins[w]||0)+1}};if(playoff.wins[w]>=3){winner=w;continue;}rotate(w,l);continue;}
+    if(playoff||timeUp)continue;
+    if(e.k==='met'||e.k==='err')lv[w]+=1;
+    if(e.k==='err'&&m.strict)lv[l]=Math.max(1,lv[l]-1);
+    if(lv[w]>SM_TOP){winner=w;continue;}
+    rotate(w,l);
   }
-  return {lv,server,winner,playoff,timeUp};
+  /* v1014: a player on a return-of-serve level receives, so the opponent serves */
+  const rec=i=>{const id=((m&&m.levels)||[])[Math.min(SM_TOP,lv[i])-1];return !!(SM_CONSTRAINTS[id]&&SM_CONSTRAINTS[id].receive);};
+  const server=(!playoff&&winner==null&&on[0]!==on[1]&&rec(on[0])&&!rec(on[1]))?on[1]:on[0];
+  return {players:ps,lv,on,queue,server,winner,playoff,timeUp};
 }
 function smEvent(m,ev){const next={...m,events:[...m.events,ev]};if(!next.startedAt&&ev.k!=='time')next.startedAt=Date.now();return next;}
 function smUndo(m){return {...m,events:m.events.slice(0,-1)};}
 function smDone(lv){return Math.min(SM_TOP,lv-1);}
-function smLadderResult(m){const st=smState(m);if(!st.winner)return null;const o=st.winner==='a'?'b':'a';
-  return {key:'sm|'+m.id,game:`Super Marino — ${m.a} v ${m.b}`,rows:[{player:m[st.winner],rank:1,wins:smDone(st.lv[st.winner])},{player:m[o],rank:2,wins:smDone(st.lv[o])}]};}
-function smPlayerLines(o){const lines=['Each player starts on Level 1.','Win the rally and meet the level: go up one.','Win without meeting it: no level, keep serving.','Opponent’s error: go up one anyway.'];
+function smLadderResult(m){const st=smState(m);if(st.winner==null)return null;const ps=st.players;
+  const rest=ps.map((_,i)=>i).filter(i=>i!==st.winner).sort((x,y)=>st.lv[y]-st.lv[x]);
+  const rows=[{player:ps[st.winner],rank:1,wins:smDone(st.lv[st.winner])}];let prev=null;
+  rest.forEach((i,k)=>{const r=prev&&st.lv[i]===prev.lv?prev.rank:k+2;rows.push({player:ps[i],rank:r,wins:smDone(st.lv[i])});prev={lv:st.lv[i],rank:r};});
+  return {key:'sm|'+m.id,game:`Super Marino — ${ps.length===2?ps.join(' v '):ps.join(', ')}`,rows};}
+function smPlayerLines(o){const lines=['Each player starts on Level 1.','Win the rally and meet the level: go up one.','Win without meeting it: no level, keep serving.','Opponent’s error: go up one anyway.','Winner stays on; loser off, next player on.'];
   if(o.strict)lines.push('Own error: drop back one level.');
+  if((o.levels||[]).some(id=>SM_CONSTRAINTS[id]&&SM_CONSTRAINTS[id].receive)||o.fresh)lines.push('On a serve-return level: receive; the opponent serves.');
+  if((o.levels||[]).some(id=>/^tc:/.test(id))||o.fresh)lines.push('Technical level: keep it all rally; opponent calls breaches.');
   lines.push(o.timed?'Highest level when time is up wins.':'First to finish Level 11 wins.');lines.push('Tie: first to 3 play-off.');
   return lines.map((l,i)=>`${i+1}. ${l}`).join('\n');}
 function smCard(o){const levels=o.levels.map((id,i)=>`Level ${i+1}: ${smLabel(id,o.pair)}`).join(' · ');
   return {id:'super-marino',gameId:'super-marino',title:'Super Marino',category:'Super Marino',format:'1 v 1 · levels',duration:o.timed?o.minutes:15,rld:5,
-    task:`Each player climbs the same ladder of 11 levels, one constraint per level, from easy to hard. To go up a level, win the rally and meet the current level’s constraint. A rally won without meeting it scores nothing, but the winner serves. If a rally ends on a player’s own error, the opponent goes up a level anyway${o.strict?', and the player who made the error drops back one level':''}. ${o.timed?`Highest level after ${o.minutes} minutes wins.`:'The first player to complete Level 11 wins.'} A tie is settled by a first-to-3 play-off. Ladder: ${levels}.`,
+    task:`Each player climbs the same ladder of 11 levels, one constraint per level, from easy to hard. To go up a level, win the rally and meet the current level’s constraint. A rally won without meeting it scores nothing, but the winner serves. With 2–5 players on a court, the winner stays on and serves, and the loser steps off while the next player steps on. If a rally ends on a player’s own error, the opponent goes up a level anyway${o.strict?', and the player who made the error drops back one level':''}. ${o.timed?`Highest level after ${o.minutes} minutes wins.`:'The first player to complete Level 11 wins.'} A tie for first is settled by a first-to-3 play-off, winner stays on. ${o.fresh?`A fresh random ladder, from easy to hard, is drawn for every game${o.focus&&o.focus.length?' (focus: '+SM_FOCUS.filter(([f])=>o.focus.includes(f)).map(([,l])=>l).join(', ')+')':''}. Example ladder: ${levels}.`:`Ladder: ${levels}.`}`,
     scoring:`Level met: up one. Won, not met: no change. Opponent’s error: up one${o.strict?'; the player who made the error drops one':''}. ${o.timed?'Timed: highest level wins.':'First to complete Level 11.'} Tie: first to 3.`,
     player:smPlayerLines(o),
     rationale:'Every point asks a different question, so players keep solving new problems as the pressure builds. Because the constraint belongs to the rally winner, the opponent can play to deny it, which is good squash; throwing a rally only helps the opponent.',
@@ -11326,7 +11398,13 @@ const SM_CSS=`.smLadder{display:grid;gap:6px;margin:8px 0}
 .smPlayer .smTaps button.smWon{background:#13202c;border:1px solid #2c3c4e;color:#dde7ef}
 .smPlayer .smTaps button.smErr{background:#2c2413;border:1px solid #c9a14a;color:#f1e2bf}
 .smGrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.smClock{font-variant-numeric:tabular-nums;font-weight:800;color:#cfe0ee}`;
+.smClock{font-variant-numeric:tabular-nums;font-weight:800;color:#cfe0ee}
+.smHc{margin-top:4px;color:#f1e2bf;font-weight:700;font-size:.9rem}
+.smGrade{color:#8fa6ba;font-size:.8rem;margin-left:8px}
+.smQueue{margin:8px 0 0;color:#cfe0ee;font-weight:700;text-align:center}
+.smTable{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;color:#b9c8d6;justify-content:center}
+.smTable span.on{color:#f0c36b}
+.smTable b{color:#f0c36b}`;
 /* v1010 (coach, 1 Jan 13:25 "Need ability to score on players phones. This is a game designed to run on multiple courts where players can keep score on each court on their phones"): same pattern as the Matchplay Scorer — the coach sends a court link; the phone reads the game from __smcfg{n}, scores it, writes it to __sm{n}; the coach's device polls every 4 s and records the result on the Performance Ladder. */
 function smCfgRoom(base,n){return `${base}__smcfg${n}`;}
 function smScoreRoom(base,n){return `${base}__sm${n}`;}
@@ -11337,27 +11415,32 @@ function SuperMarinoBoard({m,onEvent,onUndo,readOnly,title}){
   const [,tick]=useState(0);
   useEffect(()=>{if(!m||!m.timed)return;const id=setInterval(()=>tick(x=>x+1),1000);return ()=>clearInterval(id);},[m&&m.timed]);
   if(!m)return null;
-  const st=smState(m);const ev=e=>{if(!readOnly&&onEvent)onEvent(e);};
-  const side=s=>{const lvl=st.lv[s];const id=m.levels[Math.min(SM_TOP,lvl)-1];const o=s==='a'?'b':'a';
-    return <div className="smPlayer"><div className="mpName">{m[s]}{st.server===s&&!st.winner&&<span className="mpServe">SERVE</span>}</div>
-      <div className="smLv">{st.winner===s?'★':'L'+Math.min(SM_TOP,lvl)}</div>
-      {!st.winner&&!st.playoff&&<div className="smNeed">{smKid(id,m.pair)}</div>}
-      {!readOnly&&!st.winner&&(st.playoff?<div className="smTaps"><button type="button" className="smMet" onClick={()=>ev({p:s,k:'po'})}>{m[s]} won the play-off rally ({st.playoff[s]})</button></div>
+  const st=smState(m);const ps=st.players;const ev=e=>{if(!readOnly&&onEvent)onEvent(e);};
+  const L=i=>'L'+Math.min(SM_TOP,st.lv[i]);
+  const side=(i,o)=>{const id=m.levels[Math.min(SM_TOP,st.lv[i])-1];
+    return <div className="smPlayer" key={i}><div className="mpName">{ps[i]}{st.server===i&&st.winner==null&&<span className="mpServe">SERVE</span>}</div>
+      <div className="smLv">{st.winner===i?'★':L(i)}</div>
+      {m.hc&&m.hc[ps[i]]&&<div className="smHc">{smHcLine(m.hc[ps[i]])}</div>}
+      {st.winner==null&&!st.playoff&&<div className="smNeed">{smKid(id,m.pair)}</div>}
+      {!readOnly&&st.winner==null&&(st.playoff?<div className="smTaps"><button type="button" className="smMet" onClick={()=>ev({p:i,k:'po'})}>{ps[i]} won the play-off rally ({st.playoff.wins[i]||0})</button></div>
         :!st.timeUp&&<div className="smTaps">
-          <button type="button" className="smMet" onClick={()=>ev({p:s,k:'met'})}>✓ Won, level met</button>
-          <button type="button" className="smWon" onClick={()=>ev({p:s,k:'won'})}>Won, not met</button>
-          <button type="button" className="smErr" onClick={()=>ev({p:s,k:'err'})}>Won on {m[o]}’s error</button>
+          <button type="button" className="smMet" onClick={()=>ev({p:i,k:'met'})}>✓ Won, level met</button>
+          <button type="button" className="smWon" onClick={()=>ev({p:i,k:'won'})}>Won, not met</button>
+          <button type="button" className="smErr" onClick={()=>ev({p:i,k:'err'})}>Won on {ps[o]}’s error</button>
         </div>)}
-      {readOnly&&st.playoff&&!st.winner&&<div className="smNeed">Play-off: {st.playoff[s]}</div>}
+      {readOnly&&st.playoff&&st.winner==null&&<div className="smNeed">Play-off: {st.playoff.wins[i]||0}</div>}
     </div>;};
+  const table=ps.map((name,i)=>({name,i,lv:st.lv[i]})).sort((x,y)=>y.lv-x.lv);
   return <div>
     {title&&<h3 style={{margin:'0 0 6px'}}>{title}{m.timed&&<span className="smClock"> · {smClock(m)}</span>}</h3>}
     {!title&&m.timed&&<p className="smClock" style={{margin:'0 0 6px'}}>⏱ {smClock(m)}</p>}
-    <div className="smGrid2">{side('a')}{side('b')}</div>
-    {st.playoff&&!st.winner&&<div className="mpBall">Level {Math.min(SM_TOP,st.lv.a)} each: first to 3 play-off</div>}
-    {st.winner&&<div className="mpWin">🏆 {m[st.winner]} wins Super Marino{st.playoff?` (play-off ${Math.max(st.playoff.a,st.playoff.b)}–${Math.min(st.playoff.a,st.playoff.b)})`:''}.</div>}
+    {st.winner==null&&<div className="smGrid2">{side(st.on[0],st.on[1])}{side(st.on[1],st.on[0])}</div>}
+    {st.winner==null&&st.queue.length>0&&<p className="smQueue">Next on: {st.queue.map(i=>`${ps[i]} (${L(i)})`).join(' · ')}</p>}
+    {st.playoff&&st.winner==null&&<div className="mpBall">Play-off for first: {st.playoff.players.map(i=>ps[i]).join(', ')}. First to 3 rally wins; winner stays on.</div>}
+    {st.winner!=null&&<div className="mpWin">🏆 {ps[st.winner]} wins Super Marino{st.playoff?' (play-off)':''}.</div>}
+    {ps.length>2&&<div className="smTable">{table.map((r,k)=><span key={r.i} className={st.winner===r.i?'on':''}>{k+1}. {r.name} <b>{st.winner===r.i?'★':'L'+Math.min(SM_TOP,r.lv)}</b></span>)}</div>}
     {!readOnly&&<div className="mpRow"><button type="button" className="mpSmall" disabled={!m.events.length} onClick={onUndo}>↶ Undo</button>
-      {m.timed&&!st.winner&&!st.timeUp&&<button type="button" className="mpSmall" onClick={()=>ev({k:'time'})}>⏱ Time up</button>}</div>}
+      {m.timed&&st.winner==null&&!st.timeUp&&<button type="button" className="mpSmall" onClick={()=>ev({k:'time'})}>⏱ Time up</button>}</div>}
   </div>;
 }
 function SuperMarinoCourtScorer({court,host}){
@@ -11380,9 +11463,13 @@ function SuperMarinoCourtScorer({court,host}){
   </div>;
 }
 function SuperMarino({onAdd}){
+  /* v1014: the coach's own technical constraints list */
+  useMemo(()=>{try{smTechSync(loadTechConstraints());}catch{}},[]);
   const attV=useAttendanceVersion();const presents=useMemo(()=>cbPresentNames(),[attV]);
   const saved=useMemo(()=>{try{return JSON.parse(localStorage.getItem(SM_KEY))||{};}catch{return {};}},[]);
   const [ladderKey,setLadderKey]=useState(saved.ladderKey||'standard');
+  const [focus,setFocus]=useState(Array.isArray(saved.focus)?saved.focus:[]);
+  const [fresh,setFresh]=useState(!!saved.fresh);
   const [levels,setLevels]=useState(saved.levels||SM_LADDERS.standard.levels);
   const [pair,setPair]=useState(SM_PAIRS.includes(saved.pair)?saved.pair:SM_PAIR_DEFAULT);
   const [strict,setStrict]=useState(!!saved.strict);
@@ -11394,19 +11481,25 @@ function SuperMarino({onAdd}){
   const [phones,setPhones]=useState(saved.phones||{});const [remote,setRemote]=useState({});const [msg,setMsg]=useState('');
   const [picking,setPicking]=useState(null);const [editing,setEditing]=useState(null);const [added,setAdded]=useState('');
   const base=getPersistentLiveRoomId();
-  useEffect(()=>{try{localStorage.setItem(SM_KEY,JSON.stringify({ladderKey,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones}));}catch{}},[ladderKey,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones]);
+  useEffect(()=>{try{localStorage.setItem(SM_KEY,JSON.stringify({ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones}));}catch{}},[ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones]);
   useEffect(()=>{Object.values(matches).forEach(m=>{const r=m&&smLadderResult(m);if(r)ladderRecordResult(r);});},[matches]);
   useEffect(()=>{const ids=Object.keys(phones).filter(n=>phones[n]);if(!ids.length)return;let stop=false;
     const poll=async()=>{for(const n of ids){let row=null;try{row=await readLivePlayerRoom(smScoreRoom(base,n));}catch{}if(stop)return;const p=row&&row.payload;
       if(p&&p.type==='supermarino'&&p.game&&p.game.id===phones[n]){setRemote(r=>({...r,[n]:p.game}));if(p.ladderResult)ladderRecordResult(p.ladderResult);}}};
     poll();const id=setInterval(poll,4000);return ()=>{stop=true;clearInterval(id);};},[JSON.stringify(phones),base]);
-  function sendToPhone(n){const su=setup[n]||{};if(!su.a||!su.b||su.a===su.b)return;const m=smNew({a:su.a,b:su.b,...opts});
+  const listOf=n=>{const su=setup[n]||{};return Array.isArray(su.list)?su.list:[su.a,su.b].filter(Boolean);};
+  const togglePlayer=(n,x)=>setSetup(s=>{const cur=listOf(n);const next=cur.includes(x)?cur.filter(y=>y!==x):cur.length>=5?cur:[...cur,x];return {...s,[n]:{list:next}};});
+  function sendToPhone(n){const list=listOf(n);if(list.length<2)return;const m=smNew({players:list,...gameOpts(list)});
     cbClipWrite(buildSmScoreLink(n,base));writeLivePlayerRoom(smCfgRoom(base,n),'supermarinocfg',{type:'supermarinocfg',court:n,game:m});
     setPhones(p=>({...p,[n]:m.id}));setMatches(ms=>{const x={...ms};delete x[n];return x;});setRemote(r=>{const x={...r};delete x[n];return x;});
     setMsg(`Court ${n} scoring link ready. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
   function clearCourt(n){setMatches(ms=>{const x={...ms};delete x[n];return x;});setPhones(p=>({...p,[n]:null}));setRemote(r=>{const x={...r};delete x[n];return x;});}
   const names=presents.length?presents:['Player 1','Player 2','Player 3','Player 4'];
   const opts={levels,pair,strict,timed,minutes};
+  /* a game's options: a fresh random ladder per game when chosen, and today's DB / tin handicaps for its players */
+  const gameOpts=list=>({...opts,levels:fresh?smRandomLadder(focus):levels,hc:smHandicaps(list)});
+  const newRandom=()=>{setLevels(smRandomLadder(focus));setLadderKey('random');setEditing(null);};
+  const toggleFocus=f=>setFocus(x=>x.includes(f)?x.filter(y=>y!==f):[...x,f]);
   const chooseLadder=k=>{setLadderKey(k);setLevels(SM_LADDERS[k].levels);setEditing(null);};
   const setLevel=(i,id)=>{setLevels(l=>{const n=[...l];n[i]=id;return n;});setLadderKey('custom');setEditing(null);};
   const courts=Array.from({length:courtCount},(_,i)=>i+1);
@@ -11414,23 +11507,32 @@ function SuperMarino({onAdd}){
   const step=(label,v,set,lo,hi,fmt)=><span style={{display:'inline-flex',alignItems:'center',gap:8,marginRight:14}}>{label} <button type="button" className="mpSmall" onClick={()=>set(Math.max(lo,v-1))}>−</button><b>{fmt?fmt(v):v}</b><button type="button" className="mpSmall" onClick={()=>set(Math.min(hi,v+1))}>+</button></span>;
   return <div className="mpWrap smWrap"><style>{MP_CSS+SM_CSS}</style>
     <div className="libraryStageIntro"><h2>Super Marino</h2>
-      <p>Every player climbs the same ladder of 11 levels, one constraint per level, from easy to hard. To go up, win the rally <strong>and</strong> meet the level. First to complete Level 11 wins, or the highest level when the time is up. Players call their own level and the opponent confirms.</p></div>
+      <p>Every player climbs the same ladder of 11 levels, one constraint per level, from easy to hard. To go up, win the rally <strong>and</strong> meet the level. First to complete Level 11 wins, or the highest level when the time is up. With 2–5 players on a court, the winner stays on and serves; the loser steps off and the next player steps on. Players call their own level and the opponent confirms.</p>
+      <p>Each level is a technical or tactical point the app already teaches, so the game draws them together into one summary game. Every rally is seen from two sides: keeping to your own level, and watching that the opponent keeps to theirs.</p></div>
     <div className="gameCard">
       <div className="categoryTag">Super Marino · RLD 5</div>
       <h3 style={{margin:'4px 0 8px'}}>The ladder</h3>
-      <div className="mpChips">{Object.entries(SM_LADDERS).map(([k,v])=><button type="button" key={k} className={ladderKey===k?'mpChip on':'mpChip'} onClick={()=>chooseLadder(k)}>{v.label}</button>)}{ladderKey==='custom'&&<span className="mpChip on">Custom</span>}</div>
+      <div className="mpChips">{Object.entries(SM_LADDERS).map(([k,v])=><button type="button" key={k} className={ladderKey===k?'mpChip on':'mpChip'} onClick={()=>chooseLadder(k)}>{v.label}</button>)}<button type="button" className={ladderKey==='random'?'mpChip on':'mpChip'} onClick={newRandom}>🎲 New random ladder</button>{ladderKey==='custom'&&<span className="mpChip on">Custom</span>}</div>
+      <div className="mutedText" style={{fontWeight:800,margin:'10px 0 4px'}}>Learning focus for random ladders{focus.length?'':' (all areas)'}</div>
+      <div className="mpChips">{SM_FOCUS.map(([f,l])=><button type="button" key={f} aria-pressed={focus.includes(f)} className={focus.includes(f)?'mpChip on':'mpChip'} onClick={()=>toggleFocus(f)}>{l}</button>)}</div>
+      <div className="mpChips"><button type="button" className={!fresh?'mpChip on':'mpChip'} onClick={()=>setFresh(false)}>Same ladder every game</button><button type="button" className={fresh?'mpChip on':'mpChip'} onClick={()=>setFresh(true)}>🎲 Fresh random ladder every game</button></div>
+      {fresh&&<p className="mutedText" style={{margin:'4px 0 0'}}>Each new court game draws its own ladder from the focus above, still from easy to hard. The ladder below is an example.</p>}
       <div className="smLadder">{levels.map((id,i)=><React.Fragment key={i}>
-        <button type="button" className="smLevel" aria-expanded={editing===i} onClick={()=>setEditing(editing===i?null:i)}><b>Level {i+1}</b><span>{smLabel(id,pair)}</span><span className="smEdit">{editing===i?'Close':'Change'}</span></button>
-        {editing===i&&<div className="mpChips">{Object.keys(SM_CONSTRAINTS).map(c=><button type="button" key={c} className={c===id?'mpChip on':'mpChip'} onClick={()=>setLevel(i,c)}>{smLabel(c,pair)}</button>)}</div>}
+        <button type="button" className="smLevel" aria-expanded={editing===i} onClick={()=>setEditing(editing===i?null:i)}><b>Level {i+1}</b><span>{smLabel(id,pair)}<span className="smGrade">grade {(SM_CONSTRAINTS[id]||{}).grade||'–'}</span></span><span className="smEdit">{editing===i?'Close':'Change'}</span></button>
+        {editing===i&&<div className="mpChips">{Object.keys(SM_CONSTRAINTS).sort((x,y)=>SM_CONSTRAINTS[x].grade-SM_CONSTRAINTS[y].grade).map(c=><button type="button" key={c} className={c===id?'mpChip on':'mpChip'} onClick={()=>setLevel(i,c)}>{smLabel(c,pair)} · {SM_CONSTRAINTS[c].grade}</button>)}</div>}
       </React.Fragment>)}</div>
       {levels.some(id=>/cbPair|pairVolley/.test(id))&&<><div className="mutedText" style={{fontWeight:800,margin:'8px 0 4px'}}>Checkerboard pair</div><div className="mpChips">{SM_PAIRS.map(p=><button type="button" key={p} className={pair===p?'mpChip on':'mpChip'} onClick={()=>setPair(p)}>{p}</button>)}</div></>}
+      <div className="mutedText" style={{fontWeight:800,margin:'10px 0 4px'}}>Handicaps</div>
+      <p className="mutedText" style={{margin:'0 0 6px'}}>The app’s shared DB and tin height handicaps. Each player’s handicap is taken when a court game starts and shows on the board and the court phone.</p>
+      <UniversalDBHandicapPanel/>
+      <UniversalTinHeightPanel/>
       <div className="mutedText" style={{fontWeight:800,margin:'10px 0 4px'}}>Errors</div>
       <div className="mpChips"><button type="button" className={!strict?'mpChip on':'mpChip'} onClick={()=>setStrict(false)}>Opponent goes up a level</button><button type="button" className={strict?'mpChip on':'mpChip'} onClick={()=>setStrict(true)}>Stricter: and the player who erred drops one</button></div>
       <div className="mutedText" style={{fontWeight:800,margin:'10px 0 4px'}}>Finish</div>
       <div className="mpChips"><button type="button" className={!timed?'mpChip on':'mpChip'} onClick={()=>setTimed(false)}>First to complete Level 11</button><button type="button" className={timed?'mpChip on':'mpChip'} onClick={()=>setTimed(true)}>Timed</button>{timed&&step('',minutes,setMinutes,1,30,v=>v+' min')}</div>
       <details style={{marginTop:10}}><summary style={{cursor:'pointer',fontWeight:700,color:'#cfe0ee'}}>What each level means</summary><ul>{levels.map((id,i)=><li key={i}><strong>Level {i+1}:</strong> {smDef(id,pair)}</li>)}</ul>{levels.some(id=>/cbPair|pairVolley/.test(id))&&<p className="mutedText">{cbKidExample(pair)}</p>}</details>
       <p className="mutedText" style={{margin:'10px 0 0'}}>Throwing a rally only helps the opponent. Playing to deny the opponent’s level, such as keeping the ball deep so no boast is on, is good squash and part of the game.</p>
-      <div className="buttonRow" style={{marginTop:10}}>{onAdd&&<button type="button" className="secondaryBtn" onClick={()=>{onAdd({...smCard(opts),id:Date.now()+Math.random()});setAdded('Super Marino');}}>Add To Session</button>}{added&&<span className="mutedText">✓ Added: {added}</span>}</div>
+      <div className="buttonRow" style={{marginTop:10}}>{onAdd&&<button type="button" className="secondaryBtn" onClick={()=>{onAdd({...smCard({...opts,fresh,focus}),id:Date.now()+Math.random()});setAdded('Super Marino');}}>Add To Session</button>}{added&&<span className="mutedText">✓ Added: {added}</span>}</div>
     </div>
     <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div><AttendanceQuickAdd/>{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
     {courts.map(n=>{const m=matches[n];const su=setup[n]||{};const rm=phones[n]?remote[n]:null;
@@ -11441,7 +11543,7 @@ function SuperMarino({onAdd}){
         </div>;}
       if(phones[n])return <div key={n} className="gameCard">
         <h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
-        <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{su.a} v {su.b}</b></p>
+        <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{listOf(n).join(', ')}</b></p>
         {rm?<SuperMarinoBoard m={rm} readOnly/>:<p className="mutedText">Waiting for the first rally from the phone…</p>}
         {rm&&smState(rm).winner&&<p className="mutedText">Result received and saved to the Performance Ladder.</p>}
         <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildSmScoreLink(n,base));setMsg(`Court ${n} scoring link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy scoring link again</button>
@@ -11449,12 +11551,13 @@ function SuperMarino({onAdd}){
           <button type="button" className="mpSmall" onClick={()=>clearCourt(n)}>{rm&&smState(rm).winner?'✓ New game':'Stop using the phone'}</button></div>
       </div>;
       return <div key={n} className="gameCard"><h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
-        <div className="mpRow">{['a','b'].map(s=><button type="button" key={s} className={'mpChip '+s} onClick={()=>setPicking(picking&&picking.n===n&&picking.side===s?null:{n,side:s})}>{su[s]||(s==='a'?'Choose player 1':'Choose player 2')}</button>)}</div>
-        {picking&&picking.n===n&&<div className="mpChips">{names.filter(x=>x!==su[picking.side==='a'?'b':'a']).map(x=><button type="button" key={x} className={su[picking.side]===x?'mpChip on':'mpChip'} onClick={()=>{setSetup(s=>({...s,[n]:{...(s[n]||{}),[picking.side]:x}}));setPicking(null);}}>{x}</button>)}</div>}
-        <div className="mpRow"><button type="button" className="primaryBtn" disabled={!su.a||!su.b} onClick={()=>{setMatches(ms=>({...ms,[n]:smNew({a:su.a,b:su.b,...opts})}));setPhones(p=>({...p,[n]:null}));}}>▶ Score on this device</button>
-          <button type="button" className="secondaryBtn" disabled={!su.a||!su.b} onClick={()=>sendToPhone(n)}>📋 Copy scoring link</button>
-          <SendLinkButton what="scoring link" title={`Super Marino — Court ${n} scoring link`} disabled={!su.a||!su.b} onSend={()=>sendToPhone(n)}/></div>
-        {(!su.a||!su.b)&&<p className="mutedText" style={{margin:'6px 0 0'}}>Choose both players to score or send the link.</p>}
+        {(()=>{const list=listOf(n);const ready=list.length>=2;return <>
+        <div className="mutedText" style={{fontWeight:800,margin:'0 0 4px'}}>Players on this court (2–5), in rotation order{list.length?`: ${list.join(', ')}`:''}</div>
+        <div className="mpChips">{names.map(x=><button type="button" key={x} className={list.includes(x)?'mpChip on':'mpChip'} aria-pressed={list.includes(x)} onClick={()=>togglePlayer(n,x)}>{list.includes(x)?(list.indexOf(x)+1)+'. ':''}{x}</button>)}</div>
+        <div className="mpRow"><button type="button" className="primaryBtn" disabled={!ready} onClick={()=>{setMatches(ms=>({...ms,[n]:smNew({players:list,...gameOpts(list)})}));setPhones(p=>({...p,[n]:null}));}}>▶ Score on this device</button>
+          <button type="button" className="secondaryBtn" disabled={!ready} onClick={()=>sendToPhone(n)}>📋 Copy scoring link</button>
+          <SendLinkButton what="scoring link" title={`Super Marino — Court ${n} scoring link`} disabled={!ready} onSend={()=>sendToPhone(n)}/></div>
+        {!ready&&<p className="mutedText" style={{margin:'6px 0 0'}}>Choose 2 to 5 players to score or send the link.</p>}</>;})()}
       </div>;})}
   </div>;
 }
@@ -20001,12 +20104,13 @@ function seriesCcgCard(id){
 }
 function seriesLibCard(id){const g=standardGames().find(x=>x.id===id);return g?{...g}:null;}
 const TAKE_IT_EARLY=[
-  {title:'Length Game (No Back Wall)',rule:'Every ball must be played before it reaches the back wall. If it bounces and then reaches the back wall, the player who let it through loses the rally.',home:'Classic Constraint Games',cls:'classicconstraint',card:()=>seriesCcgCard('CCG50')},
+  {title:'Length Game (No Back Wall)',rule:'No ball may bounce and then reach the back wall. If it does, the player who let it through loses the rally. A shot into the back wall on the full, before bouncing, is fine.',home:'Classic Constraint Games',cls:'classicconstraint',card:()=>seriesCcgCard('CCG50')},
   {title:'No Back Wall · Play On',rule:'Same rule, but play goes on: a ball that bounces and then reaches the back wall gives +1 to the player who hit it.',home:'Corridor Games',cls:'corridorgames',card:()=>seriesLibCard('corridor-nbw')},
   {title:'Take The Serve Early',rule:'A serve heading for a back corner must be volleyed. Left to bounce there: server +1, play on.',home:'Common Game Errors',cls:'errors',card:()=>seriesCgeCard('cge-serve',{score:0})},
   {title:'Intercept On',rule:'A ball you could take early, let go to the back, loses the rally.',home:'Common Game Errors',cls:'errors',card:()=>seriesCgeCard('cge-volley',{score:0})},
   {title:'Volley Everything',rule:'+1 for every volley, except the return of serve. The line on the front wall comes down step by step, from above the service line to the full wall.',home:'Common Game Errors',cls:'errors',card:()=>seriesCgeCard('cge-volleyall',{veLine:1,veStage:1})},
-  {title:'No Back Wall · Corridor Intercept',rule:'No Back Wall · Play On and the corridor volley bonus together.',home:'Corridor Games',cls:'corridorgames',card:()=>seriesLibCard('corridor-nbwci')}
+  {title:'No Back Wall · Corridor Intercept',rule:'No Back Wall · Play On and the corridor volley bonus together.',home:'Corridor Games',cls:'corridorgames',card:()=>seriesLibCard('corridor-nbwci')},
+  {title:'No Back Wall · No Late Volleys',rule:'The No Back Wall rule, and no volley behind a vertical tape line halfway between the back wall and the back of the service box. Stops late volleys from deep positions. Progression credit: John Abrahamse.',home:'Tactical constraints (No Late Volleys, for any game)',card:noLateVolleysCard}
 ];
 const TAKE_IT_EARLY_RELATED=[
   {title:'1 Player Length Game (No Back Wall)',rule:'The same no back wall rule for one player only — the other plays freely.',home:'Classic Constraint Games',cls:'classicconstraint',card:()=>seriesCcgCard('CCG12')},
@@ -20014,6 +20118,9 @@ const TAKE_IT_EARLY_RELATED=[
   {title:'ATL / BTL — Volley Bonus',rule:'Every volley earns a bonus, inside the ATL / BTL builder.',home:'ATL / BTL (step 2, Volley add-ons)',cls:'atl',card:null}
 ];
 /* v925 (coach, 25 Nov): adapting to conditions, after the Athletic Skills Model's adaptive training on varied surfaces. Balls first (coach: "new or old ball and different balls and bounces"), Squash 57 included. */
+function noLateVolleysCard(){return {id:'no-late-volleys-'+Date.now().toString(36),title:'No Back Wall · No Late Volleys',category:'Take It Early',format:'Constrained game · tape on the side walls',duration:8,rld:4,
+  task:'1. Tape line: halfway between back wall and back of service box.\n2. No volley behind the tape: a volley there loses the rally.\n3. No ball may bounce, then reach the back wall.\n4. Back wall on the full, before the bounce, is fine.\n5. The waiting player calls it. With two players, the player not hitting calls it.',
+  rationale:'A progression from No Back Wall (credit: John Abrahamse). It stops late volleys from deep positions that are not functional: the player must decide early, either volley in front of the tape or let the ball bounce and play it before the back wall. Moving the tape towards the service box bans more late volleys.',coach:'Set up: a strip of tape on each side wall at the halfway mark. Watch the player who drifts back and volleys off the back foot from behind the tape: the fix is earlier movement from the T, or letting the ball bounce.',playerFocus:'Volley in front of the tape, or let it bounce.',scoring:'Win the rally = 1.',layers:[]};}
 function differentConditionsCard(){return {id:'different-conditions-'+Date.now().toString(36),title:'Different Conditions',category:'Light Constraints',format:'Normal game, changing conditions',duration:12,rld:5,
   task:'Play a normal game. The ball or the court changes every game, so you have to adjust your length and pace to how the ball comes off the wall. The waiting player calls. With two players, the player not hitting calls.',
   scoring:'Win the rally = +1.',
@@ -20168,7 +20275,7 @@ const RTC_DECK=(()=>{
   add('atl',2,'area','Above the service line only.');add('btl',3,'area','Below the service line only.');
   add('lo',3,'area','Length only: every shot must bounce first behind the short line.');add('so',3,'area','Short only: every shot must bounce first in front of the short line.');
   add('al',3,'area','Alleys only: every shot must stay in your half of the court, side to side.');
-  add('nbk',2,'move','You can\u2019t hit it back to where it came from.');add('nbw',2,'move','No back wall: play every ball before it reaches the back wall.');
+  add('nbk',2,'move','You can\u2019t hit it back to where it came from.');add('nbw',2,'move','No back wall: never let the ball bounce, then reach the back wall.');
 
   /* v929: more cards from the Off The Wall Squash CIC (2018) constraint games in Classic Constraint Games. */
   add('xvo',2,'shot','You can only crosscourt on the volley.');add('xlob',2,'shot','Every crosscourt must be a lob.');
@@ -20748,7 +20855,7 @@ const GAME_LIBRARY=[
   {id:'dropboastlob',label:'Drop & Lob',category:'Drop & Lob',groups:['technique','fault'],
     render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><DropBoastLobFamily onAdd={addAndGo}/>},
   {id:'takeitearly',label:'Take It Early',category:'Take It Early',groups:['fault'],
-    render:({addStay,setActiveClassId})=><SeriesPage ccq="takeitearly" title="Take It Early" numbered={true} intro="Six games that teach players to take the ball before it gets past them, simplest first. Start with no back wall — one rule, no markings — and move on when most rallies flow." items={TAKE_IT_EARLY} related={TAKE_IT_EARLY_RELATED} onAdd={addStay} openFamily={setActiveClassId}/>},
+    render:({addStay,setActiveClassId})=><SeriesPage ccq="takeitearly" title="Take It Early" numbered={true} intro="Seven games that teach players to take the ball before it gets past them, simplest first. Start with no back wall — one rule, no markings — and move on when most rallies flow." items={TAKE_IT_EARLY} related={TAKE_IT_EARLY_RELATED} onAdd={addStay} openFamily={setActiveClassId}/>},
   {id:'lightconstraints',label:'Light Constraints',category:'Light Constraints',groups:['pressure','fault'],
     render:({addStay,setActiveClassId})=><SeriesPage title="Light Constraints" numbered={false} intro="For flowing pre-tournament training. Full court, normal rallies and one simple rule: the rule scores a bonus and play goes on, so nobody loses a rally to it. Little or no tape, and close to a real match." items={LIGHT_CONSTRAINTS} onAdd={addStay} openFamily={setActiveClassId}/>},
   {id:'errors',label:'Common Game Errors',category:'Common Game Errors',groups:['tools','fault'],
