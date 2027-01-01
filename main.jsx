@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1016 No Late Volleys';
+const APP_VERSION='v1017 New Game Button';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -11534,12 +11534,12 @@ function SuperMarino({onAdd}){
       <p className="mutedText" style={{margin:'10px 0 0'}}>Throwing a rally only helps the opponent. Playing to deny the opponent’s level, such as keeping the ball deep so no boast is on, is good squash and part of the game.</p>
       <div className="buttonRow" style={{marginTop:10}}>{onAdd&&<button type="button" className="secondaryBtn" onClick={()=>{onAdd({...smCard({...opts,fresh,focus}),id:Date.now()+Math.random()});setAdded('Super Marino');}}>Add To Session</button>}{added&&<span className="mutedText">✓ Added: {added}</span>}</div>
     </div>
-    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div><AttendanceQuickAdd/>{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
+    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><ol className="mutedText" style={{margin:'0 0 8px',paddingLeft:20}}><li>Set the number of courts.</li><li>On each court, tap 2–5 players in rotation order (add missing players with Quick Add).</li><li>Score on this device, or copy or send the court’s scoring link.</li><li>To start again or change players, tap ⟲ New game / change players on that court.</li></ol><div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div><AttendanceQuickAdd/>{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
     {courts.map(n=>{const m=matches[n];const su=setup[n]||{};const rm=phones[n]?remote[n]:null;
       if(m){const st=smState(m);
         return <div key={n} className="gameCard"><SuperMarinoBoard m={m} title={`Court ${n}`} onEvent={e=>upd(n,x=>smEvent(x,e))} onUndo={()=>upd(n,smUndo)}/>
           {st.winner&&<p className="mutedText">Saved to the Performance Ladder.</p>}
-          <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{if(!st.winner&&!window.confirm('End this game without a result?'))return;clearCourt(n);}}>{st.winner?'✓ New game':'End game'}</button></div>
+          <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{if(!st.winner&&!window.confirm('End this game without a result, and start a new one?'))return;clearCourt(n);}}>{st.winner?'✓ New game / change players':'⟲ New game / change players'}</button></div>
         </div>;}
       if(phones[n])return <div key={n} className="gameCard">
         <h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
@@ -11548,7 +11548,7 @@ function SuperMarino({onAdd}){
         {rm&&smState(rm).winner&&<p className="mutedText">Result received and saved to the Performance Ladder.</p>}
         <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildSmScoreLink(n,base));setMsg(`Court ${n} scoring link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy scoring link again</button>
           <SendLinkButton what="scoring link" title={`Super Marino — Court ${n} scoring link`} onSend={()=>cbClipWrite(buildSmScoreLink(n,base))}/>
-          <button type="button" className="mpSmall" onClick={()=>clearCourt(n)}>{rm&&smState(rm).winner?'✓ New game':'Stop using the phone'}</button></div>
+          <button type="button" className="mpSmall" onClick={()=>{if(rm&&!smState(rm).winner&&!window.confirm('End the game on the phone without a result, and start a new one?'))return;clearCourt(n);}}>{rm&&smState(rm).winner?'✓ New game / change players':'⟲ New game / change players'}</button></div>
       </div>;
       return <div key={n} className="gameCard"><h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
         {(()=>{const list=listOf(n);const ready=list.length>=2;return <>
