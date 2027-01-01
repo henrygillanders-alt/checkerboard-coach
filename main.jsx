@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1018 Muscle Memory';
+const APP_VERSION='v1019 One Player Selector';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -11476,25 +11476,26 @@ function SuperMarino({onAdd}){
   const [timed,setTimed]=useState(!!saved.timed);
   const [minutes,setMinutes]=useState(saved.minutes||10);
   const [courtCount,setCourtCount]=useState(saved.courtCount||1);
-  const [setup,setSetup]=useState(saved.setup||{});
+  /* v1019 (coach, 1 Jan 17:02): the app's one player selector (P35): players from attendance or Quick Add, put on courts with ManualCourtPicker */
+  const [assign,setAssign]=useState(saved.assign&&typeof saved.assign==='object'?saved.assign:{});
   const [matches,setMatches]=useState(saved.matches||{});
   const [phones,setPhones]=useState(saved.phones||{});const [remote,setRemote]=useState({});const [msg,setMsg]=useState('');
   const [picking,setPicking]=useState(null);const [editing,setEditing]=useState(null);const [added,setAdded]=useState('');
   const base=getPersistentLiveRoomId();
-  useEffect(()=>{try{localStorage.setItem(SM_KEY,JSON.stringify({ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones}));}catch{}},[ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones]);
+  useEffect(()=>{try{localStorage.setItem(SM_KEY,JSON.stringify({ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,assign,matches,phones}));}catch{}},[ladderKey,focus,fresh,levels,pair,strict,timed,minutes,courtCount,assign,matches,phones]);
   useEffect(()=>{Object.values(matches).forEach(m=>{const r=m&&smLadderResult(m);if(r)ladderRecordResult(r);});},[matches]);
   useEffect(()=>{const ids=Object.keys(phones).filter(n=>phones[n]);if(!ids.length)return;let stop=false;
     const poll=async()=>{for(const n of ids){let row=null;try{row=await readLivePlayerRoom(smScoreRoom(base,n));}catch{}if(stop)return;const p=row&&row.payload;
       if(p&&p.type==='supermarino'&&p.game&&p.game.id===phones[n]){setRemote(r=>({...r,[n]:p.game}));if(p.ladderResult)ladderRecordResult(p.ladderResult);}}};
     poll();const id=setInterval(poll,4000);return ()=>{stop=true;clearInterval(id);};},[JSON.stringify(phones),base]);
-  const listOf=n=>{const su=setup[n]||{};return Array.isArray(su.list)?su.list:[su.a,su.b].filter(Boolean);};
-  const togglePlayer=(n,x)=>setSetup(s=>{const cur=listOf(n);const next=cur.includes(x)?cur.filter(y=>y!==x):cur.length>=5?cur:[...cur,x];return {...s,[n]:{list:next}};});
+  /* rotation order = the order players were put on the court */
+  const listOf=n=>Object.keys(assign).filter(x=>assign[x]===n-1&&presents.includes(x));
   function sendToPhone(n){const list=listOf(n);if(list.length<2)return;const m=smNew({players:list,...gameOpts(list)});
     cbClipWrite(buildSmScoreLink(n,base));writeLivePlayerRoom(smCfgRoom(base,n),'supermarinocfg',{type:'supermarinocfg',court:n,game:m});
     setPhones(p=>({...p,[n]:m.id}));setMatches(ms=>{const x={...ms};delete x[n];return x;});setRemote(r=>{const x={...r};delete x[n];return x;});
     setMsg(`Court ${n} scoring link ready. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
   function clearCourt(n){setMatches(ms=>{const x={...ms};delete x[n];return x;});setPhones(p=>({...p,[n]:null}));setRemote(r=>{const x={...r};delete x[n];return x;});}
-  const names=presents.length?presents:['Player 1','Player 2','Player 3','Player 4'];
+  const names=presents;
   const opts={levels,pair,strict,timed,minutes};
   /* a game's options: a fresh random ladder per game when chosen, and today's DB / tin handicaps for its players */
   const gameOpts=list=>({...opts,levels:fresh?smRandomLadder(focus):levels,hc:smHandicaps(list)});
@@ -11534,8 +11535,11 @@ function SuperMarino({onAdd}){
       <p className="mutedText" style={{margin:'10px 0 0'}}>Throwing a rally only helps the opponent. Playing to deny the opponent’s level, such as keeping the ball deep so no boast is on, is good squash and part of the game.</p>
       <div className="buttonRow" style={{marginTop:10}}>{onAdd&&<button type="button" className="secondaryBtn" onClick={()=>{onAdd({...smCard({...opts,fresh,focus}),id:Date.now()+Math.random()});setAdded('Super Marino');}}>Add To Session</button>}{added&&<span className="mutedText">✓ Added: {added}</span>}</div>
     </div>
-    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><ol className="mutedText" style={{margin:'0 0 8px',paddingLeft:20}}><li>Set the number of courts.</li><li>On each court, tap 2–5 players in rotation order (add missing players with Quick Add).</li><li>Score on this device, or copy or send the court’s scoring link.</li><li>To start again or change players, tap ⟲ New game / change players on that court.</li></ol><div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div><AttendanceQuickAdd/>{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
-    {courts.map(n=>{const m=matches[n];const su=setup[n]||{};const rm=phones[n]?remote[n]:null;
+    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><ol className="mutedText" style={{margin:'0 0 8px',paddingLeft:20}}><li>Set the number of courts.</li><li>Put 2–5 players on each court: tap Playing, or C1, C2… beside each name. Add missing players with Quick Add. The order you put them on is the rotation order.</li><li>Score on this device, or copy or send the court’s scoring link.</li><li>To start again or change players, tap ⟲ New game / change players on that court.</li></ol><div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div>
+      {names.length?<ManualCourtPicker names={names} courtCount={courtCount} assign={assign} onAssign={(x,ci)=>setAssign(a=>{const y={...a};delete y[x];if(ci!=null)y[x]=ci;return y;})}/>:<p className="mutedText">No players present yet. Mark players present in Players, or add them with Quick Add.</p>}
+      <AttendanceQuickAdd/>
+      {names.length>0&&<div className="mpRow"><button type="button" className="secondaryBtn" onClick={()=>setAssign(a=>{const na={...a};names.forEach((x,i)=>{if(na[x]==null)na[x]=i%courtCount;});return na;})}>Share everyone across the courts</button></div>}{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
+    {courts.map(n=>{const m=matches[n];const rm=phones[n]?remote[n]:null;
       if(m){const st=smState(m);
         return <div key={n} className="gameCard"><SuperMarinoBoard m={m} title={`Court ${n}`} onEvent={e=>upd(n,x=>smEvent(x,e))} onUndo={()=>upd(n,smUndo)}/>
           {st.winner&&<p className="mutedText">Saved to the Performance Ladder.</p>}
@@ -11543,7 +11547,7 @@ function SuperMarino({onAdd}){
         </div>;}
       if(phones[n])return <div key={n} className="gameCard">
         <h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
-        <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{listOf(n).join(', ')}</b></p>
+        <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{(rm?smPlayersOf(rm):listOf(n)).join(', ')}</b></p>
         {rm?<SuperMarinoBoard m={rm} readOnly/>:<p className="mutedText">Waiting for the first rally from the phone…</p>}
         {rm&&smState(rm).winner&&<p className="mutedText">Result received and saved to the Performance Ladder.</p>}
         <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildSmScoreLink(n,base));setMsg(`Court ${n} scoring link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy scoring link again</button>
@@ -11551,13 +11555,12 @@ function SuperMarino({onAdd}){
           <button type="button" className="mpSmall" onClick={()=>{if(rm&&!smState(rm).winner&&!window.confirm('End the game on the phone without a result, and start a new one?'))return;clearCourt(n);}}>{rm&&smState(rm).winner?'✓ New game / change players':'⟲ New game / change players'}</button></div>
       </div>;
       return <div key={n} className="gameCard"><h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
-        {(()=>{const list=listOf(n);const ready=list.length>=2;return <>
-        <div className="mutedText" style={{fontWeight:800,margin:'0 0 4px'}}>Players on this court (2–5), in rotation order{list.length?`: ${list.join(', ')}`:''}</div>
-        <div className="mpChips">{names.map(x=><button type="button" key={x} className={list.includes(x)?'mpChip on':'mpChip'} aria-pressed={list.includes(x)} onClick={()=>togglePlayer(n,x)}>{list.includes(x)?(list.indexOf(x)+1)+'. ':''}{x}</button>)}</div>
+        {(()=>{const list=listOf(n);const ready=list.length>=2&&list.length<=5;return <>
+        <p style={{margin:'0 0 6px'}}>{list.length?<>Rotation order: <b>{list.map((x,i)=>(i+1)+'. '+x).join('  ')}</b></>:<span className="mutedText">No players on this court yet.</span>}</p>
         <div className="mpRow"><button type="button" className="primaryBtn" disabled={!ready} onClick={()=>{setMatches(ms=>({...ms,[n]:smNew({players:list,...gameOpts(list)})}));setPhones(p=>({...p,[n]:null}));}}>▶ Score on this device</button>
           <button type="button" className="secondaryBtn" disabled={!ready} onClick={()=>sendToPhone(n)}>📋 Copy scoring link</button>
           <SendLinkButton what="scoring link" title={`Super Marino — Court ${n} scoring link`} disabled={!ready} onSend={()=>sendToPhone(n)}/></div>
-        {!ready&&<p className="mutedText" style={{margin:'6px 0 0'}}>Choose 2 to 5 players to score or send the link.</p>}</>;})()}
+        {!ready&&<p className="mutedText" style={{margin:'6px 0 0'}}>{list.length>5?'Super Marino takes up to 5 players on a court. Move someone to another court.':'Put 2 to 5 players on this court to score or send the link.'}</p>}</>;})()}
       </div>;})}
   </div>;
 }
