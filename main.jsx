@@ -238,7 +238,7 @@ async function pullSharedNames(){
   return row?.payload||null;
 }
 
-const APP_VERSION='v1004 Double Tick';
+const APP_VERSION='v1010 Marino Phones';
 
 const MATCH_ANALYSIS_APP_URL='https://matchanalysis-coach.netlify.app';
 
@@ -11246,6 +11246,217 @@ function MatchplayScorer(){
   </div>;
 }
 
+/* v1007 Super Marino (coach, 1 Jan 2027 09:57–12:51): "A little bit like the Super Mario game where you have to satisfy a constraint to score. The constraints are all different for each point as you progress and the same for every player… progressively harder as you go to 11 or a timed finish." → "anti gaming device so a player can’t intentionally block a player from satisfying the constraint by throwing the point" → "grade the levels from easy to hard… A basic win is good to get players off the blocks. Default error then point to opponent with an option to make it stricter". Name is the coach's own play on the original (no Nintendo imagery or lettering anywhere). */
+const SM_KEY='cbSuperMarinoV1007';
+/* v1008 (coach, 1 Jan 13:20 "You mean 6-3 - 7-2 or 5-4 - 8-1"): a Checkerboard pair is TWO codes in a row by the same player.
+   v1009 (coach, 1 Jan 13:23 "We need universality… all checkerboard follows same style format"): pairs come from the shared CB_PAIR_BANK, are shown to players as cbKidCode does ("[6-3] then [7-2]") with the shared code example (cbKidExample); finish names and definitions are the shared ones (COMPLETION_CONSTRAINTS / pdFinishLine); zone names from MAIN_ZONE_DESC. */
+const SM_PAIRS=CB_PAIR_BANK;const SM_PAIR_DEFAULT='[6-3] + [7-2]';
+function smCodes(p){return String(p||'').match(/\[\d-\d\]/g)||['[6-3]','[7-2]'];}
+const SM_CONSTRAINTS={
+  any:{label:'Any rally win',kid:()=>'Win the rally.',def:'Any rally win. Gets players off the blocks.'},
+  rally4:{label:'Rally of 4 shots or more',kid:()=>'Win a rally of 4 shots or more.',def:'Win a rally that lasted at least 4 shots, the serve included.'},
+  volleyIn:{label:'Volley in the rally',kid:()=>'Play a volley, then win the rally.',def:'The player plays at least one volley during the rally, then wins it.'},
+  boastIn:{label:'Working Boast in the rally',kid:()=>'Play a working boast, then win the rally.',def:'The player plays at least one Working Boast (a boast that genuinely escapes trouble and forces the opponent to move), then wins the rally.'},
+  frontFinish:{label:'Front-court finish',kid:()=>'Win with a first bounce in front of the short line.',def:'Finish rule: the winning shot’s first bounce is in front of the short line.'},
+  straightFinish:{label:'Straight finish',kid:()=>'Win the rally with a straight shot.',def:'Finish rule: the winning shot is played straight, down the same side.'},
+  zone1Finish:{label:'Floor zone 1 finish',kid:()=>'Win with a first bounce in floor zone 1.',def:()=>`Finish rule: the winning shot’s first bounce is in floor zone 1 (${MAIN_ZONE_DESC[1].toLowerCase()}).`},
+  cleanWinner:{label:'Clean winner',kid:()=>'Win with a shot the opponent can’t touch.',def:()=>pdFinishLine('clean winner')},
+  volleyFinish:{label:'Volley finish',kid:()=>'Win the rally with a volley.',def:()=>pdFinishLine('volley finish')},
+  volleyFront:{label:'Volley finish in front of short line',kid:()=>'Win with a volley in front of the short line.',def:()=>pdFinishLine('volley finish in front of short line')},
+  cleanVolley:{label:'Clean volley winner',kid:()=>'Win with a volley the opponent can’t touch.',def:'Finish rule: the winning shot must be a volley and a clean winner. The opponent gets no racket on the ball.'},
+  boastFinish:{label:'Attacking boast finish',kid:()=>'Win the rally with a boast.',def:'Finish rule: the winning shot must be an attacking boast.'},
+  oppSide:{label:'Opposite side finish',kid:()=>'Win with a shot away from the opponent’s side.',def:()=>pdFinishLine('opposite side finish')},
+  nickFinish:{label:'Nick or near-nick finish',kid:()=>'Win with a kill hitting side wall before floor.',def:'Finish rule: the winning shot is a kill that finds the nick, or hits the side wall before the floor.'},
+  cbPairIn:{label:'Checkerboard pair in the rally',kid:p=>`Play ${cbKidCode(p)}, and win the rally.`,def:p=>`Checkerboard pair ${p}: the player plays ${smCodes(p)[0]} and then ${smCodes(p)[1]} as two shots in a row during the rally, then wins it.`},
+  cbPairFinish:{label:'Checkerboard pair finish',kid:p=>`Play ${smCodes(p)[0]}, then win the rally with ${smCodes(p)[1]}.`,def:p=>`Checkerboard pair ${p}: the player plays ${smCodes(p)[0]}, and the next shot, ${smCodes(p)[1]}, wins the rally.`},
+  pairVolley:{label:'Checkerboard pair, then volley finish',kid:p=>`Play ${cbKidCode(p)}, then win with a volley.`,def:p=>`Checkerboard pair ${p} played as two shots in a row during the rally, then the rally won with a volley.`}
+};
+const SM_LADDERS={
+  standard:{label:'Standard',levels:['any','volleyIn','boastIn','zone1Finish','cleanWinner','volleyFinish','boastFinish','cbPairIn','oppSide','cbPairFinish','pairVolley']},
+  junior:{label:'Junior',levels:['any','rally4','boastIn','volleyIn','frontFinish','straightFinish','cleanWinner','volleyFinish','boastFinish','zone1Finish','cleanVolley']}
+};
+const SM_TOP=11;
+function smLabel(id,pair){const c=SM_CONSTRAINTS[id];return c?c.label+(/cbPair|pairVolley/.test(id)?' '+pair:''):id;}
+function smKid(id,pair){const c=SM_CONSTRAINTS[id];return c?c.kid(pair):'Win the rally.';}
+function smDef(id,pair){const c=SM_CONSTRAINTS[id];if(!c)return '';return typeof c.def==='function'?c.def(pair):c.def;}
+function smNew({a,b,levels,pair,strict,timed,minutes}){return {id:'sm'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),a,b,levels:(levels||SM_LADDERS.standard.levels).slice(0,SM_TOP),pair:pair||SM_PAIR_DEFAULT,strict:!!strict,timed:!!timed,minutes:Math.max(1,Math.min(30,Number(minutes)||10)),startedAt:null,events:[]};}
+/* events: {p:'a'|'b',k:'met'} rally won and level met · {p,k:'won'} won, not met · {p,k:'err'} won on the opponent's error · {k:'time'} time up · {p,k:'po'} play-off rally */
+function smState(m){
+  const lv={a:1,b:1};let server='a',winner=null,playoff=null,timeUp=false;
+  for(const e of (m&&m.events)||[]){
+    if(winner)break;
+    if(e.k==='time'){timeUp=true;if(lv.a!==lv.b)winner=lv.a>lv.b?'a':'b';else playoff={a:0,b:0};continue;}
+    if(e.k==='po'){if(!playoff)continue;playoff={...playoff,[e.p]:playoff[e.p]+1};server=e.p;if(playoff[e.p]>=3)winner=e.p;continue;}
+    const o=e.p==='a'?'b':'a';server=e.p;
+    if(e.k==='met'||e.k==='err')lv[e.p]+=1;
+    if(e.k==='err'&&m.strict)lv[o]=Math.max(1,lv[o]-1);
+    if(lv[e.p]>SM_TOP)winner=e.p;
+  }
+  return {lv,server,winner,playoff,timeUp};
+}
+function smEvent(m,ev){const next={...m,events:[...m.events,ev]};if(!next.startedAt&&ev.k!=='time')next.startedAt=Date.now();return next;}
+function smUndo(m){return {...m,events:m.events.slice(0,-1)};}
+function smDone(lv){return Math.min(SM_TOP,lv-1);}
+function smLadderResult(m){const st=smState(m);if(!st.winner)return null;const o=st.winner==='a'?'b':'a';
+  return {key:'sm|'+m.id,game:`Super Marino — ${m.a} v ${m.b}`,rows:[{player:m[st.winner],rank:1,wins:smDone(st.lv[st.winner])},{player:m[o],rank:2,wins:smDone(st.lv[o])}]};}
+function smPlayerLines(o){const lines=['Each player starts on Level 1.','Win the rally and meet the level: go up one.','Win without meeting it: no level, keep serving.','Opponent’s error: go up one anyway.'];
+  if(o.strict)lines.push('Own error: drop back one level.');
+  lines.push(o.timed?'Highest level when time is up wins.':'First to finish Level 11 wins.');lines.push('Tie: first to 3 play-off.');
+  return lines.map((l,i)=>`${i+1}. ${l}`).join('\n');}
+function smCard(o){const levels=o.levels.map((id,i)=>`Level ${i+1}: ${smLabel(id,o.pair)}`).join(' · ');
+  return {id:'super-marino',gameId:'super-marino',title:'Super Marino',category:'Super Marino',format:'1 v 1 · levels',duration:o.timed?o.minutes:15,rld:5,
+    task:`Each player climbs the same ladder of 11 levels, one constraint per level, from easy to hard. To go up a level, win the rally and meet the current level’s constraint. A rally won without meeting it scores nothing, but the winner serves. If a rally ends on a player’s own error, the opponent goes up a level anyway${o.strict?', and the player who made the error drops back one level':''}. ${o.timed?`Highest level after ${o.minutes} minutes wins.`:'The first player to complete Level 11 wins.'} A tie is settled by a first-to-3 play-off. Ladder: ${levels}.`,
+    scoring:`Level met: up one. Won, not met: no change. Opponent’s error: up one${o.strict?'; the player who made the error drops one':''}. ${o.timed?'Timed: highest level wins.':'First to complete Level 11.'} Tie: first to 3.`,
+    player:smPlayerLines(o),
+    rationale:'Every point asks a different question, so players keep solving new problems as the pressure builds. Because the constraint belongs to the rally winner, the opponent can play to deny it, which is good squash; throwing a rally only helps the opponent.',
+    coach:'Players call their own level and the opponent confirms. Watch the player stuck on a level: what is the opponent doing to deny it, and what would earn it? Change any level to suit the group.'};}
+const SM_CSS=`.smLadder{display:grid;gap:6px;margin:8px 0}
+.smLevel{all:unset;box-sizing:border-box;display:grid;grid-template-columns:70px 1fr auto;gap:8px;align-items:center;background:#0f1822;border:1px solid #2a3b4e;border-radius:10px;padding:8px 12px;color:#dde7ef;cursor:pointer}
+.smLevel b{color:#f0c36b}
+.smLevel .smEdit{color:#8fa6ba;font-size:.85rem}
+.smPlayer{background:#0f1822;border:1px solid #2a3b4e;border-radius:12px;padding:12px;text-align:center;color:#eaf4fb}
+.smWrap .mpWin{color:#eaf4fb}
+.smWrap .mpBall{text-align:center}
+.smPlayer .smLv{font-size:2.4rem;font-weight:900;color:#f0c36b;line-height:1}
+.smPlayer .smNeed{margin-top:6px;color:#eaf4fb;font-weight:700}
+.smPlayer .smTaps{display:grid;gap:6px;margin-top:10px}
+.smPlayer .smTaps button{all:unset;box-sizing:border-box;cursor:pointer;border-radius:10px;padding:12px 8px;font-weight:800;text-align:center}
+.smPlayer .smTaps button.smMet{background:#1f5f3a;border:1px solid #4fb27a;color:#fff}
+.smPlayer .smTaps button.smWon{background:#13202c;border:1px solid #2c3c4e;color:#dde7ef}
+.smPlayer .smTaps button.smErr{background:#2c2413;border:1px solid #c9a14a;color:#f1e2bf}
+.smGrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.smClock{font-variant-numeric:tabular-nums;font-weight:800;color:#cfe0ee}`;
+/* v1010 (coach, 1 Jan 13:25 "Need ability to score on players phones. This is a game designed to run on multiple courts where players can keep score on each court on their phones"): same pattern as the Matchplay Scorer — the coach sends a court link; the phone reads the game from __smcfg{n}, scores it, writes it to __sm{n}; the coach's device polls every 4 s and records the result on the Performance Ladder. */
+function smCfgRoom(base,n){return `${base}__smcfg${n}`;}
+function smScoreRoom(base,n){return `${base}__sm${n}`;}
+function getSmScoreFromUrl(){try{const p=new URLSearchParams(window.location.search||'');const c=p.get('smScore');const h=p.get('host');if(c&&h)return {court:Number(c),host:h};}catch{}return null;}
+function buildSmScoreLink(n,base){const b=window.location.origin+window.location.pathname;return `${b}?smScore=${n}&host=${encodeURIComponent(base)}`;}
+function smClock(m){if(!m||!m.timed)return null;if(!m.startedAt)return `${m.minutes}:00`;const left=Math.max(0,m.minutes*60-Math.floor((Date.now()-m.startedAt)/1000));return `${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;}
+function SuperMarinoBoard({m,onEvent,onUndo,readOnly,title}){
+  const [,tick]=useState(0);
+  useEffect(()=>{if(!m||!m.timed)return;const id=setInterval(()=>tick(x=>x+1),1000);return ()=>clearInterval(id);},[m&&m.timed]);
+  if(!m)return null;
+  const st=smState(m);const ev=e=>{if(!readOnly&&onEvent)onEvent(e);};
+  const side=s=>{const lvl=st.lv[s];const id=m.levels[Math.min(SM_TOP,lvl)-1];const o=s==='a'?'b':'a';
+    return <div className="smPlayer"><div className="mpName">{m[s]}{st.server===s&&!st.winner&&<span className="mpServe">SERVE</span>}</div>
+      <div className="smLv">{st.winner===s?'★':'L'+Math.min(SM_TOP,lvl)}</div>
+      {!st.winner&&!st.playoff&&<div className="smNeed">{smKid(id,m.pair)}</div>}
+      {!readOnly&&!st.winner&&(st.playoff?<div className="smTaps"><button type="button" className="smMet" onClick={()=>ev({p:s,k:'po'})}>{m[s]} won the play-off rally ({st.playoff[s]})</button></div>
+        :!st.timeUp&&<div className="smTaps">
+          <button type="button" className="smMet" onClick={()=>ev({p:s,k:'met'})}>✓ Won, level met</button>
+          <button type="button" className="smWon" onClick={()=>ev({p:s,k:'won'})}>Won, not met</button>
+          <button type="button" className="smErr" onClick={()=>ev({p:s,k:'err'})}>Won on {m[o]}’s error</button>
+        </div>)}
+      {readOnly&&st.playoff&&!st.winner&&<div className="smNeed">Play-off: {st.playoff[s]}</div>}
+    </div>;};
+  return <div>
+    {title&&<h3 style={{margin:'0 0 6px'}}>{title}{m.timed&&<span className="smClock"> · {smClock(m)}</span>}</h3>}
+    {!title&&m.timed&&<p className="smClock" style={{margin:'0 0 6px'}}>⏱ {smClock(m)}</p>}
+    <div className="smGrid2">{side('a')}{side('b')}</div>
+    {st.playoff&&!st.winner&&<div className="mpBall">Level {Math.min(SM_TOP,st.lv.a)} each: first to 3 play-off</div>}
+    {st.winner&&<div className="mpWin">🏆 {m[st.winner]} wins Super Marino{st.playoff?` (play-off ${Math.max(st.playoff.a,st.playoff.b)}–${Math.min(st.playoff.a,st.playoff.b)})`:''}.</div>}
+    {!readOnly&&<div className="mpRow"><button type="button" className="mpSmall" disabled={!m.events.length} onClick={onUndo}>↶ Undo</button>
+      {m.timed&&!st.winner&&!st.timeUp&&<button type="button" className="mpSmall" onClick={()=>ev({k:'time'})}>⏱ Time up</button>}</div>}
+  </div>;
+}
+function SuperMarinoCourtScorer({court,host}){
+  useWakeLock();
+  const [m,setM]=useState(null);const [status,setStatus]=useState('Connecting…');
+  const LS='cbSmPhone_'+host+'_'+court;
+  useEffect(()=>{let stop=false;const read=async()=>{let row=null;try{row=await readLivePlayerRoom(smCfgRoom(host,court));}catch{}if(stop)return;
+      const p=row&&row.payload;if(!p||p.type!=='supermarinocfg'||!p.game){setStatus('Waiting for the coach to set up court '+court+'…');return;}
+      setStatus('');
+      setM(prev=>{if(prev&&prev.id===p.game.id)return prev;let mine=null;try{mine=JSON.parse(localStorage.getItem(LS));}catch{}return mine&&mine.id===p.game.id?mine:p.game;});};
+    read();const id=setInterval(read,4000);return ()=>{stop=true;clearInterval(id);};},[host,court]);
+  function save(next){setM(next);try{localStorage.setItem(LS,JSON.stringify(next));}catch{}
+    const st=smState(next);writeLivePlayerRoom(smScoreRoom(host,court),'supermarino',{type:'supermarino',court,game:next,winner:st.winner,ladderResult:smLadderResult(next),updatedAt:Date.now()});}
+  return <div className="playerDisplayPage mpWrap smWrap" style={{padding:'14px',overflowY:'auto',minHeight:'100dvh'}}><style>{MP_CSS+SM_CSS}</style>
+    <h1 style={{margin:'0 0 4px',fontSize:'1.4rem'}}>Super Marino · Court {court}</h1>
+    {status&&<p className="mutedText">{status}</p>}
+    {m&&<SuperMarinoBoard m={m} onEvent={e=>save(smEvent(m,e))} onUndo={()=>save(smUndo(m))}/>}
+    {m&&<p className="mutedText" style={{marginTop:10}}>Call the level before the rally; the opponent confirms.</p>}
+    {m&&smState(m).winner&&<p className="mutedText">Result sent to the coach.</p>}
+  </div>;
+}
+function SuperMarino({onAdd}){
+  const attV=useAttendanceVersion();const presents=useMemo(()=>cbPresentNames(),[attV]);
+  const saved=useMemo(()=>{try{return JSON.parse(localStorage.getItem(SM_KEY))||{};}catch{return {};}},[]);
+  const [ladderKey,setLadderKey]=useState(saved.ladderKey||'standard');
+  const [levels,setLevels]=useState(saved.levels||SM_LADDERS.standard.levels);
+  const [pair,setPair]=useState(SM_PAIRS.includes(saved.pair)?saved.pair:SM_PAIR_DEFAULT);
+  const [strict,setStrict]=useState(!!saved.strict);
+  const [timed,setTimed]=useState(!!saved.timed);
+  const [minutes,setMinutes]=useState(saved.minutes||10);
+  const [courtCount,setCourtCount]=useState(saved.courtCount||1);
+  const [setup,setSetup]=useState(saved.setup||{});
+  const [matches,setMatches]=useState(saved.matches||{});
+  const [phones,setPhones]=useState(saved.phones||{});const [remote,setRemote]=useState({});const [msg,setMsg]=useState('');
+  const [picking,setPicking]=useState(null);const [editing,setEditing]=useState(null);const [added,setAdded]=useState('');
+  const base=getPersistentLiveRoomId();
+  useEffect(()=>{try{localStorage.setItem(SM_KEY,JSON.stringify({ladderKey,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones}));}catch{}},[ladderKey,levels,pair,strict,timed,minutes,courtCount,setup,matches,phones]);
+  useEffect(()=>{Object.values(matches).forEach(m=>{const r=m&&smLadderResult(m);if(r)ladderRecordResult(r);});},[matches]);
+  useEffect(()=>{const ids=Object.keys(phones).filter(n=>phones[n]);if(!ids.length)return;let stop=false;
+    const poll=async()=>{for(const n of ids){let row=null;try{row=await readLivePlayerRoom(smScoreRoom(base,n));}catch{}if(stop)return;const p=row&&row.payload;
+      if(p&&p.type==='supermarino'&&p.game&&p.game.id===phones[n]){setRemote(r=>({...r,[n]:p.game}));if(p.ladderResult)ladderRecordResult(p.ladderResult);}}};
+    poll();const id=setInterval(poll,4000);return ()=>{stop=true;clearInterval(id);};},[JSON.stringify(phones),base]);
+  function sendToPhone(n){const su=setup[n]||{};if(!su.a||!su.b||su.a===su.b)return;const m=smNew({a:su.a,b:su.b,...opts});
+    cbClipWrite(buildSmScoreLink(n,base));writeLivePlayerRoom(smCfgRoom(base,n),'supermarinocfg',{type:'supermarinocfg',court:n,game:m});
+    setPhones(p=>({...p,[n]:m.id}));setMatches(ms=>{const x={...ms};delete x[n];return x;});setRemote(r=>{const x={...r};delete x[n];return x;});
+    setMsg(`Court ${n} link copied. Open it on the court phone.`);setTimeout(()=>setMsg(''),4000);}
+  function clearCourt(n){setMatches(ms=>{const x={...ms};delete x[n];return x;});setPhones(p=>({...p,[n]:null}));setRemote(r=>{const x={...r};delete x[n];return x;});}
+  const names=presents.length?presents:['Player 1','Player 2','Player 3','Player 4'];
+  const opts={levels,pair,strict,timed,minutes};
+  const chooseLadder=k=>{setLadderKey(k);setLevels(SM_LADDERS[k].levels);setEditing(null);};
+  const setLevel=(i,id)=>{setLevels(l=>{const n=[...l];n[i]=id;return n;});setLadderKey('custom');setEditing(null);};
+  const courts=Array.from({length:courtCount},(_,i)=>i+1);
+  const upd=(n,f)=>setMatches(ms=>({...ms,[n]:f(ms[n])}));
+  const step=(label,v,set,lo,hi,fmt)=><span style={{display:'inline-flex',alignItems:'center',gap:8,marginRight:14}}>{label} <button type="button" className="mpSmall" onClick={()=>set(Math.max(lo,v-1))}>−</button><b>{fmt?fmt(v):v}</b><button type="button" className="mpSmall" onClick={()=>set(Math.min(hi,v+1))}>+</button></span>;
+  return <div className="mpWrap smWrap"><style>{MP_CSS+SM_CSS}</style>
+    <div className="libraryStageIntro"><h2>Super Marino</h2>
+      <p>Every player climbs the same ladder of 11 levels, one constraint per level, from easy to hard. To go up, win the rally <strong>and</strong> meet the level. First to complete Level 11 wins, or the highest level when the time is up. Players call their own level and the opponent confirms.</p></div>
+    <div className="gameCard">
+      <div className="categoryTag">Super Marino · RLD 5</div>
+      <h3 style={{margin:'4px 0 8px'}}>The ladder</h3>
+      <div className="mpChips">{Object.entries(SM_LADDERS).map(([k,v])=><button type="button" key={k} className={ladderKey===k?'mpChip on':'mpChip'} onClick={()=>chooseLadder(k)}>{v.label}</button>)}{ladderKey==='custom'&&<span className="mpChip on">Custom</span>}</div>
+      <div className="smLadder">{levels.map((id,i)=><React.Fragment key={i}>
+        <button type="button" className="smLevel" aria-expanded={editing===i} onClick={()=>setEditing(editing===i?null:i)}><b>Level {i+1}</b><span>{smLabel(id,pair)}</span><span className="smEdit">{editing===i?'Close':'Change'}</span></button>
+        {editing===i&&<div className="mpChips">{Object.keys(SM_CONSTRAINTS).map(c=><button type="button" key={c} className={c===id?'mpChip on':'mpChip'} onClick={()=>setLevel(i,c)}>{smLabel(c,pair)}</button>)}</div>}
+      </React.Fragment>)}</div>
+      {levels.some(id=>/cbPair|pairVolley/.test(id))&&<><div className="mutedText" style={{fontWeight:800,margin:'8px 0 4px'}}>Checkerboard pair</div><div className="mpChips">{SM_PAIRS.map(p=><button type="button" key={p} className={pair===p?'mpChip on':'mpChip'} onClick={()=>setPair(p)}>{p}</button>)}</div></>}
+      <div className="mutedText" style={{fontWeight:800,margin:'10px 0 4px'}}>Errors</div>
+      <div className="mpChips"><button type="button" className={!strict?'mpChip on':'mpChip'} onClick={()=>setStrict(false)}>Opponent goes up a level</button><button type="button" className={strict?'mpChip on':'mpChip'} onClick={()=>setStrict(true)}>Stricter: and the player who erred drops one</button></div>
+      <div className="mutedText" style={{fontWeight:800,margin:'10px 0 4px'}}>Finish</div>
+      <div className="mpChips"><button type="button" className={!timed?'mpChip on':'mpChip'} onClick={()=>setTimed(false)}>First to complete Level 11</button><button type="button" className={timed?'mpChip on':'mpChip'} onClick={()=>setTimed(true)}>Timed</button>{timed&&step('',minutes,setMinutes,1,30,v=>v+' min')}</div>
+      <details style={{marginTop:10}}><summary style={{cursor:'pointer',fontWeight:700,color:'#cfe0ee'}}>What each level means</summary><ul>{levels.map((id,i)=><li key={i}><strong>Level {i+1}:</strong> {smDef(id,pair)}</li>)}</ul>{levels.some(id=>/cbPair|pairVolley/.test(id))&&<p className="mutedText">{cbKidExample(pair)}</p>}</details>
+      <p className="mutedText" style={{margin:'10px 0 0'}}>Throwing a rally only helps the opponent. Playing to deny the opponent’s level, such as keeping the ball deep so no boast is on, is good squash and part of the game.</p>
+      <div className="buttonRow" style={{marginTop:10}}>{onAdd&&<button type="button" className="secondaryBtn" onClick={()=>{onAdd({...smCard(opts),id:Date.now()+Math.random()});setAdded('Super Marino');}}>Add To Session</button>}{added&&<span className="mutedText">✓ Added: {added}</span>}</div>
+    </div>
+    <div className="gameCard"><h3 style={{margin:'0 0 6px'}}>Score it</h3><p className="mutedText" style={{margin:'0 0 6px'}}>Score each court here, or send a court link so the players score on a phone. Finished games go to the Performance Ladder.</p><div className="mpRow">{step('Courts',courtCount,setCourtCount,1,6)}</div><AttendanceQuickAdd/>{msg&&<p style={{color:'#8fbfa4',fontWeight:700}}>{msg}</p>}</div>
+    {courts.map(n=>{const m=matches[n];const su=setup[n]||{};const rm=phones[n]?remote[n]:null;
+      if(m){const st=smState(m);
+        return <div key={n} className="gameCard"><SuperMarinoBoard m={m} title={`Court ${n}`} onEvent={e=>upd(n,x=>smEvent(x,e))} onUndo={()=>upd(n,smUndo)}/>
+          {st.winner&&<p className="mutedText">Saved to the Performance Ladder.</p>}
+          <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{if(!st.winner&&!window.confirm('End this game without a result?'))return;clearCourt(n);}}>{st.winner?'✓ New game':'End game'}</button></div>
+        </div>;}
+      if(phones[n])return <div key={n} className="gameCard">
+        <h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
+        <p style={{margin:'0 0 6px'}}>📱 Scored on the court phone: <b>{su.a} v {su.b}</b></p>
+        {rm?<SuperMarinoBoard m={rm} readOnly/>:<p className="mutedText">Waiting for the first rally from the phone…</p>}
+        {rm&&smState(rm).winner&&<p className="mutedText">Result received and saved to the Performance Ladder.</p>}
+        <div className="mpRow"><button type="button" className="mpSmall" onClick={()=>{cbClipWrite(buildSmScoreLink(n,base));setMsg(`Court ${n} link copied again.`);setTimeout(()=>setMsg(''),3000);}}>Copy court link again</button>
+          <SendLinkButton what={`Court ${n} scorer`} title={`Super Marino Court ${n}`} compact onSend={()=>cbClipWrite(buildSmScoreLink(n,base))}/>
+          <button type="button" className="mpSmall" onClick={()=>clearCourt(n)}>{rm&&smState(rm).winner?'✓ New game':'Stop using the phone'}</button></div>
+      </div>;
+      return <div key={n} className="gameCard"><h3 style={{margin:'0 0 6px'}}>Court {n}</h3>
+        <div className="mpRow">{['a','b'].map(s=><button type="button" key={s} className={'mpChip '+s} onClick={()=>setPicking(picking&&picking.n===n&&picking.side===s?null:{n,side:s})}>{su[s]||(s==='a'?'Choose player 1':'Choose player 2')}</button>)}</div>
+        {picking&&picking.n===n&&<div className="mpChips">{names.filter(x=>x!==su[picking.side==='a'?'b':'a']).map(x=><button type="button" key={x} className={su[picking.side]===x?'mpChip on':'mpChip'} onClick={()=>{setSetup(s=>({...s,[n]:{...(s[n]||{}),[picking.side]:x}}));setPicking(null);}}>{x}</button>)}</div>}
+        <div className="mpRow"><button type="button" className="primaryBtn" disabled={!su.a||!su.b} onClick={()=>{setMatches(ms=>({...ms,[n]:smNew({a:su.a,b:su.b,...opts})}));setPhones(p=>({...p,[n]:null}));}}>▶ Score on this device</button>
+          <button type="button" className="secondaryBtn" disabled={!su.a||!su.b} onClick={()=>sendToPhone(n)}>📋 Copy court phone link</button>
+          <SendLinkButton what={`Court ${n} scorer`} title={`Super Marino Court ${n}`} compact onSend={()=>sendToPhone(n)}/></div>
+      </div>;})}
+  </div>;
+}
+
 /* v981 Shot Selection: teach the read (coach, 30 Dec 10:41–10:55). Coach: at camps "shot selection" is the most common request; the usual answer
    (practise two shots, or a game that allows only certain shots) stops there. No game made the selected shot depend on where the opponent is,
    where the player is, the quality of the last ball, or the need to buy time. "We need a piece similar to your introduction in coach education,
@@ -11496,10 +11707,9 @@ function ShotSelectionGuide({setScreen,setSession}){
         <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>{try{window.__ltadAnchor=RALLY_LENGTH_ANCHOR;}catch{}setScreen('ltad');}}>Make rallies long enough to learn from →</button></div>
       </section>
       <section className="ltadSec"><h2>Suggested games</h2>
-        <h3>Read &amp; Choose: quick versions</h3>
-        <p>Two games where the right shot changes rally by rally with the situation, with simple rules. Play them separately, or together. The full versions, with settings, are in the Game Library.</p>
-        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>open('shotselection')}>Read &amp; Choose: full versions in the Game Library →</button></div>
-        <ShotSelectionGames onAdd={setSession?add:null} compact/>
+        <h3>Read &amp; Choose</h3>
+        <p>Two games where the right shot changes rally by rally with the situation: Earn the Attack and Buy Time. Play them separately, or together.</p>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>open('shotselection')}>Where to try it: Read &amp; Choose in the Game Library →</button></div>
         <h3>More games that train the read</h3>
         {intents.map(it=><div key={it}>
           <p style={{margin:'12px 0 4px'}}><strong>{it}</strong></p>
@@ -11508,9 +11718,6 @@ function ShotSelectionGuide({setScreen,setSession}){
       </section>
       <section className="ltadSec" id={NICK_ANCHOR}><h2>Finding the nick: what the research says</h2>
         <NickResearch setScreen={setScreen} openLib={()=>open('findthenick')}/>
-        <h3>Find the Nick: quick versions</h3>
-        <p>Two more nick games with simple rules. The full versions of Nick or Near, Earn the Nick and Nick Strip, with settings, are in the Game Library.</p>
-        <ShotSelectionGames games={NICK_QUICK_GAMES} tag="Find the Nick · Quick version" onAdd={setSession?add:null} compact/>
       </section>
     </div>
     <p className="ltadSrc">Sources: Araújo, D., Davids, K., &amp; Hristovski, R. (2006). The ecological dynamics of decision making in sport. <em>Psychology of Sport and Exercise</em>, 7(6), 653–676. Pinder, R. A., Davids, K., Renshaw, I., &amp; Araújo, D. (2011). Representative learning design and functionality of research and practice in sport. <em>Journal of Sport &amp; Exercise Psychology</em>, 33(1), 146–155. Vučković, G., James, N., Hughes, M., Murray, S., Sporiš, G., &amp; Perš, J. (2013). The effect of court location and available time on the tactical shot selection of elite squash players. <em>Journal of Sports Science and Medicine</em>, 12, 66–73. Murray, S., James, N., Perš, J., Mandeljc, R., &amp; Vučković, G. (2018). Using a situation awareness approach to determine decision-making behaviour in squash. <em>Journal of Sports Sciences</em>, 36(12), 1415–1422. Abernethy, B. (1990). Expertise, visual search, and information pick-up in squash. <em>Perception</em>, 19(1), 63–77. {NICK_SOURCES}</p>
@@ -20499,6 +20706,8 @@ const GAME_LIBRARY=[
    render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><ShotSelectionLibrary key="shot-selection" onAdd={addAndGo} openGuide={()=>setScreen('shotSelection')} openNickLib={()=>setActiveClassId('findthenick')}/>},
   {id:'findthenick',label:'Find the Nick',category:'Find the Nick',groups:['perception','technique'],
    render:({setSession,setScreen,addAndGo,addStay,saveCard,setActiveClassId})=><FindTheNickLibrary key="find-the-nick" onAdd={addAndGo} openNick={()=>{try{window.__ssAnchor=NICK_ANCHOR;}catch{}setScreen('shotSelection');}} openReadChoose={()=>setActiveClassId('shotselection')}/>},
+  {id:'supermarino',label:'Super Marino',category:'Super Marino',groups:['pressure','formats'],
+   render:({addAndGo})=><SuperMarino key="super-marino" onAdd={addAndGo}/>},
   {id:'matchplayscorer',label:'Matchplay Scorer',category:'Matchplay',groups:['formats','tools'],
    render:()=><MatchplayScorer key="matchplay-scorer"/>},
   {id:'serverconstraint',label:'Server Constraint Games',category:'Server Constraint',groups:['technique','formats'],
@@ -26879,13 +27088,12 @@ function unopposedRallyCard(limit,db){
     playerFocus:'Read the ball. Choose the shot that keeps the rally going.',
     layers:['Decision Making','Movement']};
 }
-function SoloPracticeModule({setScreen,setSession}){
+function SoloPracticeModule({setScreen,setSession,toolOnly}){
   const[urLimit,setUrLimit]=React.useState(2);
   const[urDb,setUrDb]=React.useState(false);
   const[urAdded,setUrAdded]=React.useState('');
   const urCard=unopposedRallyCard(urLimit,urDb);
-  return <div className="page soloPracticePage">
-    <style>{`
+  const soloStyle=<style>{`
 .soloPracticePage .soloCompareCard{background:#0e1a28 !important;border:1px solid #26405a !important}
 .soloPracticePage .soloCompareCard strong{color:#eaf4fb !important}
 .soloPracticePage .soloCompareCard.warning{background:#15181f !important;border:1px solid #6d4b4f !important}
@@ -26942,7 +27150,29 @@ function SoloPracticeModule({setScreen,setSession}){
 .soloPracticePage .soloUrRules strong{display:block;color:#9cc4ec;font-size:0.85rem;text-transform:uppercase;letter-spacing:0.05em;margin-top:6px}
 .soloPracticePage .soloUrRules p{margin:4px 0 6px!important;font-size:1.08rem!important}
 @media (max-width:600px){.soloPracticePage p,.soloPracticePage li{font-size:1.05rem!important}.soloPracticePage .soloSection,.soloPracticePage .soloHero{padding:18px!important}}
-`}</style>
+`}</style>;
+  /* v1006: the session-card builder lives in Coach Tools (screen unopposedRally); Unopposed Practice in Coach Education is reading only. */
+  if(toolOnly)return <div className="page soloPracticePage">{soloStyle}
+    <div className="pageTop"><div><h1>Unopposed Rally</h1><p className="mutedText">Solo hitting and ghosting combined, for when nobody is available to play.</p></div><button className="secondaryBtn" onClick={()=>setScreen&&setScreen('coachTools')}>Coach Tools</button></div>
+    <section className="soloSection soloBetter">
+      <p>Start with a boast, move to the ball, and keep the rally going on your own. The player chooses every shot, with a limit on the same shot in a row. Why it works, and what it trains: Coach Education → Unopposed Practice.</p>
+      <div className="buttonRow"><button type="button" className="secondaryBtn" onClick={()=>setScreen&&setScreen('soloPractice')}>Read: Unopposed Practice →</button></div>
+      <div className="soloUrCard">
+        <div className="categoryTag">Session card</div>
+        <h3 style={{margin:'4px 0 10px'}}>Unopposed Rally</h3>
+        <div className="mutedText" style={{fontWeight:800,fontSize:'0.85rem',marginBottom:'4px'}}>Same shot in a row: limit</div>
+        <PointStepper value={urLimit} min={1} max={4} onChange={v=>{setUrLimit(v);setUrAdded('');}} fmt={v=>v===1?'Never twice':'Up to '+v}/>
+        <div className="mutedText" style={{fontWeight:800,fontSize:'0.85rem',margin:'12px 0 4px'}}>Double bounce</div>
+        <div className="soloUrToggle">{[[false,'Off'],[true,'On']].map(([v,l])=><button type="button" key={l} className={urDb===v?'on':''} aria-pressed={urDb===v} onClick={()=>{setUrDb(v);setUrAdded('');}}>{l}</button>)}</div>
+        <p className="mutedText" style={{margin:'4px 0 0',fontSize:'0.95rem'}}>On: easier, or for practising holding the shot and deception.</p>
+        <div className="soloUrRules"><strong>Players see</strong><p style={{whiteSpace:'pre-line'}}>{urCard.task}</p><strong>Score</strong><p style={{whiteSpace:'pre-line'}}>{urCard.scoring}</p></div>
+        <button type="button" className="primaryBtn" disabled={typeof setSession!=='function'} onClick={()=>{if(typeof setSession!=='function')return;const c=unopposedRallyCard(urLimit,urDb);setSession(prev=>appendToSessionState(prev,c));setUrAdded(c.title);}}>Add to Session</button>
+        {urAdded&&<p className="mutedText" style={{margin:'8px 0 0'}}>✓ Added to the session: {urAdded}</p>}
+      </div>
+    </section>
+  </div>;
+  return <div className="page soloPracticePage">
+    {soloStyle}
     <div className="pageTop"><div><h1>Unopposed Practice</h1><p className="mutedText">Exploration vs Installation · Confidence, attractors and adaptability</p></div><button className="secondaryBtn" onClick={()=>setScreen('home')}>Home</button></div>
 
     <div className="soloHero">
@@ -27083,18 +27313,7 @@ function SoloPracticeModule({setScreen,setSession}){
       <div className="soloReflectionBox"><strong>Make it easier or harder</strong><p>Easier: a bouncier ball, higher shots, more time between them. Harder: a less bouncy ball, lower and faster shots, or a target area for each length.</p><p><strong style={{display:'inline',fontSize:'inherit'}}>Double bounce:</strong> let the ball bounce twice to make it easier when needed, or to practise holding the shot and deception. The extra time lets the player show one shot and play another.</p></div>
       <div className="soloReflectionBox"><strong>Two counts</strong><p>Count the shots in each rally. As a second challenge, count the most shots in a row that are each different from the one before. The first count rewards keeping the rally going; the second rewards variety.</p></div>
       <div className="soloRldNote" style={{marginTop:'14px'}}><strong>RLD position:</strong> still unopposed, with no opponent to read or beat, so around RLD 2. But every movement answers a real ball, which ghosting can never offer.</div>
-      <div className="soloUrCard">
-        <div className="categoryTag">Session card</div>
-        <h3 style={{margin:'4px 0 10px'}}>Unopposed Rally</h3>
-        <div className="mutedText" style={{fontWeight:800,fontSize:'0.85rem',marginBottom:'4px'}}>Same shot in a row: limit</div>
-        <PointStepper value={urLimit} min={1} max={4} onChange={v=>{setUrLimit(v);setUrAdded('');}} fmt={v=>v===1?'Never twice':'Up to '+v}/>
-        <div className="mutedText" style={{fontWeight:800,fontSize:'0.85rem',margin:'12px 0 4px'}}>Double bounce</div>
-        <div className="soloUrToggle">{[[false,'Off'],[true,'On']].map(([v,l])=><button type="button" key={l} className={urDb===v?'on':''} aria-pressed={urDb===v} onClick={()=>{setUrDb(v);setUrAdded('');}}>{l}</button>)}</div>
-        <p className="mutedText" style={{margin:'4px 0 0',fontSize:'0.95rem'}}>On: easier, or for practising holding the shot and deception.</p>
-        <div className="soloUrRules"><strong>Players see</strong><p style={{whiteSpace:'pre-line'}}>{urCard.task}</p><strong>Score</strong><p style={{whiteSpace:'pre-line'}}>{urCard.scoring}</p></div>
-        <button type="button" className="primaryBtn" disabled={typeof setSession!=='function'} onClick={()=>{if(typeof setSession!=='function')return;const c=unopposedRallyCard(urLimit,urDb);setSession(prev=>appendToSessionState(prev,c));setUrAdded(c.title);}}>Add to Session</button>
-        {urAdded&&<p className="mutedText" style={{margin:'8px 0 0'}}>✓ Added to the session: {urAdded}</p>}
-      </div>
+      <div className="soloReflectionBox"><strong>Where to try it</strong><p>Coach Tools → Unopposed Rally: set the limit on the same shot in a row, choose double bounce on or off, and add it to a session.</p><button type="button" className="secondaryBtn" onClick={()=>setScreen&&setScreen('unopposedRally')}>Unopposed Rally →</button></div>
     </section>
   </div>;
 }
@@ -27905,13 +28124,11 @@ const COACH_ED_PAGES=[
   {screen:'whyCLA',title:'Why CLA?',sub:'Origins, principles and the science behind the constraints-led approach.'},
   {screen:'habits',title:'Habits',sub:'How habits form, and how to resolve or replace non-functional ones.'},
   {screen:'soloPractice',title:'Unopposed Practice',sub:'Solo hitting and ghosting: where they help, and where they don’t.'},
-  {screen:'perception',title:'Perception',sub:'Reading the game: what players see, and when.'},
-  {screen:'visionPerception',title:'Vision & Perception',sub:'Where the eyes go, and why it matters.'},
+  {screen:'perceptionGuide',title:'Perception: One Loop, Not Three Steps',sub:'Seeing, deciding and acting together; quiet eye; why perception can’t be trained apart from action.'},
   {screen:'learningToIntercept',title:'Learning to Intercept',sub:'Meeting the ball: timing and interception.'},
   {stage:'4. Designing the problem',sub:'Turning the theory into games: how match-like, what to read, where to aim.'},
   {screen:'rld',title:'RLD & Challenge Point',sub:'How match-like a game is, the 70% rule, and moving players towards competition.'},
   {screen:'shotSelection',title:'Shot Selection: Teach the Read',sub:'The most common camp request, and how to answer it: four questions, four intentions, and the games that train them.'},
-  {screen:'trafficLight',title:'Traffic Light Zones',sub:'Front-wall height bands and the purpose of each.'},
   {screen:'analogies',title:'Analogy Library',sub:'External-focus cues for each shot.'},
   {stage:'5. Apply, observe and reflect',sub:'Long-term development and planning the season around learning.'},
   {screen:'ltad',title:'The Athlete Pathway',sub:'Long-term development through a CLA lens.'},
@@ -27948,6 +28165,10 @@ const HUB_PAGES={
     {screen:'differential',title:'Differential Learning',sub:'Variation on purpose: change the task every repetition.'},
     {screen:'ghosting',title:'Ghosting',sub:'Movement without the ball: when it helps.'},
     {screen:'rallyBand',title:'Rally Band',sub:'Shots in the band, counted.'},
+    {screen:'trafficLight',title:'Traffic Light Zones',sub:'Front-wall height bands as constrained rallies, a game to 11 or timed solo practice.'},
+    {screen:'perception',title:'Perception',sub:'Games for reading the game: what players see, and when.'},
+    {screen:'visionPerception',title:'Vision & Perception',sub:'Activities for where the eyes go: opponent information, visual search, quiet eye, anticipation.'},
+    {screen:'unopposedRally',title:'Unopposed Rally',sub:'Solo hitting and ghosting combined, for when nobody is available to play.'},
     {screen:'pressure',title:'Physical Pressure',sub:'Loading the body inside the game.'},
     {screen:'shots',title:'Shots',sub:'Each shot: what it is for and how to read it.'},
     {screen:'coachSuggestions',title:'Suggestions',sub:'Ideas from players and coaches to improve games and activities.'}]}
@@ -28285,6 +28506,50 @@ function CoachSelfTest({setScreen}){
         {last&&!complete&&<p className="mutedText">Last result for {group}: {last.overall}%, {last.band} ({last.date}).</p>}
       </section>}
     </div>
+  </div>;
+}
+/* v1006 (coach, 31 Dec 23:30–23:36): "Nothing in coach education should go straight into games. Perception should explain perception / quiet eye / the intersection between perception, decision and action as an online feedback loop" → "Yes" + "Gibson said (I paraphrase) we perceive to move and we move to perceive". Reading only; one "Where to try it" link to the tools. */
+function PerceptionGuide({setScreen}){
+  const go=s=>setScreen&&setScreen(s);
+  return <div className="page ltadPage percPage">
+    <style>{LTAD_CSS}</style>
+    <div className="pageTop"><div><h1>Perception: One Loop, Not Three Steps</h1><p className="mutedText">How seeing, deciding and acting work together, and what that means for practice.</p></div><button className="secondaryBtn" onClick={()=>go('coachEducation')}>Coach Education</button></div>
+    <div className="ltadCol">
+      <section className="ltadSec"><h2>One loop, not three steps</h2>
+        <p>The traditional model is a sequence: see, decide, then move. In squash these happen together and continuously. Players move in order to see, and what they see shapes the movement while they’re still making it. Each step towards the ball changes what the ball and the opponent look like.</p>
+        <p className="ltadQ">Gibson’s point, in a line: we perceive in order to move, and we move in order to perceive.</p>
+        <p>This is online control. The movement is guided as it happens by what the player picks up during it, not planned first and then carried out (Gibson, 1979; Araújo et al., 2006).</p>
+      </section>
+      <section className="ltadSec"><h2>Deciding is part of seeing</h2>
+        <p>Players perceive affordances: opportunities for action, sized to their own reach, speed and skill. The same loose ball at the T offers one player a volley kill and another only a lob. The “decision” isn’t a separate step between seeing and acting. It’s what the player sees the ball as offering.</p>
+      </section>
+      <section className="ltadSec"><h2>What players pick up</h2>
+        <ul>
+          <li><strong>From the opponent:</strong> body, racket preparation and swing. Experts read these earlier (Abernethy, 1990).</li>
+          <li><strong>From the ball:</strong> its flight, and when it will arrive (Lee, 1976).</li>
+          <li><strong>From the court:</strong> the space, the opponent’s position, and the T.</li>
+        </ul>
+      </section>
+      <section className="ltadSec"><h2>Quiet eye</h2>
+        <p>Quiet eye is the final steady fixation or tracking gaze on one location or object, held for at least 100 milliseconds. It starts before the critical phase of a movement. Elite performers show an earlier and longer quiet eye than lower-skilled performers (Vickers, 1996, 2007; Lebeau et al., 2016).</p>
+        <p>Quiet eye can carry on through and beyond the final movement. That is what the app’s <strong>“Stay in the shot”</strong> asks for: a steady gaze on the contact point until the follow-through is complete, or a 1-second hold.</p>
+        <p className="ltadNote">One caution: most quiet eye research comes from aiming tasks, such as golf putting and basketball free throws. In a fast interceptive sport like squash the evidence is thinner, so treat quiet eye as a working rule rather than a proven one.</p>
+      </section>
+      <section className="ltadSec"><h2>Why perception can’t be trained apart from action</h2>
+        <p>When seeing and acting are separated, players use different information. Football goalkeepers watching penalties on video looked mostly at the kicker’s movements. When the same goalkeepers had to try to make real saves, they split their time between the kicker’s movements and the ball (Dicks, Button &amp; Davids, 2010).</p>
+        <p>For squash, a fed ball, a ball machine or a video shows players different information from a live opponent. Keep the opponent, so the information stays real (Pinder et al., 2011).</p>
+      </section>
+      <section className="ltadSec"><h2>What this means for coaching</h2>
+        <ul>
+          <li>When reading is the aim, use games with an opponent rather than feeds.</li>
+          <li>Direct attention through the task, not instruction. A coloured racket face can guide where to look; fade it once the looking is right.</li>
+          <li>Use an external focus: “Stay in the shot”, and targets.</li>
+          <li>Let the game score the read.</li>
+        </ul>
+        <div className="ltadLinks"><button type="button" className="secondaryBtn" onClick={()=>go('coachTools')}>Where to try it: Coach Tools → Perception and Vision &amp; Perception →</button></div>
+      </section>
+    </div>
+    <p className="ltadSrc">Sources: Abernethy, B. (1990). Expertise, visual search, and information pick-up in squash. <em>Perception</em>, 19(1), 63–77. Araújo, D., Davids, K., &amp; Hristovski, R. (2006). The ecological dynamics of decision making in sport. <em>Psychology of Sport and Exercise</em>, 7(6), 653–676. Dicks, M., Button, C., &amp; Davids, K. (2010). Examination of gaze behaviors under in situ and video simulation task constraints reveals differences in information pickup for perception and action. <em>Attention, Perception, &amp; Psychophysics</em>, 72(3), 706–720. Gibson, J. J. (1979). <em>The ecological approach to visual perception</em>. Houghton Mifflin. Lebeau, J.-C., et al. (2016). Quiet eye and performance in sport: A meta-analysis. <em>Journal of Sport &amp; Exercise Psychology</em>, 38(5), 441–457. Lee, D. N. (1976). A theory of visual control of braking based on information about time-to-collision. <em>Perception</em>, 5, 437–459. Pinder, R. A., Davids, K., Renshaw, I., &amp; Araújo, D. (2011). Representative learning design and functionality of research and practice in sport. <em>Journal of Sport &amp; Exercise Psychology</em>, 33, 146–155. Vickers, J. N. (1996). Visual control when aiming at a far target. <em>Journal of Experimental Psychology: Human Perception and Performance</em>, 22(2), 342–354. Vickers, J. N. (2007). <em>Perception, cognition, and decision training: The quiet eye in action</em>. Human Kinetics.</p>
   </div>;
 }
 /* v995 (coach, 31 Dec 14:43): "Should there not just be one point on the coach education list say ‘habits their formation and how resolve / replace nonfunctional habits’. This should click to a page with overview on habits with links to the relevant detail." One overview page; the detail stays where it is (Diagnostic & Intervention tabs, Tools → Habit by Rule, Modifier Engine panel 5). Wording drawn from the existing habit pages so there is one voice. */
@@ -28968,6 +29233,9 @@ const SEARCH_DESTINATIONS=[
   {label:'Find the Nick',sub:'Game Library \u00b7 nick games, full versions with settings',kw:'nick nick shot kill winner finish roll rolling nick strip earn the nick near targets',screen:'games',classId:'findthenick'},
   {label:'Finding the nick: what the research says',sub:'Coach education \u00b7 Shot Selection guide',kw:'nick research literature physics roll rolling kill winner tournament of champions find the nick',screen:'shotSelection',ssAnchor:'ss-nick'},
   {label:'Traditional or CLA: Which Coach Are You?',sub:'Coach education \u00b7 take the test',kw:'test quiz questionnaire self assessment self-reflection traditional cla which coach are you profile',screen:'coachTest'},
+  {label:'Super Marino',sub:'Game Library \u00b7 climb 11 levels, one constraint per level',kw:'super marino mario levels level up ladder constraint each point progressive harder climb',screen:'games',classId:'supermarino'},
+  {label:'Perception: one loop, not three steps',sub:'Coach education \u00b7 perception, decision and action; quiet eye',kw:'perception perceive action coupling online control loop decision affordance quiet eye gaze vickers gibson anticipation reading',screen:'perceptionGuide'},
+  {label:'Unopposed Rally',sub:'Coach tools \u00b7 solo hitting and ghosting combined',kw:'unopposed rally solo alone no opponent ghosting session card',screen:'unopposedRally'},
   {label:'Habits',sub:'Coach education \u00b7 how habits form, and how to resolve or replace them',kw:'habit habits habit forming formation non-functional resolve replace change add build overview',screen:'habits'},
   {label:'Habits: where they come from',sub:'Coach education \u00b7 habits and their origins',kw:'habit habits habit forming formation origins non-functional missing solution attractor feeding compensation',screen:'diagnosticIntervention',tab:'habits'},
   {label:'The science of habit formation',sub:'Coach education \u00b7 why habits settle and return under pressure',kw:'habit habits habit forming formation science pressure reversion attractor',screen:'diagnosticIntervention',tab:'science'},
@@ -29082,7 +29350,7 @@ function buildSearchIndex(){
   pushGames(typeof PATTERN_LAB_READY_GAMES!=='undefined'&&PATTERN_LAB_READY_GAMES,'Pattern Lab',{screen:'tacticalIntentions'});
   pushGames(typeof TP_GAMES!=='undefined'&&TP_GAMES,'Tactical Pressure',{screen:'games',classId:'tacticalpressure'});
   pushGames(typeof NICK_LIB_GAMES!=='undefined'&&NICK_LIB_GAMES,'Find the Nick',{screen:'games',classId:'findthenick'});
-  pushGames(typeof NICK_QUICK_GAMES!=='undefined'&&NICK_QUICK_GAMES,'Find the Nick \u00b7 Quick version',{screen:'shotSelection',ssAnchor:'ss-nick'});
+  pushGames(typeof NICK_QUICK_GAMES!=='undefined'&&NICK_QUICK_GAMES,'Find the Nick \u00b7 Quick version',{screen:'games',classId:'findthenick'});
   pushGames(typeof DISRUPTION_ROTATIONS!=='undefined'&&DISRUPTION_ROTATIONS,'Disruption Rotations',{screen:'games',classId:'rotations'});
   const libCat={};try{GAME_LIBRARY.forEach(e=>{if(!e.route)libCat[e.category]=e.id;});}catch{}
   try{(standardGames()||[]).forEach(g=>{if(g&&g.title)idx.push({label:g.title,sub:(g.category||'Game')+' · Library',kw:g.title+' '+(g.category||'')+' '+(g.task||''),screen:'games',...(libCat[g.category]?{classId:libCat[g.category]}:{})});});}catch{}
@@ -33546,7 +33814,7 @@ const puBoardParam=useMemo(()=>getPuBoardFromUrl(),[]);
 const pokerScoreParam=useMemo(()=>getPokerScoreFromUrl(),[]);
 const pokerTablesParam=useMemo(()=>getPokerTablesFromUrl(),[]);
 const slScoreParam=useMemo(()=>getSlScoreFromUrl(),[]);
-  const mpScoreParam=useMemo(()=>getMpScoreFromUrl(),[]);
+  const mpScoreParam=useMemo(()=>getMpScoreFromUrl(),[]);const smScoreParam=useMemo(()=>getSmScoreFromUrl(),[]);
 const slRaceParam=useMemo(()=>getSlRaceFromUrl(),[]);
 const ludoScoreParam=useMemo(()=>getLudoScoreFromUrl(),[]);
 const ludoRaceParam=useMemo(()=>getLudoRaceFromUrl(),[]);
@@ -33618,7 +33886,7 @@ if(puCourtParam){return <div className="playerDisplayPage puScPage"><style>{`.pl
 if(puBoardParam){return <PatienceUrgencyBoard host={puBoardParam.host} courtCount={puBoardParam.courtCount}/>;}
 if(pokerScoreParam){return <PokerCourtScorer court={pokerScoreParam.court} host={pokerScoreParam.host}/>;}
 if(pokerTablesParam){return <PokerTablesDisplay host={pokerTablesParam.host} courtCount={pokerTablesParam.courtCount}/>;}
-if(mpScoreParam){return <MatchplayCourtScorer court={mpScoreParam.court} host={mpScoreParam.host}/>;}if(slScoreParam){return <SnakesLaddersCourtScorer court={slScoreParam.court} host={slScoreParam.host} mirror={slScoreParam.mirror}/>;}
+if(mpScoreParam){return <MatchplayCourtScorer court={mpScoreParam.court} host={mpScoreParam.host}/>;}if(smScoreParam){return <SuperMarinoCourtScorer court={smScoreParam.court} host={smScoreParam.host}/>;}if(slScoreParam){return <SnakesLaddersCourtScorer court={slScoreParam.court} host={slScoreParam.host} mirror={slScoreParam.mirror}/>;}
 if(slRaceParam){return <SnakesLaddersRaceDisplay host={slRaceParam.host} courtCount={slRaceParam.courtCount}/>;}
 if(ludoScoreParam){return <LudoSquashCourtScorer court={ludoScoreParam.court} host={ludoScoreParam.host}/>;}
 if(ludoRaceParam){return <LudoSquashRaceDisplay host={ludoRaceParam.host} courtCount={ludoRaceParam.courtCount}/>;}
@@ -33824,6 +34092,8 @@ body .sessionActionButtons .secondaryBtn,body .sessionActionButtons .primaryBtn~
       {HUB_PAGES[screen]&&<ReadingHub {...HUB_PAGES[screen]} setScreen={go}/>}
       {screen==='ltad'&&<LTADModule setScreen={go}/>}{AREA_PAGES[screen]&&<AreaPage area={screen} setScreen={go}/>}{screen==='shotSelection'&&<ShotSelectionGuide setScreen={go} setSession={setSession}/>}
       {screen==='habits'&&<HabitsGuide setScreen={go}/>}
+      {screen==='perceptionGuide'&&<PerceptionGuide setScreen={go}/>}
+      {screen==='unopposedRally'&&<SoloPracticeModule setScreen={go} setSession={setSession} toolOnly/>}
       {screen==='coachTest'&&<CoachSelfTest setScreen={go}/>}
       {screen==='periodisation'&&<PeriodisationModule setScreen={go}/>}
       {screen==='parents'&&<ParentEducation setScreen={go}/>}
